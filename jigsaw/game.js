@@ -24,5 +24,11 @@
   soundBtn.addEventListener('click',()=>{sound=!sound;puzzle.setSound(sound);updateSoundVisual();});
   document.getElementById('chooseImage').addEventListener('click',chooseImage);
   fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file||!file.type.startsWith('image/'))return;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file);win.classList.remove('show');titleEl.textContent=file.name.replace(/\.[^.]+$/,'').slice(0,28)||'Custom Puzzle';closeMenu();try{await puzzle.setImage(objectUrl);syncStageArt();}catch(err){console.error(err);}});
+  const editable=t=>t instanceof Element&&!!t.closest('input,textarea,select,[contenteditable="true"]');
+  function clearSelection(){const s=window.getSelection?.();if(s&&!s.isCollapsed)s.removeAllRanges();}
+  document.addEventListener('selectstart',e=>{if(!editable(e.target)){e.preventDefault();clearSelection();}},true);
+  document.addEventListener('contextmenu',e=>{if(!editable(e.target)){e.preventDefault();puzzle.cancelDrag();clearSelection();}},true);
+  document.addEventListener('selectionchange',()=>{const s=window.getSelection?.();if(s&&!s.isCollapsed&&!editable(s.anchorNode?.parentElement)){puzzle.cancelDrag();clearSelection();}});
+  document.getElementById('recallPieces').onclick=()=>{puzzle.cancelDrag();clearSelection();puzzle.recallLoosePieces();};
   updateGuideVisual();updateSoundVisual();Promise.resolve(puzzle.ready).then(syncStageArt).catch(err=>console.error(err));window.addEventListener('resize',()=>requestAnimationFrame(syncStageArt),{passive:true});
 })();
