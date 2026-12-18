@@ -156,7 +156,7 @@ body{background:#091d25}
 /* V3: authored background asset and approved Frost button art. */
 .app.competition .top{display:none}
 .app,.app.competition{padding:7px 8px 9px;gap:7px;background:#101d2a}
-.app.competition .scene,.app.competition .scene[data-room],.scene{background:#1f2837 url("./bottling-room.svg?v=4") center 38%/cover no-repeat;border:0;box-shadow:0 5px 15px #0007;border-radius:12px}
+.app.competition .scene,.app.competition .scene[data-room],.scene{background:#1f2837 url("./elflympics-bottling-room.svg?v=4") center 38%/cover no-repeat;border:0;box-shadow:0 5px 15px #0007;border-radius:12px}
 .scene:before,.scene:after{display:none}
 .scene-title{display:none}
 .rack{inset:26px 10px 10px}
@@ -206,8 +206,8 @@ body{background:#091d25}
 @media(max-height:600px){.app.competition .stats{grid-template-rows:24px 24px}.app.competition .stats .stat:nth-child(2) b,.app.competition .stats .stat:last-child b{font-size:22px}.app.competition .stats .stat:nth-child(2),.app.competition .stats .stat:last-child{padding:4px 3px}.app.competition .rack{inset:35px 8px 6px}}
 
 /* V4 Christmas bottling workshop — independent artwork, rack and controls. */
-.app.competition .scene,.app.competition .scene[data-room],.scene{background-color:#284b3c;background-image:linear-gradient(#132b2022,#102b2270),url("./bottling-room.svg?v=4");background-size:cover,cover;background-position:center,center 38%;border:1px solid #b78b5d;box-shadow:0 4px 12px #06131b80;isolation:isolate}
-.app.competition .scene::before,.scene::before{display:block;content:"";position:absolute;inset:0 0 auto;height:40px;z-index:0;pointer-events:none;opacity:.96;background:url("./bottling-garland.svg?v=4") repeat-x center top/auto 40px}
+.app.competition .scene,.app.competition .scene[data-room],.scene{background-color:#284b3c;background-image:linear-gradient(#132b2022,#102b2270),url("./elflympics-bottling-room.svg?v=4");background-size:cover,cover;background-position:center,center 38%;border:1px solid #b78b5d;box-shadow:0 4px 12px #06131b80;isolation:isolate}
+.app.competition .scene::before,.scene::before{display:block;content:"";position:absolute;inset:0 0 auto;height:40px;z-index:0;pointer-events:none;opacity:.96;background:url("./elflympics-bottling-garland.svg?v=4") repeat-x center top/auto 40px}
 .app.competition .scene[data-room="1"]{background-position:center,center 44%}
 .app.competition .scene[data-room="2"]{background-position:center,center 49%}
 .app.competition .scene[data-room="3"]{background-position:center,center 54%}
@@ -253,8 +253,8 @@ body{background:#091d25}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </main>
 <script type="module">
-import {CAPACITY,COLORS,makeLevel,canPour,pour,isSorted,isSolved,copy,colourCounts,makeCompetitionLevel,competitionCanPour,competitionScore,competitionSeed} from "./engine.mjs?v=elf-syrup-v4";
-import {paintCanvas,animatedPour} from "./liquid-renderer.mjs?v=syrup-v6";
+import {CAPACITY,COLORS,makeLevel,canPour,pour,isSorted,isSolved,copy,colourCounts,makeCompetitionLevel,competitionCanPour,competitionScore,competitionSeed} from "./elflympics-engine.mjs?v=elf-syrup-v4";
+import {paintCanvas,animatedPour} from "./elflympics-liquid-renderer.mjs?v=syrup-v6";
 import {createElfAudio} from "../shared/elf-audio.mjs?v=potion-v3";
 const $ = id => document.getElementById(id);
 const launch=new URLSearchParams(location.search);
