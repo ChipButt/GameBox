@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#11191e">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Block Breaker · GameBox</title>
+<link rel="stylesheet" href="elflympics-style-christmas-v2.css?v=14">
+<script src="../shared/instruction-demo.js?v=w11-0"></script></head>
+<body data-build="christmas-v16">
+<div class="app">
+  <header class="hud">
+    <a class="roundAsset hudButton backButtonAsset" href="../" aria-label="Back to GameBox"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/arrowLeft.png" alt=""></a>
+    <div class="titleStack">
+      <span class="titleEdition">NORTH POLE ARCADE</span>
+      <h1>BLOCK BREAKER</h1>
+      <strong id="levelName" class="levelName">First Bounce</strong>
+    </div>
+    <button id="menuButton" class="roundAsset hudButton settingsButtonAsset" type="button" aria-label="Settings"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/gear.png" alt=""></button>
+  </header>
+
+  <main class="gameStage">
+    <div class="playFrame">
+      <canvas id="gameCanvas" width="780" height="1300" aria-label="Block Breaker game area"></canvas>
+      <div id="powerToast" class="powerToast" aria-live="polite"></div>
+    </div>
+  </main>
+</div>
+
+<div id="settingsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <section class="panel festivePanel settingsPanel">
+    <img class="panelChristmasMark" src="../assets/gamebox/kenney/2d/Holiday Pack 2016/RTS pack/Retina/RTSobject_15.png" alt="" aria-hidden="true">
+    <button id="closeSettings" class="roundAsset closeButton backButtonAsset" type="button" aria-label="Close settings"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/cross.png" alt=""></button>
+    <header class="panelHeading"><span>NORTH POLE ARCADE</span><h2 id="settingsTitle">Settings</h2></header>
+    <div class="statCard"><span>HIGH SCORE</span><strong id="settingsHighScore">0</strong></div>
+    <button id="soundButton" class="settingButton" type="button">
+      <span class="settingIcon"><img id="soundIcon" src="../assets/gamebox/kenney/icons/Game Icons/White/2x/audioOn.png" alt=""></span>
+      <span class="settingText"><small>SOUND</small><strong id="soundState">On</strong></span>
+      <img id="soundCheck" class="stateCheck" src="../assets/gamebox/kenney/ui/UI Pack/Green/Double/check_square_color_checkmark.png" alt="">
+    </button>
+    <button id="resumeButton" class="assetAction primaryAction" type="button"><img src="icons/play.svg" alt=""><span>Resume</span></button>
+    <div class="actionGrid">
+      <button id="restartRunButton" class="assetAction dangerAction" type="button"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/return.png" alt=""><span>Restart Run</span></button>
+      <button id="howToButton" class="assetAction secondaryAction" type="button"><img src="icons/help.svg" alt=""><span>How to Play</span></button>
+    </div>
+    <a class="assetAction secondaryAction homeAction" href="../"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/home.png" alt=""><span>Back to GameBox</span></a>
+  </section>
+</div>
+
+<div id="howToSheet" class="sheet show" role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+  <section class="panel festivePanel howToPanel">
+    <img class="howToChristmasMark" src="../assets/gamebox/kenney/2d/Holiday Pack 2016/RTS pack/Retina/RTSobject_15.png" alt="" aria-hidden="true">
+    <button id="closeHowTo" class="roundAsset closeButton backButtonAsset" type="button" aria-label="Close How to Play"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/cross.png" alt=""></button>
+    <header class="panelHeading"><span>BLOCK BREAKER</span><h2 id="howToTitle">How to Play</h2></header>
+    <div class="howToCopy">
+      <p><strong>Move the paddle</strong><span>Swipe left or right anywhere on the playfield. Lift and reposition your finger without moving the paddle. Keyboard: ← → or A / D.</span></p>
+      <p><strong>Launch the ball</strong><span>Tap the playfield or press Space. Keep the ball in play and clear every breakable block.</span></p>
+      <p><strong>Know the blocks</strong><span>Double-bordered ice takes two hits and cracks after the first. Locked ice cannot be broken. Star-marked ice explodes. Break plus-marked ice with an ordinary ball to release a power-up.</span></p>
+      <p><strong>Catch the upgrades</strong><span>Presents drift as they fall. Chase them only if it is safe to leave the ball. Fireballs have six hits; powers expire and cannot stack indefinitely. Clear all 12 Christmas levels.</span></p>
+    </div>
+    <div class="powerLegend" aria-label="Power-ups">
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/balls_blue.png" alt="">Multiball</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_green.png" alt="">Wide</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/ball_lightBlue.png" alt="">Slow</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_yellow.png" alt="">Speed ×2</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_red.png" alt="">Life</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_orange.png" alt="">Fireball</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_blue.png" alt="">Snow Shot</span>
+      <span><img src="../assets/gamebox/kenney/2d/Platformer Assets Holiday/present_small_lightBlue.png" alt="">Catch</span>
+    </div>
+    <button id="startGameButton" class="assetAction primaryAction howToStart" type="button"><img src="icons/play.svg" alt=""><span>Start Game</span></button>
+  </section>
+</div>
+
+<div id="resultSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <section class="panel festivePanel resultPanel">
+    <img class="resultChristmasMark" src="../assets/gamebox/kenney/2d/Holiday Pack 2016/RTS pack/Retina/RTSobject_15.png" alt="" aria-hidden="true">
+    <span id="resultKicker" class="resultKicker">RUN OVER</span>
+    <h2 id="resultTitle">Game Over</h2>
+    <div class="resultStats"><span>SCORE<strong id="resultScore">0</strong></span><span>BEST<strong id="resultBest">0</strong></span></div>
+    <p id="resultMessage">The workshop got the better of you this time.</p>
+    <button id="playAgainButton" class="assetAction primaryAction resultPrimary" type="button"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/return.png" alt=""><span>Play Again</span></button>
+    <a class="assetAction secondaryAction homeAction" href="../"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/home.png" alt=""><span>GameBox</span></a>
+  </section>
+</div>
+
+<script src="elflympics-level-art-v13.js"></script>
+<script src="elflympics-game-christmas-v13.js?v=elf-v17-managed-results"></script>
+</body>
+</html>
