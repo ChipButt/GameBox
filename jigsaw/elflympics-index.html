@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#11191e">
+<title>Jigsaw · Elflympics 2026</title>
+<link rel="stylesheet" href= "elflympics-style.css?v=jigsaw-recall-visible-3">
+<link id="elfCozyTheme" rel="stylesheet" href="../assets/elflympics-ui/theme.css?v=2">
+<link rel="stylesheet" href="../assets/elflympics-ui/workshop-w3.css?v=4">
+<link id="elfFrostTheme" rel="stylesheet" href="../assets/elflympics-ui/frost-w4.css?v=8">
+<link rel="stylesheet" href="../assets/elflympics-ui/entry-w5.css?v=7">
+<script src="../shared/instruction-demo.js?v=w11-0"></script>
+<link rel="stylesheet" href="../assets/elflympics-ui/judges.css?v=2"><script src="../assets/elflympics-ui/judges.js?v=2"></script>
+<link rel="stylesheet" href= "elflympics-picker.css?v=1">
+<style>
+/* Prevent native WebKit long-press selection and callouts across the whole game. */
+html,body,.app,.app *, .sheet,.sheet *, .winOverlay,.winOverlay *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;}
+.stage,.stage *{touch-action:none!important;}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important;}
+</style>
+</head>
+<body class="elf-cozy-ui elf-cozy-jigsaw elf-w3 elf-frost-ui">
+<div class="app">
+  <header class="hud">
+    <a class="roundAsset hudButton backButtonAsset" href="../" aria-label="Back to GameBox"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/arrowLeft.png" alt=""></a>
+    <div class="titleStack" aria-label="Jigsaw puzzle"><span class="titleEdition">ELFLYMPICS 2026</span><h1>JIGSAW</h1><strong id="puzzleTitle" class="puzzleName">Christmas Jigsaw</strong></div>
+    <button id="menuButton" class="roundAsset hudButton settingsButtonAsset" type="button" aria-label="Puzzle settings"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/gear.png" alt=""></button>
+  </header>
+
+  <div class="raceHud" aria-label="Puzzle progress"><span id="roundLabel" hidden></span><span><small>PLACED</small><strong id="raceProgress">0 / 36</strong></span><span><small>ELAPSED</small><strong id="raceTime">00:00.0</strong></span><button id="recallPieces" class="recall-pieces" type="button" aria-label="Recall loose pieces from the board" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Recall</span></button></div>
+  <main id="puzzleStage" class="stage" aria-label="Jigsaw puzzle"><div class="boardBackdrop" aria-hidden="true"></div><canvas id="puzzleCanvas"></canvas></main>
+</div>
+
+<div id="menuSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <section class="optionsPanel festivePanel">
+    <img class="panelChristmasMark" src="../assets/gamebox/kenney/2d/Holiday Pack 2016/RTS pack/Retina/RTSobject_15.png" alt="" aria-hidden="true">
+    <button id="closeMenu" class="roundAsset closeButton backButtonAsset" type="button" aria-label="Close settings"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/cross.png" alt=""></button>
+    <header class="panelHeading"><span>CHRISTMAS PUZZLE</span><h2 id="menuTitle">Settings</h2></header>
+
+    <div class="optionRows">
+<button id="soundButton" class="settingButton soundButton" type="button">
+        <span class="settingIcon"><img id="soundIcon" src="../assets/gamebox/kenney/icons/Game Icons/White/2x/audioOn.png" alt=""></span>
+        <span class="settingText"><small>SOUND</small><strong id="soundState">On</strong></span>
+        <img id="soundCheck" class="stateCheck" src="../assets/gamebox/kenney/ui/UI Pack/Green/Double/check_square_color_checkmark.png" alt="">
+      </button>
+    </div>
+
+    <button id="howToButton" class="assetAction secondaryAction howToAction" type="button"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/target.png" alt=""><span>How to Play</span></button>
+  </section>
+</div>
+
+<div id="howToSheet" class="sheet show" role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+  <section class="howToPanel festivePanel">
+    <div class="jigsaw-banner" aria-hidden="true"><span class="event-emblem"><svg class="event-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v3a2 2 0 0 0 4 0V4h6v6h-3a2 2 0 0 0 0 4h3v6h-6v-3a2 2 0 0 0-4 0v3H4v-6h3a2 2 0 0 0 0-4H4Z"/></svg></span><span class="jigsaw-label">JIGSAW</span></div>
+
+<header class="howToHeading">
+      <span>THE CHRISTMAS PUZZLE</span>
+      <h2 id="howToTitle">Piece by piece</h2>
+    </header>
+    <div class="howToCopy"><p class="quick-intro"><strong>How to play</strong><span>Drag each piece into place. Use Recall to return loose pieces from the board to the tray; correctly placed pieces stay put. Complete the picture as quickly as you can.</span></p>
+      <p><strong>1. Move the pieces</strong><span>Drag the loose puzzle pieces around the table.</span></p>
+      <p><strong>2. Find the right place</strong><span>Drop a piece near its correct position and it will snap into place.</span></p>
+      <p><strong>3. Complete the picture</strong><span>Place every piece to finish the puzzle.</span></p>
+      <p id="challengeRules"><strong>Competition rules</strong><span>Choose image difficulty and number of pieces. Complete one puzzle. Faster finishes relative to difficulty earn more points.</span></p>
+    </div>
+    <div id="modeButtons" class="modeButtons"><button id="choosePractice" class="assetAction primaryAction" type="button"><span>Practice</span><small>Play at your own pace</small></button><button id="chooseOfficial" class="assetAction secondaryAction" type="button"><span>Official Attempt</span><small>Competition challenge</small></button></div><section id="challengeOptions" class="artSelector" hidden><strong id="selectedMode"></strong><label>Image difficulty<select id="imageDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Difficult</option></select></label><div id="imageChoices" class="artChoices" aria-label="Practice pictures"></div><label>Number of pieces<select id="practicePieceCount"><option value="3">9 pieces</option><option value="4">16 pieces</option><option value="5">25 pieces</option><option value="6" selected>36 pieces</option><option value="7">49 pieces</option><option value="8">64 pieces</option><option value="9">81 pieces</option><option value="10">100 pieces</option><option value="11">121 pieces</option><option value="12">144 pieces</option><option value="13">169 pieces</option></select></label></section><p id="loadStatus" role="status">Loading picture…</p><button id="retryImage" class="assetAction secondaryAction" type="button" hidden>Retry picture</button><button id="startPuzzleButton" hidden disabled class="assetAction primaryAction howToStart" type="button"><span>Start Puzzle</span></button><button id="howToBack" class="entry-back" type="button">Back</button>
+  </section>
+</div>
+
+<div id="standaloneHelp" class="sheet" role="dialog" aria-modal="true" aria-labelledby="standaloneHelpTitle" hidden><section class="festivePanel jigsaw-help-panel"><h2 id="standaloneHelpTitle">How to play</h2><div class="jigsaw-help-stage" id="standaloneHelpStage"></div><div id="demoCaptionArea" class="demo-caption-area"><p id="standaloneHelpCaption" role="status"></p></div><button id="standaloneHelpReplay" class="assetAction secondaryAction" type="button" hidden>Replay</button><button id="standaloneHelpBack" class="entry-back" type="button">Back to game</button></section></div>
+
+<div id="winOverlay" class="winOverlay" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+  <section class="completePanel festivePanel">
+    <img class="completeChristmasMark" src="../assets/gamebox/kenney/2d/Holiday Pack 2016/RTS pack/Retina/RTSobject_15.png" alt="" aria-hidden="true">
+    <span class="completeKicker">MERRY CHRISTMAS</span><h1 id="completeTitle">Puzzle complete</h1>
+    <p id="completeSummary">All pieces are in place.</p><p class="finalTime">Your time <strong id="finalTime">00:00.0</strong></p><p class="finalTime">Your score <strong id="finalScore">0 pts</strong></p>
+    <div class="winActions">
+      <button id="winRestart" class="assetAction primaryAction" type="button"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/return.png" alt=""><span>Play again</span></button>
+</div>
+    <button id="winHome" class="assetAction secondaryAction winHomeAction" type="button"><img src="../assets/gamebox/kenney/icons/Game Icons/White/2x/home.png" alt=""><span>GameBox</span></button>
+  </section>
+</div>
+
+<script src= "elflympics-jigsaw-engine.js?v=ios-selection-recovery-1"></script>
+<script src= "elflympics-scoring.js?v=1"></script><script src= "elflympics-catalog.js?v=1"></script><script src= "elflympics-picker.js?v=1"></script><script src= "elflympics-game.js?v=ios-selection-recall-guide-3"></script>
+</body>
+</html>
