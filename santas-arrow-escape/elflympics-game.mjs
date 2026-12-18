@@ -1,4 +1,4 @@
-import {generateLevel,removeArrow,isFree,freePaths,direction,raceScore,raceBoards,RACE_RULES} from './engine.mjs?v=arrow-pace-4';
+import {generateLevel,removeArrow,isFree,freePaths,direction,raceScore,raceBoards,RACE_RULES} from './elflympics-engine.mjs?v=arrow-pace-4';
 const $=id=>document.getElementById(id);
 const canvas=$('board'),ctx=canvas.getContext('2d',{alpha:true});
 const launch=new URLSearchParams(location.search),demo=launch.get('elfDemo')==='1',managed=launch.get('elfManaged')==='1'&&!demo&&window.parent!==window;
