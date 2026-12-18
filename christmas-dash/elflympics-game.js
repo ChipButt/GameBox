@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/loaders/GLTFLoader.js';
 import {FBXLoader} from 'https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/loaders/FBXLoader.js';
 import {loadThreeAsset} from '../shared/asset-pool/gamebox-asset-pool.js';
-import {LANES, PLAYER_Z, createRun, startRun, advance, steer, jump, duck, releaseDuck, togglePause} from './engine.mjs?v=9';
-import {createDashAudio} from './audio.mjs?v=1';
+import {LANES, PLAYER_Z, createRun, startRun, advance, steer, jump, duck, releaseDuck, togglePause} from './elflympics-engine.mjs?v=9';
+import {createDashAudio} from './elflympics-audio.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), startBtn = $('startBtn');
