@@ -65,7 +65,7 @@ new Function(script)
 assert.ok(!script.includes('BUILD_ID'))
 const {version}=await (await app.fetch(new Request(origin+'/release.json'),env)).json()
 assert.ok(script.includes("const build='"+version+"'"))
-global.fetch=async()=>new Response('<html><head><link rel="manifest" href="old.webmanifest"></head></html>',{headers:{'Content-Type':'text/html'}})
+global.fetch=async()=>new Response('<html><head><link rel="manifest"></head></html>',{headers:{'Content-Type':'text/html'}})
 for(const g of await call(1,'games'))await readPage('/library/'+g.path)
 const updateSource=script.slice(script.indexOf('const build='),script.indexOf("if('serviceWorker' in navigator)"))
 async function simulate(tab,auto,active=false,typed=false){
