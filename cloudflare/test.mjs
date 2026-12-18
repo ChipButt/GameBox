@@ -43,3 +43,45 @@ await call(1,'code',{email});await call(1,'verify',{email,code:pin})
 await call(1,'logout',{});await call(1,'code',{email});await call(1,'recover',{email,code:pin,password:'changedpassword'})
 await call(1,'login',{username:'user1',password:'changedpassword'})
 console.log('PASS 24 match flows, result locks, draw, access, registration, recovery and simulated mail')
+
+
+// Home Screen release contract. Run from cloudflare/ with Node 24.
+const readPage=async path=>{
+ const res=await app.fetch(new Request(origin+path,{headers:{Cookie:cookies[1]}}),env)
+ assert.equal(res.status,200,path)
+ const h=await res.text()
+ assert.equal((h.match(/rel="manifest"/g)||[]).length,1)
+ assert.match(h,/rel="manifest" href="\/manifest.webmanifest"/)
+ assert.match(h,/name="apple-mobile-web-app-capable" content="yes"/)
+ assert.match(h,/rel="apple-touch-icon" href="\/icons\/gamebox-180.png"/)
+ return h
+}
+const home=await readPage('/')
+await readPage('/?tab=Games')
+const cfg=await (await app.fetch(new Request(origin+'/manifest.webmanifest'),env)).json()
+assert.deepEqual([cfg.id,cfg.start_url,cfg.scope,cfg.display],['/','/','/','standalone'])
+const script=home.split('<script>')[1].split('</script>')[0]
+new Function(script)
+assert.ok(!script.includes('BUILD_ID'))
+const {version}=await (await app.fetch(new Request(origin+'/release.json'),env)).json()
+assert.ok(script.includes("const build='"+version+"'"))
+global.fetch=async()=>new Response('<html><head><link rel="manifest" href="old.webmanifest"></head></html>',{headers:{'Content-Type':'text/html'}})
+for(const g of await call(1,'games'))await readPage('/library/'+g.path)
+const updateSource=script.slice(script.indexOf('const build='),script.indexOf("if('serviceWorker' in navigator)"))
+async function simulate(tab,auto,active=false,typed=false){
+ const harness=new Function('tab','auto','frame','typed',`
+ const me=tab?{}:null,mode='login',document={hidden:false},c={querySelector:()=>({value:typed?'query':''}),contains:()=>false};
+ const button={hidden:true},$=id=>id==='update'?button:{hidden:id==='stage',querySelectorAll:()=>[{value:typed?'value':''}]};
+ let count=0;const location={reload(){count++}},sessionStorage={getItem:()=>null,setItem(){}},fetch=async()=>({ok:true,json:async()=>({version:'new'})});
+ ${updateSource}
+ return update(auto).then(()=>[count,button.hidden])`)
+ return harness(tab,auto,active,typed)
+}
+for(const tab of ['Home','Games',null])assert.deepEqual(await simulate(tab,true),[1,false])
+for(const tab of ['Play','Profile','Friends'])assert.deepEqual(await simulate(tab,true),[0,false])
+assert.deepEqual(await simulate('Home',false),[0,false])
+assert.deepEqual(await simulate('Home',true,true),[0,false])
+assert.deepEqual(await simulate(null,true,false,true),[0,false])
+assert.deepEqual(await simulate('Games',true,false,true),[0,false])
+console.log('PASS standalone launch, all player game manifests, update and resume safeguards')
+
