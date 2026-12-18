@@ -1,0 +1,43 @@
+body:has([data-view="home"]:not(.hidden)){background:#101735;color:#f4f6ff}
+[data-view="home"]{font-family:Inter,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+[data-view="home"] [hidden]{display:none!important}
+[data-view="home"] .topbar{display:flex;align-items:center;gap:12px;padding:12px 0 20px;background:none;border:0;box-shadow:none}
+[data-view="home"] .brand{display:flex;align-items:center;gap:10px}
+.libraryLogo{width:48px;height:48px;border-radius:13px}
+.libraryBrand{font-size:9px;letter-spacing:.15em;color:#aeb9d9;font-weight:700}
+[data-view="home"] .brand h1{font:800 25px/1.1 Inter,system-ui;color:#fff;margin:0}
+[data-view="home"] .collectionWelcome{background:transparent;border:0;box-shadow:none;padding:12px 0;margin:0}
+[data-view="home"] .collectionWelcome h2{font:800 clamp(32px,7vw,48px)/1.1 Inter,system-ui;color:white}
+[data-view="home"] .collectionEyebrow{color:#f9ca49;letter-spacing:.12em}
+[data-view="home"] .collectionWelcome>p:not(.collectionEyebrow){color:#aeb9d9;font-size:14px}
+[data-view="home"] .collectionChooser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+[data-view="home"] .collectionChoice{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:150px;padding:15px;gap:9px;border:1px solid #ffffff22;border-radius:20px;box-shadow:none;background:linear-gradient(145deg,#29375d,#1b2548);color:white}
+[data-view="home"] .choiceAdvent{background:linear-gradient(145deg,#326b72,#183b50)}
+[data-view="home"] .collectionChoice[href="#testing-collection"]{background:linear-gradient(145deg,#534779,#30264f)}
+[data-view="home"] .collectionChoice b{font:750 17px/1.2 Inter,system-ui}
+[data-view="home"] .collectionChoice small{font-size:12px;color:#c6cfe6}
+[data-view="home"] .collectionChoice>span:last-child{position:absolute;right:14px;top:14px;color:#f9ca49}
+[data-view="home"] .choiceArtwork{font-size:35px;color:#f9ca49}
+.libraryToolbar{display:flex;gap:10px;align-items:center;margin:0 0 16px}
+.libraryToolbar button,.libraryToolbar input{font:600 15px Inter,system-ui;min-height:44px;border-radius:12px;border:1px solid #ffffff24;background:#202b4d;color:white;padding:10px}
+.libraryToolbar input{min-width:0;flex:1;font-size:16px}
+[data-view="home"] .collectionPane{background:none;border:0;box-shadow:none;padding:0}
+[data-view="home"] .collectionHeader{padding:0 0 16px;display:block}
+[data-view="home"] .collectionHeader h2,#testing-collection h2{font:800 26px Inter,system-ui;color:white}
+[data-view="home"] .collectionHeader p:not(.collectionEyebrow){display:none}
+[data-view="home"] .collectionVisit{background:#253252;color:white;border:0;box-shadow:none}
+[data-view="home"] .collectionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;border:0;background:none;box-shadow:none;align-items:stretch}
+[data-view="home"] .collectionGrid:before{display:none}
+[data-view="home"] .collectionGrid .toyGame{grid-column:auto!important;width:100%!important;max-width:none!important;transform:none!important;padding:0!important}
+[data-view="home"] .collectionGrid .gameGrid{display:block;height:100%}
+[data-view="home"] .collectionGrid .gameTile{width:100%;max-width:none;min-height:145px;height:100%;aspect-ratio:auto;border-radius:17px;border:1px solid #ffffff25;box-shadow:none;transform:none;padding:12px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+[data-view="home"] .collectionGrid .gameTile:before,[data-view="home"] .collectionGrid .gameTile:after{display:none}
+[data-view="home"] .collectionGrid .adventBauble{background:#202b4d;color:white}
+[data-view="home"] .collectionGrid .baubleCap,[data-view="home"] .collectionGrid .baubleShine{display:none}
+[data-view="home"] .collectionGrid .baubleGlobe{border:0;background:none;box-shadow:none;aspect-ratio:auto;height:auto;padding:0;border-radius:0;gap:8px}
+[data-view="home"] .collectionGrid .gameTile strong{font:700 15px/1.2 Inter,system-ui;text-wrap:balance}
+[data-view="home"] .collectionGrid .adventBauble strong{color:white;text-shadow:none}
+[data-view="home"] .collectionGrid .gameTile small{display:none}
+[data-view="home"] .homeRoster{margin:20px 0;background:#202b4d;color:white;border:1px solid #ffffff22}
+[data-view="home"] .homeRoster h2{color:white}
+@media(min-width:700px){[data-view="home"] .collectionChooser,[data-view="home"] .collectionGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}

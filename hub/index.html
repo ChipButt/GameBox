@@ -5,7 +5,7 @@
 <base href="../">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#eefaf5">
+<meta name="theme-color" content="#101735">
 <title>GameBox · Chip In Games</title>
 <link rel="stylesheet" href="hub/gamebox-v3.css?v=1">
 <link rel="stylesheet" href="hub/chipin-gamebox.css?v=23">
@@ -14,22 +14,23 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/gamebox-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="hub/library-v1.css?v=1">
 </head>
 <body>
 <main class="app">
   <section data-view="home">
-    <header class="topbar"><div class="brand"><span class="brandSource">Chip In Games</span><h1>GameBox</h1></div><button id="gameboxUpdate" type="button" hidden style="margin-left:auto;border:0;border-radius:12px;padding:10px 14px;background:#187c43;color:white;font:inherit;font-weight:700;cursor:pointer">Update App</button></header>
+    <header class="topbar"><div class="brand"><img class="libraryLogo" src="icons/gamebox-192.png" alt=""><div><span class="libraryBrand">CHIP IN GAMES</span><h1>GameBox</h1></div></div><button id="gameboxUpdate" type="button" hidden style="margin-left:auto;border:0;border-radius:12px;padding:10px 14px;background:#187c43;color:white;font:inherit;font-weight:700;cursor:pointer">Update App</button></header>
     <section class="collectionWelcome" aria-label="Choose a GameBox collection">
-      <p class="collectionEyebrow">CHIP IN GAMES · YOUR PLAYROOM</p>
-      <h2>Choose your collection.</h2>
-      <p>Play Elflympics 2026, independent games or new games awaiting approval.</p>
+      <p class="collectionEyebrow">YOUR LIBRARY</p>
+      <h2>Let’s play.</h2>
+      <p>43 games · 4 collections</p>
       <nav class="collectionChooser" aria-label="Game collections">
-        <a class="collectionChoice choiceAdvent" href="#advent-collection"><span class="choiceArtwork" aria-hidden="true">✦</span><span><b>Elflympics 2026</b><small>24 connected mini-games</small></span><span aria-hidden="true">↘</span></a>
+        <a class="collectionChoice choiceAdvent" href="#advent-collection"><span class="choiceArtwork" aria-hidden="true">✦</span><span><b>Elflympics 2026</b><small>24 games</small></span><span aria-hidden="true">↘</span></a>
         <a class="collectionChoice choiceStandalone" href="#standalone-collection"><span class="choiceArtwork" aria-hidden="true">◈</span><span><b>Finished Games</b><small>1 finished game</small></span><span aria-hidden="true">↘</span></a>
-      <a class="collectionChoice choiceStandalone" href="#in-progress-collection"><span class="choiceArtwork" aria-hidden="true">◈</span><span><b>In Progress</b><small>17 games in development</small></span><span aria-hidden="true">↘</span></a><a class="collectionChoice choiceStandalone" href="#testing-collection"><span class="choiceArtwork" aria-hidden="true">★</span><span><b>Testing</b><small>Games awaiting approval</small></span><span aria-hidden="true">↘</span></a></nav>
+      <a class="collectionChoice choiceStandalone" href="#in-progress-collection"><span class="choiceArtwork" aria-hidden="true">◈</span><span><b>In Progress</b><small>17 games in development</small></span><span aria-hidden="true">↘</span></a><a class="collectionChoice choiceStandalone" href="#testing-collection"><span class="choiceArtwork" aria-hidden="true">★</span><span><b>Testing</b><small>1 game</small></span><span aria-hidden="true">↘</span></a></nav>
     </section>
-    <section id="testing-collection" class="villagePreviewShelf" aria-label="New GameBox game for testing" style="margin:18px auto 24px;max-width:1080px;padding:0 16px">
-      <h2>Testing</h2><a href="testing/star-battle/" style="display:flex;align-items:center;gap:16px;padding:20px;margin-bottom:12px;border-radius:20px;background:#25385d;color:white;text-decoration:none"><span style="font-size:42px;color:#ffdc85">★</span><span><strong style="display:block;font-size:24px">Star Battle</strong><small>Logic puzzle · V1</small></span></a>
+    <div class="libraryToolbar" hidden><button type="button" id="libraryBack">← Library</button><input id="librarySearch" type="search" placeholder="Find a game" aria-label="Find a game"></div><section id="testing-collection" class="villagePreviewShelf" aria-label="New GameBox game for testing" style="margin:18px auto 24px;max-width:1080px;padding:0 16px">
+      <h2>Testing</h2><a href="testing/star-battle/" style="display:flex;align-items:center;gap:16px;padding:20px;margin-bottom:12px;border-radius:20px;background:#25385d;color:white;text-decoration:none"><span style="font-size:42px;color:#ffdc85">★</span><span><strong style="display:block;font-size:24px">Star Battle</strong><small>Logic puzzle · V2</small></span></a>
     </section>
     <div class="gameSections collectionSections" aria-label="GameBox game collections">
       <section class="collectionPane collectionAdvent" id="advent-collection" aria-labelledby="advent-heading">
@@ -158,5 +159,6 @@
   });
 </script>
 <script src="hub/app-update.js?v=1"></script>
+<script src="hub/library-v1.js?v=1"></script>
 </body>
 </html>
