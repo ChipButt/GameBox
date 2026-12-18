@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101e3c"><meta name="description" content="Elflympics Ice Links — a winter sports logic event on pure ice in GameBox Advent 2026.">
+<title>Ice Links · Elflympics 2026 · Advent Event</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap');
+:root{color-scheme:dark;font-family:'DM Sans',system-ui,-apple-system,sans-serif;--deep:#071d29;--sea:#0c3c4b;--mint:#8be4c7;--gold:#edc179;--cream:#f9e8be;--muted:#a5bec7;--red:#ff948a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--deep)}body{background:radial-gradient(ellipse 95% 47% at 50% -17%,#196779 0%,transparent 80%),linear-gradient(#092c39,#061c2a);color:#eef7f4}
+button,a{font:inherit}button{cursor:pointer}button:disabled{opacity:.37;cursor:default}button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}[hidden]{display:none!important}
+.app{width:min(100%,730px);min-height:100vh;min-height:100dvh;margin:auto;padding:calc(11px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:12px;min-height:48px}.iconBtn{height:42px;width:42px;flex:0 0 42px;border:1px solid #577d83;border-radius:13px;background:#143e4b;color:#f6eaca;display:grid;place-items:center;font-size:22px;text-decoration:none;box-shadow:0 3px 0 #03131d}.iconBtn:active:not(:disabled),.action:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.brand{flex:1;min-width:0}.eyebrow{font-size:9px;letter-spacing:.18em;font-weight:900;color:var(--mint);text-transform:uppercase}.brand h1{font:900 clamp(21px,5vw,29px)/1.02 'Outfit',system-ui,sans-serif;letter-spacing:-.035em;margin:3px 0 0;color:#ffe3a0}.topright{display:flex;align-items:center;gap:9px}.version{font-size:9px;color:#a4bcc2;letter-spacing:.15em;font-weight:900}
+.rule{height:1px;background:linear-gradient(90deg,transparent,#6c918b70,transparent);margin:13px 0 10px}
+.hud{display:grid;grid-template-columns:1.18fr .86fr .8fr;gap:8px;margin-bottom:11px}.hudCell{min-width:0;background:linear-gradient(155deg,#194957,#113542);border:1px solid #487783;border-radius:14px;min-height:59px;padding:9px 10px;text-align:left;box-shadow:inset 0 1px #8cc7bf20}.hudCell small{display:block;color:#a1c2c4;font-size:9px;font-weight:800;letter-spacing:.12em;margin-bottom:3px}.hudCell strong{font:800 19px/1.1 'Outfit',sans-serif;color:#fff1cc;white-space:nowrap}.difficulty{cursor:pointer;color:inherit}.difficulty strong{font-size:17px}.difficulty strong:after{content:'⌄';color:#a6d6c7;font:18px system-ui;margin-left:8px}
+.boardArea{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}.boardFrame{position:relative;width:min(100%,640px,calc(100dvh - 245px));aspect-ratio:1;min-width:0;min-height:0;border:3px solid #8caeaa;border-radius:25px;overflow:hidden;box-shadow:0 0 0 5px #092733,0 12px 34px #0007,inset 0 0 50px #051c2c;isolation:isolate;background:radial-gradient(ellipse at 20% 17%,#24647a60 0%,transparent 43%),radial-gradient(ellipse at 89% 93%,#26657a66 0%,transparent 44%),repeating-linear-gradient(145deg,#0a3a4b 0px,#0a3a4b 12px,#0c4053 15px,#0b394c 27px)}
+.boardFrame:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 24px,#c1e6dc06 25px 26px),repeating-linear-gradient(90deg,transparent 0 24px,#c1e6dc05 25px 26px);z-index:0}
+.boardFrame:after{content:'';position:absolute;inset:0;border:1px solid #d1d9a480;border-radius:22px;pointer-events:none;z-index:2}
+#board{position:relative;z-index:1;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.bridge{pointer-events:none}.routeHit{cursor:pointer;pointer-events:stroke}.island{cursor:pointer;outline:none}.island text{pointer-events:none;font:900 19px 'Outfit',system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fffae4aa;stroke-width:.3px}.island.active .islandOuter{stroke:#ffe4a3;stroke-width:4}.island.complete .islandFace{fill:url(#finished)}.island.over .islandFace{fill:url(#overfilled)}.island.active .islandFace{stroke:#fff0bf;stroke-width:2}.island .islandOuter{filter:drop-shadow(0px 3px 2px #00151b88)}.island:focus-visible .islandOuter{stroke:#fff;stroke-width:4}
+.boardOrnament{position:absolute;z-index:1;right:15px;bottom:8px;color:#a4d4c35c;font-size:10px;line-height:1.1;font-family:Georgia,serif;letter-spacing:.15em;pointer-events:none}
+.progressLine{min-height:24px;display:flex;justify-content:center;align-items:center;gap:9px;color:#a7c7ca;font-size:11px;text-align:center;font-weight:700;padding:7px 0 5px}.progressLine b{color:var(--mint)}
+.actions{display:grid;grid-template-columns:1fr 1fr 1.52fr;gap:9px;align-items:stretch;padding-top:8px}.action{min-width:0;min-height:54px;border:1px solid #668f94;border-radius:14px;box-shadow:0 4px 0 #031820;background:linear-gradient(#214e5e,#123a49);color:#f2f6f3;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}.action span{font-size:19px}.action.gold{border:1px solid #ffe0a4;background:linear-gradient(#ffe2a3,#dfac5f);color:#263c43;box-shadow:0 4px 0 #8b6339}.action.gold:active:not(:disabled){box-shadow:0 1px 0 #8b6339}
+.microcopy{margin:13px auto 3px;text-align:center;max-width:500px;color:#749ba7;font-size:10px;letter-spacing:.025em}.microcopy strong{color:#b7cecb}
+.toast{position:absolute;left:8%;right:8%;top:12px;z-index:4;padding:10px 12px;border-radius:12px;text-align:center;background:#0b2836ef;box-shadow:0 8px 25px #00141b99;border:1px solid #dcb878;color:#fff0cf;font-size:12px;font-weight:800;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .15s,transform .15s}.toast.show{opacity:1;transform:none}
+.overlay{position:fixed;inset:0;background:#03121bdb;z-index:30;display:grid;place-items:end center;padding:15px;backdrop-filter:blur(5px)}.sheet{width:min(100%,500px);max-height:min(90dvh,750px);overflow-y:auto;border-radius:25px 25px 20px 20px;border:1px solid #8bb6ae;background:linear-gradient(155deg,#204a56,#0b2938 67%);box-shadow:0 24px 85px #000a;padding:24px 21px 22px}.sheetTop{display:flex;gap:14px;align-items:start;justify-content:space-between}.sheet h2{font:900 clamp(26px,7vw,34px)/1.09 'Outfit',sans-serif;letter-spacing:-.02em;color:#ffe3a4;margin:5px 0 14px}.sheet p{font-size:13px;line-height:1.6;color:#b9d4d4;margin:0 0 15px}.sheet h3{font:800 13px 'Outfit',sans-serif;color:#c6eedd;margin:18px 0 10px}.closeBtn{height:39px;width:39px;border:1px solid #71979a;border-radius:11px;background:#1e4b57;color:white;font-size:23px;flex:none}.difficultyOptions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.choice{min-height:77px;padding:12px 5px;border:1px solid #527b83;border-radius:14px;background:#143844;color:#e8f3ed;text-align:center}.choice b{display:block;font:900 17px 'Outfit',sans-serif;margin-bottom:5px}.choice small{font-size:10px;color:#aac5c9}.choice.chosen{border:2px solid var(--gold);background:#325256;color:#ffe6ad}.menuActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}.menuBtn{min-height:49px;padding:11px;border:1px solid #71969b;border-radius:12px;background:#204858;color:#f3f3ed;font-size:12px;font-weight:900}.menuBtn.primary{background:linear-gradient(#f7d694,#d7a55a);border-color:#ffdfa9;color:#293d41}.menuBtn.warning{border-color:#996b65;color:#ffd0c9}.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#0d303d;border:1px solid #426b72;border-radius:12px;padding:11px 8px;text-align:center}.stat strong{display:block;font:900 20px 'Outfit',sans-serif;color:#fce0a0}.stat small{font-size:10px;color:#9ec0c3}.ruleList{padding-left:22px;color:#cce2df;font-size:13px;line-height:1.75}.ruleList li{margin-bottom:7px}.winSeal{margin:8px auto 13px;width:94px;height:94px;display:grid;place-items:center;border:3px double #ffe4ac;border-radius:50%;background:radial-gradient(#28685d,#103947);box-shadow:0 0 0 6px #d6b47f27,0 0 40px #71d9a646;font-size:41px;color:#ffe4a4}.winTime{font:900 54px/1 'Outfit',sans-serif;text-align:center;color:#ffe1a0}.winSub{text-align:center;color:#c7e6d7;font-size:12px;margin:8px 0 15px}.winLabel{text-align:center}
+@media(max-height:690px){.app{padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:calc(7px + env(safe-area-inset-bottom))}.topbar{min-height:42px}.rule{margin:7px 0}.hud{margin-bottom:6px}.hudCell{min-height:48px;padding:6px 9px}.boardFrame{width:min(100%,620px,calc(100dvh - 217px))}.actions{padding-top:5px}.action{min-height:47px}.microcopy{margin-top:8px}}
+@media(max-width:370px){.app{padding-left:9px;padding-right:9px}.hud{gap:5px}.hudCell{padding:8px 7px}.hudCell strong{font-size:17px}.difficulty strong{font-size:15px}.actions{gap:6px}.action{font-size:11px}.topbar{gap:8px}.boardFrame{border-radius:17px}.sheet{padding:19px 15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Christmas theme V2: a frozen lake, snowflake drifts, candy-cane edging, frosted outposts. */
+:root{--deep:#102231;--sea:#194955;--mint:#d6f9e4;--gold:#f7d284;--cream:#fff3de;--muted:#c1dade;--red:#e3767c}
+html,body{background:#102331}
+body{background:radial-gradient(ellipse 90% 43% at 50% 0%,#487f80 0%,#284f57 48%,transparent 95%),linear-gradient(145deg,#132f3e,#0d2432)}
+.brand h1{font-size:clamp(19px,4.8vw,29px);color:#fff1cc;text-shadow:0 2px #183e43}.brand .eyebrow{color:#dbf9dd}.version{color:#ffe7ab}
+.rule{height:4px;background:repeating-linear-gradient(90deg,#ba4049 0 18px,#fff9ea 18px 36px,#2e8c59 36px 54px,#fff9ea 54px 72px);border-radius:6px;margin:12px 0 11px}
+.iconBtn{background:linear-gradient(#316e5e,#154c50);border-color:#acd7ba;color:#fff6df;box-shadow:0 3px 0 #0a3035}
+.hudCell{background:linear-gradient(145deg,#2b665a,#1d4b50);border-color:#82b69d;box-shadow:inset 0 1px #f5fff446,0 3px 0 #0a3035}.hudCell small{color:#d8ece0}.hudCell strong{color:#fff6d8}
+.boardFrame{border:4px solid #e6fff4;border-radius:25px;box-shadow:0 0 0 4px #a63142,0 0 0 7px #ffeac3,0 18px 44px #0009;background:radial-gradient(ellipse at 13% 14%,#b2ecf642,transparent 49%),radial-gradient(ellipse at 80% 88%,#95cddd47,transparent 57%),repeating-linear-gradient(150deg,#124a64 0px,#194e65 22px,#17465f 43px,#124a64 65px)}
+.boardFrame:before{z-index:0;background:radial-gradient(circle at 20% 15%,#e5faffc2 0 1px,transparent 1.8px),radial-gradient(circle at 60% 75%,#ffffffb0 0 1px,transparent 1.7px),radial-gradient(circle at 43% 47%,#efffff93 0 1.5px,transparent 2.3px),repeating-linear-gradient(80deg,transparent 0 69px,#ccf3f617 70px 71px,transparent 73px 110px);background-size:66px 83px,102px 124px,137px 111px,auto}
+.boardFrame:after{border-color:#f9fffba0}.boardOrnament{color:#e0f9eda9;font-size:15px;line-height:1;text-shadow:0 0 10px #fff}
+.island text{font-size:20px;stroke:#f7ffff77;stroke-width:.2px}.island.active .islandOuter{stroke:#ffe59b;stroke-width:4;filter:drop-shadow(0 0 8px #ffe8a8)}
+.island.complete .islandFace{fill:url(#finished)}.island.over .islandFace{fill:url(#overfilled)}
+.progressLine{color:#daece5}.action{background:linear-gradient(#35745e,#1d554d);border-color:#a4d2b9;box-shadow:0 4px 0 #093431;color:#fff9ef}
+.action.gold{background:linear-gradient(#ffeaab,#eac078);border-color:#fff6e3;color:#3e3429;box-shadow:0 4px 0 #8d704a}
+.microcopy{color:#a7cbd0}.microcopy strong{color:#e5f9e5}
+.sheet{background:linear-gradient(155deg,#367565,#1a4e53 65%,#103140);border-color:#d5eedb}.sheet h2{color:#fff0c7}.sheet p{color:#e2eee5}.sheet h3{color:#e9ffe7}
+.closeBtn,.menuBtn{background:#316556;border-color:#a4d6b8}.choice{background:#23554b;border-color:#95bfa9}.choice.chosen{background:#436d58;border-color:#ffe2a0}
+.menuBtn.primary{background:linear-gradient(#ffe8a8,#dfb470);color:#3c312d}
+.winSeal{background:radial-gradient(#71b79d,#266b60);color:#fff4d9;border-color:#fff2ce;box-shadow:0 0 0 6px #efffea24,0 0 45px #adf6dd66}.winTime{color:#ffebae}
+@media(max-width:390px){.brand h1{font-size:20px}.version{font-size:8px}}
+
+/* ELFLYMPICS ARENA V3 - competition broadcast presentation */
+:root{--deep:#0c1733;--mint:#bcf0ea;--gold:#ffc978}
+html,body{background:#07142e}body{background:radial-gradient(ellipse at 50% -25%,#20457d 0,#0b2146 50%,transparent 88%),#09162b;color:#eef7ff}
+.app{width:min(100%,870px);padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+.topbar{min-height:51px;padding:0 2px;gap:12px}.topbar:after{display:none}
+.brand h1{font:900 clamp(27px,6vw,37px)/1 'Outfit',system-ui;letter-spacing:-.055em;color:#fff;text-shadow:0 2px 0 #0f4770}.brand .eyebrow{font-size:10px;letter-spacing:.16em;color:#ffdc93}
+.iconBtn{background:#192b55;border-color:#668ac3;box-shadow:0 3px 0 #07112a;border-radius:12px}
+.version{font:900 10px 'DM Sans',sans-serif;letter-spacing:.10em;color:#a1c2ed}
+.rule{height:2px;background:linear-gradient(90deg,#477bcc,#e8f4ff,#e6ae53,#477bcc);box-shadow:0 0 15px #76cde355;margin:10px 0}
+.hud{grid-template-columns:1.15fr .98fr .88fr;gap:5px;margin-bottom:8px}
+.hudCell{border-radius:5px;min-height:58px;background:linear-gradient(#142c59,#0e244a);border:1px solid #3a6aab;border-bottom:2px solid #5a9fcc;box-shadow:inset 0 1px #c7e4ff12;position:relative;padding:8px 10px}
+.hudCell small{font-size:9px;letter-spacing:.10em;color:#a4bfd9}
+.hudCell strong{font:900 clamp(17px,4vw,23px)/1.15 'Outfit',sans-serif;letter-spacing:-.02em;color:#fff}
+.difficulty strong{font-size:clamp(15px,3.6vw,21px);text-transform:uppercase}.difficulty strong:after{color:#f8cb7e}
+.boardArea{align-items:center;justify-content:center;min-height:0;flex:1;overflow:visible}
+.arenaShell{position:relative;width:min(100%,690px,calc((100dvh - 208px)*1.05));min-height:0;aspect-ratio:1.05;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 9px 8px;overflow:hidden;border:2px solid #b0d0e4;border-radius:14px;background:#123f73;box-shadow:0 0 0 4px #071731,0 18px 48px #0009}
+.arenaShell:before{content:'';position:absolute;inset:0;z-index:0;background-image:linear-gradient(to bottom,#05235424 0%,#0c3a6260 44%,#0a2650b8 100%);pointer-events:none}
+.arenaShell:after{content:'';position:absolute;inset:2px;z-index:3;pointer-events:none;border:1px solid #e1f7fd52;border-radius:10px}
+.arenaBroadcast{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;align-self:stretch;margin:0 2px;padding:7px 10px;background:#0a1b3be8;border:1px solid #9db7d9;border-left:4px solid #f2c16d;border-radius:4px;color:#ecf5ff;font-size:10px;font-weight:900;letter-spacing:.08em;box-shadow:0 3px 12px #07143177}
+.liveMark,.medalPace{white-space:nowrap;display:flex;align-items:center;gap:6px}.livePulse{width:7px;height:7px;background:#f2cc85;border-radius:50%;box-shadow:0 0 0 3px #efca6d2a}.medalPace{color:#b6d0e8}.medalPace b{font:900 14px 'Outfit';color:#ffdc90}
+.boardFrame{position:relative;flex:1;max-height:calc(100% - 77px);aspect-ratio:1;width:auto;max-width:100%;margin:auto;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse,#e4f6ff8a 0%,#c5e7fa68 55%,#b5def72b 85%,transparent 100%)}
+.boardFrame:before,.boardFrame:after{display:none}.boardOrnament{display:none}
+#board{z-index:2;overflow:visible}.island .islandOuter{filter:drop-shadow(0 3px 2px #06395d99)}
+.island.complete .islandFace{fill:url(#finished)}.island.over .islandFace{fill:url(#overfilled)}
+.island.active .islandOuter{filter:drop-shadow(0 0 5px #ffe7ad)}
+.island text{font:900 19px 'Outfit',system-ui;stroke:none;paint-order:normal}
+.arenaFooter{z-index:3;position:relative;align-self:stretch;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 10px;min-height:32px;background:#071b39d9;border:1px solid #6c9cc0;border-radius:4px;color:#d0e9fb;font:900 9px 'DM Sans',sans-serif;letter-spacing:.1em}
+.arenaFooter b{color:#f4cd82}.arenaFooter #arenaState{color:#f2dba8}
+.progressLine{padding:6px 0 2px;min-height:24px;font-size:11px;color:#a9c5df}.progressLine b{color:#aaf4d8}
+.actions{padding-top:5px;gap:8px}.action{border-radius:6px;min-height:49px;background:linear-gradient(#254775,#142d57);border:1px solid #608cbe;box-shadow:0 3px 0 #061a3d;color:#fff;font-size:12px}.action.gold{background:linear-gradient(#fbe4ab,#e7ba6e);border:1px solid #ffe8bb;box-shadow:0 3px 0 #986a33;color:#203656}
+.microcopy{margin:9px auto 0;color:#93b1cd;font-size:9px}.microcopy strong{color:#c0dbef}
+.overlay{background:#031126dc}.sheet{background:linear-gradient(160deg,#1c396d,#101f43);border:1px solid #7fa7d7;border-radius:15px}.sheet h2{color:#fff}.sheet p,.ruleList{color:#d1e4fa}.sheet h3{color:#c0daff}
+.closeBtn,.menuBtn{background:#233f6b;border:1px solid #6794c9;color:#fff;border-radius:6px}.menuBtn.primary{background:linear-gradient(#fee3ac,#e6b96b);color:#1a3456}.choice{background:#112b52;border-color:#4e82b8;border-radius:7px}.choice.chosen{background:#204979;border-color:#f3c978;color:#fff}.stat{background:#102849;border-color:#3a6ea6;border-radius:6px}
+.podiumSpot{height:130px;position:relative;display:flex;align-items:center;justify-content:center}.medalDisc{position:relative;display:grid;place-items:center;width:104px;height:104px;border-radius:50%;border:6px double #fffffba0;box-shadow:0 7px 0 #111a3b77,inset 0 3px 8px #fff7,0 0 27px #f2e7c34d;color:#806027;background:radial-gradient(circle at 35% 25%,#fff6c5,#f1ce67 55%,#be8027)}.medalDisc svg{width:78px;height:78px}
+.medalDisc.silver{background:radial-gradient(circle at 35% 25%,#fff,#b9d6ec 55%,#7594a7);color:#44657f}.medalDisc.bronze{background:radial-gradient(circle at 35% 25%,#fdd6a8,#c99256 55%,#855336);color:#70411e}.winLabel{color:#8cdef2}.winTime{color:#ffe3a6}
+.toast{background:#0d214eea;border-color:#83c1e9;border-radius:5px;color:#fff}
+@media(max-height:720px){.arenaShell{width:min(100%,620px,calc((100dvh - 192px)*1.04));padding:9px 7px 6px}.hudCell{min-height:50px}.rule{margin:6px 0}.arenaBroadcast{padding:5px 8px}.arenaFooter{padding:5px 8px;min-height:26px}.boardFrame{max-height:calc(100% - 62px)}.action{min-height:44px}.microcopy{margin-top:4px}.app{padding-top:calc(5px + env(safe-area-inset-top))}}
+@media(max-width:380px){.app{padding-left:7px;padding-right:7px}.arenaShell{padding:6px 4px 4px}.arenaBroadcast{padding:5px 5px;font-size:8px}.medalPace b{font-size:12px}.hudCell{padding:6px}.hudCell strong{font-size:15px}.brand h1{font-size:25px}.brand .eyebrow{font-size:8px}.version{font-size:8px}.microcopy{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.livePulse{box-shadow:none}}
+
+
+/* Championship checkpoint polish */
+.island.complete .islandOuter{fill:#1e8e79;stroke:#d3ffed;filter:drop-shadow(0 0 4px #6bf2c2bb)}
+.island.active .islandOuter{fill:#2467a3;stroke:#ffe4a1;stroke-width:3.4;filter:drop-shadow(0 0 6px #f8dea0d6)}
+.island.over .islandOuter{fill:#a73e60;stroke:#ffd6e1}
+.island text{font-size:20px;letter-spacing:0;fill:#102e56}
+
+
+/* ELFLYMPICS ICE-ONLY V4
+   Clean polished ice instead of illustrated stadium scenery.
+   Event HUD, checkpoint artwork and game mechanics are retained. */
+.arenaShell{
+  background-image:none;
+  background-color:#c9e9f5;
+  background:
+    radial-gradient(ellipse at 24% 17%,rgba(255,255,255,.74),transparent 48%),
+    radial-gradient(ellipse at 80% 83%,rgba(239,252,255,.67),transparent 52%),
+    linear-gradient(148deg,#d6f0fb 0%,#c3e4f2 45%,#b1d8eb 100%);
+  border:2px solid #e7f8ff;
+  box-shadow:0 0 0 3px #618eb0,0 12px 34px rgba(2,19,48,.45),inset 0 0 50px rgba(241,254,255,.48);
+}
+.arenaShell:before{
+  display:block;
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.68;
+  background-image:
+    repeating-linear-gradient(32deg,transparent 0 45px,rgba(255,255,255,.18) 46px,transparent 48px 101px),
+    repeating-linear-gradient(-19deg,transparent 0 64px,rgba(82,159,194,.08) 65px,transparent 67px 138px),
+    radial-gradient(circle at 20% 22%,rgba(255,255,255,.85) 0 1px,transparent 1.8px),
+    radial-gradient(circle at 79% 66%,rgba(255,255,255,.65) 0 1px,transparent 1.8px);
+  background-size:auto,auto,109px 103px,143px 127px;
+}
+.arenaShell:after{
+  display:block;
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:inset 0 0 28px rgba(255,255,255,.26);
+}
+.boardFrame{
+  background:radial-gradient(ellipse at center,rgba(246,253,255,.29) 0%,rgba(228,247,255,.12) 65%,transparent 90%);
+  border:0;
+  box-shadow:none;
+}
+.boardFrame:before,.boardFrame:after{display:none}
+.boardOrnament{display:none}
+
+
+/* ELFLYMPICS V5 — endless event scoring without blocking game flow */
+.endlessScoreboard{display:grid;grid-template-columns:1.6fr .6fr 1fr 1fr;gap:8px;align-items:end;padding:6px 12px 9px;margin:0 0 7px;background:linear-gradient(90deg,#102a55e3,#122c55b8);border-left:4px solid #f2cc87;border-bottom:1px solid #6ea4c8;border-radius:4px}
+.endlessScoreboard small{display:block;font:900 9px 'DM Sans',sans-serif;letter-spacing:.1em;color:#a9cce9;white-space:nowrap}
+.endlessScoreboard strong{font:900 clamp(15px,3.5vw,23px) 'Outfit',system-ui;color:#fff4d8;font-variant-numeric:tabular-nums}
+.endlessScoreboard .scorePrimary strong{font-size:clamp(25px,5vw,34px);color:#ffdd8c}
+.endlessScoreboard .scoreSecondary{text-align:right}
+.heatResult{position:absolute;z-index:7;top:46%;left:8%;right:8%;transform:translateY(-50%);padding:17px 11px;border:2px solid #ffda93;border-radius:8px;background:#102c54f0;box-shadow:0 12px 35px #09213c9e;text-align:center;pointer-events:none;animation:iceResult .23s ease-out both}
+.heatResult strong{display:block;font:900 clamp(24px,7vw,44px) 'Outfit',system-ui;color:#ffdc87}
+.heatResult span{display:block;margin-top:6px;color:#edf6ff;font:900 11px 'DM Sans',sans-serif;letter-spacing:.08em}
+.heatResult.silver{border-color:#c9e1f2}.heatResult.bronze{border-color:#c99b7b}
+@keyframes iceResult{from{opacity:0;transform:translateY(-44%) scale(.96)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+@media(max-width:390px){.endlessScoreboard{grid-template-columns:1.4fr .5fr 1fr;gap:5px;padding:6px}.endlessScoreboard .scoreSecondary:last-child{display:none}.endlessScoreboard small{font-size:8px}}
+@media(max-height:700px){.endlessScoreboard{padding-top:3px;padding-bottom:4px}.arenaShell{width:min(100%,620px,calc((100dvh - 224px)*1.04))}}
+@media(prefers-reduced-motion:reduce){.heatResult{animation:none!important}}
+
+/* Ranked Advent result: one cumulative total after five consecutive puzzles */
+.resultSheet{text-align:center}.resultSheet h2{font-size:clamp(28px,7vw,40px)}
+.finalScorePanel{margin:15px 0;padding:20px 12px;border:1px solid #86bcdd;border-radius:8px;background:linear-gradient(130deg,#12375f,#0b2448)}
+.finalScorePanel small{display:block;font-size:10px;font-weight:900;letter-spacing:.17em;color:#bbdaf4}
+.finalScorePanel strong{display:block;margin:5px 0;font:900 clamp(42px,13vw,65px)/1.1 'Outfit',system-ui;color:#ffe2a0;font-variant-numeric:tabular-nums}
+.finalScorePanel span{font-size:13px;font-weight:800;color:#e0f4ff}
+.speedTarget{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#b6d0e8}
+.speedTarget b{font:900 14px 'Outfit';color:#ffdc90}
+
+/* The Elflympics host owns race navigation and attempt-abandon confirmation. */
+.embedded .topbar>a.iconBtn,.embedded #returnAdvent{display:none!important}
+.embedded .resultSheet .menuActions{grid-template-columns:1fr}
+/* V7: a clean, board-first Elflympics event. */
+body{background:radial-gradient(ellipse at 50% 0%,#244467 0%,#112744 40%,#09192f 100%);color:#f1f8ff}
+.app{width:min(100%,760px);height:100dvh;min-height:0;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:10px}
+.topbar{min-height:42px}.brand h1{font-size:27px;letter-spacing:-.03em}.brand .eyebrow,.version,.rule{display:none}
+.embedded .topbar{display:none}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;margin:0;padding:0 7px}
+.hudCell{flex:1;min-height:0;background:none;border:0;box-shadow:none;border-radius:0;padding:5px 0;text-align:center}
+.hudCell small{font-size:10px;letter-spacing:.06em;color:#b9cfe2;margin-bottom:3px}
+.hudCell strong{font:800 21px/1.1 'Outfit',sans-serif;color:#f4faff;letter-spacing:0}
+.difficulty strong{font-size:19px;text-transform:none}.difficulty strong:after{content:none}
+.embedded .difficulty{pointer-events:none;cursor:default}
+.boardArea{flex:1;min-height:0;overflow:hidden;width:100%;display:grid;place-items:center}
+.arenaShell{display:grid;place-items:center;width:min(100%,calc(100dvh - 162px),690px);height:auto;aspect-ratio:1;padding:0;border:1px solid #d6edf8;border-radius:22px;box-shadow:0 8px 26px #020b1c80,inset 0 0 36px #ebfaff70;background:radial-gradient(ellipse at 20% 14%,#edfaff 0%,transparent 65%),radial-gradient(ellipse at 80% 90%,#e7f7fb 0%,transparent 60%),linear-gradient(145deg,#c3e8f5,#94bfd6)}
+.embedded .arenaShell{width:min(100%,calc(100dvh - 122px),690px)}
+.arenaShell:before{opacity:.48;background-image:repeating-linear-gradient(27deg,transparent 0 65px,#ffffff66 66px,transparent 68px 145px),repeating-linear-gradient(151deg,transparent 0 88px,#5da3c21a 89px,transparent 91px 160px);background-size:auto}
+.arenaShell:after{border-radius:20px;inset:3px;border:1px solid #ffffff69;box-shadow:none}
+.boardFrame{width:100%;height:100%;max-height:none;aspect-ratio:1;margin:0;flex:none;background:none;overflow:hidden;border-radius:20px}
+#board{width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
+.island .islandOuter{filter:drop-shadow(0 2px 2px #143a5266)}
+.island text{font:800 23px 'Outfit',system-ui,sans-serif;fill:#163651}
+.island.complete .islandOuter{fill:#207968;stroke:#e6fff6;filter:none}
+.island.complete text{fill:#114e43}.island.over .islandOuter{fill:#bd4c5b;stroke:#fff0ee}.island.over text{fill:#702733}
+.island.active .islandOuter,.island.drag-origin .islandOuter{stroke:#115e9a;stroke-width:3.6;filter:drop-shadow(0 0 4px #2284bcaa)}
+.island.active .islandFace{stroke:#7ec9e8;stroke-width:1.8}
+.island.drag-target .islandOuter{stroke:#197f68;stroke-width:3.6}
+.island:focus-visible .islandOuter{stroke:#125d99;stroke-width:3.6}
+.actions{display:flex;justify-content:center;gap:10px;flex:none;padding:0;margin:0}
+.action{flex:0 1 145px;min-height:44px;display:flex;gap:8px;align-items:center;justify-content:center;border:0;border-radius:12px;background:#244467;box-shadow:none;color:#f2f8ff;font-size:13px;font-weight:700}
+.action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.action:active:not(:disabled){transform:scale(.97);box-shadow:none;background:#315a80}
+.action:disabled{opacity:.38}
+.action:focus-visible{outline:2px solid #b5d7ee;outline-offset:2px}
+.progressLine{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.progressLine.error{position:static;width:auto;height:auto;clip-path:none;white-space:normal;color:#ffe1df;overflow:visible}
+.progressLine.disconnected{position:static;width:100%;height:auto;min-height:0;clip-path:none;white-space:normal;overflow:visible;flex:none;margin:0;padding:7px 9px;border:1px solid #f3c56a;border-radius:9px;background:#342a19;color:#fff1c9;font-size:13px;line-height:1.25;box-sizing:border-box}
+.island[data-link-group] .islandOuter{stroke:var(--link-group-color);stroke-width:3.6;filter:none}
+.island[data-link-group] .linkGroupLabel{font:800 10px 'Outfit',system-ui,sans-serif;fill:#163651;stroke:none;pointer-events:none}
+@media(max-height:420px){.progressLine.disconnected{font-size:11px;padding:4px 6px}}
+.toast{border:0;border-radius:11px;background:#102c48ed;font-size:12px;top:12px;padding:10px 12px}
+.heatResult{border:0;border-radius:17px;background:#102c48ef;box-shadow:0 10px 35px #09213c80}.heatResult strong{color:#fff}.heatResult span{color:#c2e5ef;letter-spacing:.035em}
+@media(max-width:390px){.app{padding-left:8px;padding-right:8px}.hudCell strong{font-size:19px}.difficulty strong{font-size:17px}}
+@media(max-height:420px){.app{gap:5px;padding-top:5px;padding-bottom:5px}.hudCell small{font-size:9px}.hudCell strong{font-size:16px}.action{min-height:34px}.arenaShell{width:min(100%,calc(100dvh - 124px))}.embedded .arenaShell{width:min(100%,calc(100dvh - 84px))}}
+/* V8: use the entire available event area, retaining square ice checkpoints. */
+.app{width:100%;max-width:none;padding:5px 5px max(5px,env(safe-area-inset-bottom));gap:6px}
+.hud{padding:0 4px}.hudCell{padding:2px 0}
+.boardArea{display:flex;align-items:stretch;justify-content:stretch;min-width:0}
+.arenaShell,.embedded .arenaShell{width:100%;height:auto;min-width:0;min-height:0;flex:1;aspect-ratio:auto;align-self:stretch;display:block;border-radius:18px}
+.boardFrame{width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;border-radius:17px}
+.arenaShell:after{border-radius:15px}
+.island .islandOuter{filter:drop-shadow(0 2px 2px #143a5266)}
+.island text{font-size:22px}
+.island.active .islandOuter,.island.drag-origin .islandOuter{stroke:#ffdf88;stroke-width:3.6;filter:drop-shadow(0 0 4px #b98526a0)}
+.island.drag-target .islandOuter{stroke:#1f9874;stroke-width:3.6}
+.routeHit{pointer-events:stroke;cursor:pointer}
+.actions{padding:0;gap:10px}
+#menuOverlay{place-items:center;padding:15px}
+#menuOverlay .sheet{width:min(90%,350px);padding:22px;border-radius:18px}
+#menuOverlay .sheet h2{font-size:25px;margin:0 0 15px}
+#menuOverlay .menuActions{grid-template-columns:1fr;margin:0;gap:10px}
+#menuOverlay .menuBtn{min-height:48px;font-size:15px}
+#rulesOverlay{place-items:center}
+#rulesOverlay .sheet{width:min(96%,550px);height:min(90dvh,770px);display:flex;flex-direction:column;gap:8px;padding:12px}
+#rulesOverlay iframe{width:100%;flex:1;min-height:0;border:0;border-radius:10px}
+#localDemoCaption{margin:0;text-align:center;min-height:38px}
+@media(max-height:420px){.app{gap:4px;padding:3px}.hudCell{padding:0}.action{min-height:34px}}
+</style>
+<script src="../shared/instruction-demo.js?v=w11-0"></script></head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="iconBtn" href="../advent-2026/" aria-label="Back to Advent Playroom">‹</a>
+    <div class="brand"><span class="eyebrow">ELFLYMPICS 2026 · WINTER GAMES</span><h1>ICE LINKS</h1></div>
+    <div class="topright"><span class="version">V8 · ADVENT</span><button id="menuBtn" class="iconBtn" type="button" aria-label="Game menu">☰</button></div>
+  </header>
+  <section class="hud" aria-label="Puzzle status">
+    <div class="hudCell"><small>PUZZLE</small><strong id="heatLabel">1 / 5</strong></div>
+    <div class="hudCell difficulty"><small>DIFFICULTY</small><strong id="difficultyLabel">Easy</strong></div>
+    <div class="hudCell"><small>TIME</small><strong id="timeLabel">00:00</strong></div>
+  </section>
+  <main class="boardArea">
+    <div class="arenaShell" id="arenaShell">
+    <div class="boardFrame" id="boardFrame">
+      <svg id="board" role="group" aria-label="Bridges puzzle board. Tap one island and then a visible neighbour, or drag between islands." viewBox="0 0 322 322">
+        <defs>
+          <linearGradient id="sand" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#ffffff"/><stop offset=".60" stop-color="#e4f7f3"/><stop offset="1" stop-color="#a8d1df"/></linearGradient>
+          <linearGradient id="finished" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ecffe9"/><stop offset="1" stop-color="#8dddac"/></linearGradient>
+          <linearGradient id="overfilled" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd2be"/><stop offset="1" stop-color="#ef826e"/></linearGradient>
+        </defs>
+      </svg>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+      <div class="heatResult" id="heatResult" role="status" aria-live="assertive" hidden><strong id="heatPoints">+0 POINTS</strong><span id="heatAward">PUZZLE COMPLETE</span><button id="retryHeatBtn" class="menuBtn" type="button" style="pointer-events:auto;margin:12px auto 0;min-height:44px" hidden>Retry next puzzle</button></div>
+    </div>
+  </main>
+  <div id="progressLine" class="progressLine" role="status" aria-live="polite"></div>
+  <div class="actions">
+    <button id="undoBtn" class="action" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Undo</button>
+    <button id="hintBtn" class="action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8 14a7 7 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2Z"/></svg>Hint</button>
+  </div>
+</div>
+<div id="menuOverlay" class="overlay" hidden>
+ <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="sheetTop"><h2 id="menuTitle">Settings</h2><button type="button" class="closeBtn" data-close aria-label="Close settings">×</button></div>
+  <div class="menuActions"><button id="soundBtn" class="menuBtn" type="button" aria-pressed="true">Sound: On</button><button id="rulesBtn" class="menuBtn" type="button">How to play</button></div>
+ </section>
+</div>
+<div id="rulesOverlay" class="overlay" hidden>
+ <section class="sheet" role="dialog" aria-modal="true" aria-label="How to play">
+  <div class="sheetTop"><h2 style="margin:0">How to play</h2><button type="button" class="closeBtn" data-close aria-label="Close tutorial">×</button></div>
+  <iframe id="localDemo" title="Ice Links gameplay demonstration" src="about:blank"></iframe><p id="localDemoCaption" aria-live="polite"></p>
+ </section>
+</div>
+<div id="finalOverlay" class="overlay" hidden>
+ <section class="sheet resultSheet" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+  <span class="eyebrow">ELFLYMPICS 2026 · ICE LINKS</span>
+  <h2 id="finalTitle">Event complete</h2>
+  
+  <div class="finalScorePanel"><small>FINAL SCORE</small><strong id="finalScore">0</strong><span id="finalBreakdown">Easy · 5 puzzles</span></div>
+  <p id="adventStatus" hidden style="display:none"></p>
+  <div class="menuActions">
+   <a class="menuBtn" href="../advent-2026/" id="returnAdvent" style="text-align:center;text-decoration:none;display:grid;place-items:center">Advent Playroom</a>
+   <button id="playAgainBtn" class="menuBtn primary" type="button">New practice run</button>
+  </div>
+ </section>
+</div>
+<script>
+(function(){
+'use strict';
+var mode=new URLSearchParams(location.search).get('elfMode');
+if(mode==='preview'&&new URLSearchParams(location.search).get('elfWorkshop')==='1')mode='practice';
+if(mode!=='official'&&mode!=='practice')mode='standalone';
+if(mode!=='standalone')document.body.classList.add('embedded');
+var launchDifficulty=new URLSearchParams(location.search).get('difficulty');
+var attempt=new URLSearchParams(location.search).get('elfAttempt')||'';
+attempt=/^[0-9a-f-]{8,50}$/i.test(attempt)?attempt:'local';
+var SAVE=mode==='official'?'elflympics.ice-links.official.'+attempt:'gamebox.ice-links.advent-run.v1';
+var RECORDS='gamebox.ice-links.records.v2',RUN_LENGTH=5;
+var SETTINGS={easy:{size:5,n:9,extra:.25,doubles:.27,label:'Easy'},medium:{size:7,n:15,extra:.40,doubles:.33,label:'Medium'},hard:{size:9,n:23,extra:.48,doubles:.38,label:'Hard'}};
+var PACE={easy:120,medium:240,hard:480};
+var $=function(id){return document.getElementById(id);};
+var rand=function(n){return Math.floor(Math.random()*n);};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rand(i+1),tmp=a[i];a[i]=a[j];a[j]=tmp;}return a;}
+function getRecords(){try{var x=JSON.parse(localStorage.getItem(RECORDS));return x&&typeof x==='object'?x:{};}catch(e){return {};}}
+function setRecords(o){try{localStorage.setItem(RECORDS,JSON.stringify(o));}catch(e){}}
+// Pre-validated offline puzzle bank: each board has exactly one connected, non-crossing solution.
+var PUZZLE_BANK={"easy":[[[[1,0,3],[2,0,2],[4,0,2],[3,1,2],[1,2,3],[4,2,2],[4,3,1],[1,4,2],[3,4,3]],[[0,1,1,[]],[0,4,2,[]],[1,2,1,[]],[2,5,1,[]],[3,8,2,[5]],[4,5,0,[4]],[4,7,1,[]],[5,6,1,[]],[7,8,1,[]]]],[[[2,0,1],[0,1,1],[2,1,4],[4,1,1],[0,3,1],[1,3,3],[2,3,4],[4,3,3],[4,4,2]],[[0,2,1,[]],[1,2,1,[]],[1,4,0,[]],[2,3,1,[]],[2,6,1,[]],[3,7,0,[]],[4,5,1,[]],[5,6,2,[]],[6,7,1,[]],[7,8,2,[]]]],[[[1,0,3],[2,0,4],[4,0,3],[1,2,4],[4,2,1],[2,3,1],[0,4,1],[1,4,5],[4,4,2]],[[0,1,1,[]],[0,3,2,[]],[1,2,2,[]],[1,5,1,[5]],[2,4,1,[]],[3,4,0,[3]],[3,7,2,[]],[4,8,0,[]],[6,7,1,[]],[7,8,2,[]]]],[[[0,0,2],[3,0,3],[1,2,1],[3,2,3],[4,2,1],[0,3,1],[1,4,2],[3,4,3],[4,4,2]],[[0,1,1,[]],[0,5,1,[]],[1,3,2,[]],[2,3,0,[]],[2,6,1,[]],[3,4,0,[]],[3,7,1,[]],[4,8,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[1,1,2],[4,1,1],[1,2,3],[1,3,4],[3,3,3],[4,3,2],[1,4,1],[3,4,1],[4,4,1]],[[0,1,1,[]],[0,2,1,[]],[1,5,0,[]],[2,3,2,[]],[3,4,1,[]],[3,6,1,[]],[4,5,1,[]],[4,7,1,[]],[5,8,1,[]],[6,7,0,[]],[7,8,0,[]]]],[[[1,0,1],[2,0,3],[3,0,2],[0,1,3],[2,1,4],[2,3,1],[0,4,3],[1,4,2],[3,4,1]],[[0,1,1,[]],[0,7,0,[5]],[1,2,1,[]],[1,4,1,[]],[2,8,1,[]],[3,4,2,[1]],[3,6,1,[]],[4,5,1,[]],[6,7,2,[]],[7,8,0,[]]]],[[[1,0,2],[4,0,1],[3,1,1],[1,2,4],[4,2,2],[0,4,1],[1,4,5],[3,4,4],[4,4,2]],[[0,1,0,[]],[0,3,2,[]],[1,4,1,[]],[2,7,1,[4]],[3,4,0,[3]],[3,6,2,[]],[4,8,1,[]],[5,6,1,[]],[6,7,2,[]],[7,8,1,[]]]],[[[0,0,3],[4,0,2],[4,1,2],[0,2,4],[2,2,2],[3,2,2],[4,3,1],[0,4,2],[3,4,2]],[[0,1,1,[]],[0,3,2,[]],[1,2,1,[]],[2,6,1,[]],[3,4,1,[]],[3,7,1,[]],[4,5,1,[]],[5,8,1,[]],[7,8,1,[]]]],[[[0,0,3],[1,0,2],[2,0,3],[4,0,1],[0,2,2],[2,2,6],[4,2,2],[4,3,1],[2,4,2]],[[0,1,2,[]],[0,4,1,[]],[1,2,0,[]],[2,3,1,[]],[2,5,2,[]],[3,6,0,[]],[4,5,1,[]],[5,6,1,[]],[5,8,2,[]],[6,7,1,[]]]],[[[0,0,3],[1,0,2],[3,0,1],[0,2,2],[2,2,2],[3,2,4],[4,2,1],[1,4,1],[3,4,2]],[[0,1,2,[]],[0,3,1,[]],[1,2,0,[]],[1,7,0,[5]],[2,5,1,[]],[3,4,1,[3]],[4,5,1,[]],[5,6,1,[]],[5,8,1,[]],[7,8,1,[]]]],[[[0,0,2],[1,0,3],[3,0,2],[1,1,2],[3,1,2],[0,3,2],[3,3,2],[1,4,1],[3,4,2]],[[0,1,1,[]],[0,5,1,[]],[1,2,1,[]],[1,3,1,[]],[2,4,1,[]],[3,4,1,[]],[3,7,0,[8]],[4,6,0,[]],[5,6,1,[6]],[6,8,1,[]],[7,8,1,[]]]],[[[1,0,1],[3,0,1],[4,0,2],[0,2,1],[1,2,2],[3,2,3],[4,2,2],[0,4,2],[3,4,2]],[[0,1,0,[]],[0,4,1,[]],[1,2,1,[]],[1,5,0,[]],[2,6,1,[]],[3,4,0,[]],[3,7,1,[]],[4,5,1,[]],[5,6,1,[]],[5,8,1,[]],[7,8,1,[]]]],[[[1,0,2],[4,0,2],[1,1,2],[3,1,1],[1,2,1],[2,2,2],[4,2,4],[1,4,2],[4,4,2]],[[0,1,1,[]],[0,2,1,[]],[1,6,1,[]],[2,3,1,[]],[2,4,0,[]],[4,5,0,[]],[4,7,1,[]],[5,6,2,[]],[6,8,1,[]],[7,8,1,[]]]],[[[0,0,4],[3,0,2],[0,2,4],[1,2,2],[3,2,3],[4,2,1],[0,3,2],[0,4,1],[3,4,1]],[[0,1,2,[]],[0,2,2,[]],[1,4,0,[]],[2,3,1,[]],[2,6,1,[]],[3,4,1,[]],[4,5,1,[]],[4,8,1,[]],[6,7,1,[]],[7,8,0,[]]]],[[[0,1,3],[1,1,3],[2,1,3],[4,1,3],[4,2,4],[0,3,1],[2,3,2],[1,4,3],[4,4,4]],[[0,1,2,[]],[0,5,1,[]],[1,2,0,[]],[1,7,1,[8]],[2,3,1,[]],[2,6,2,[]],[3,4,2,[]],[4,8,2,[]],[5,6,0,[3]],[7,8,2,[]]]],[[[1,0,2],[3,0,1],[1,2,4],[2,2,3],[4,2,2],[1,4,1],[2,4,1],[3,4,3],[4,4,3]],[[0,1,1,[]],[0,2,1,[]],[1,7,0,[5]],[2,3,2,[]],[2,5,1,[]],[3,4,1,[2]],[3,6,0,[]],[4,8,1,[]],[5,6,0,[]],[6,7,1,[]],[7,8,2,[]]]],[[[0,0,2],[2,0,2],[4,0,2],[0,1,4],[0,2,3],[4,2,2],[0,3,2],[2,3,2],[4,4,1]],[[0,1,0,[]],[0,3,2,[]],[1,2,1,[]],[1,7,1,[6]],[2,5,1,[]],[3,4,2,[]],[4,5,0,[3]],[4,6,1,[]],[5,8,1,[]],[6,7,1,[]]]],[[[1,0,2],[3,0,1],[0,1,2],[2,1,2],[4,1,3],[1,2,2],[0,3,3],[1,3,4],[4,3,3]],[[0,1,1,[]],[0,5,1,[2]],[2,3,0,[1]],[2,6,2,[]],[3,4,2,[]],[4,8,1,[]],[5,7,1,[]],[6,7,1,[]],[7,8,2,[]]]],[[[0,0,2],[2,0,4],[4,0,3],[1,1,1],[0,3,1],[4,3,3],[1,4,2],[2,4,4],[4,4,4]],[[0,1,1,[]],[0,4,1,[]],[1,2,2,[]],[1,7,1,[6]],[2,5,1,[]],[3,6,1,[6]],[4,5,0,[3,5]],[5,8,2,[]],[6,7,1,[]],[7,8,2,[]]]],[[[1,0,3],[3,0,3],[1,1,3],[3,2,1],[1,3,4],[4,3,1],[0,4,1],[1,4,3],[3,4,1]],[[0,1,2,[]],[0,2,1,[]],[1,3,1,[]],[2,4,2,[]],[3,8,0,[5]],[4,5,1,[4]],[4,7,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[0,0,2],[2,0,4],[3,0,1],[0,2,3],[3,2,2],[4,2,1],[0,4,3],[2,4,4],[3,4,2]],[[0,1,1,[]],[0,3,1,[]],[1,2,1,[]],[1,7,2,[5]],[2,4,0,[]],[3,4,0,[3]],[3,6,2,[]],[4,5,1,[]],[4,8,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[0,0,3],[3,0,1],[1,1,3],[4,1,3],[0,2,4],[0,4,3],[1,4,2],[3,4,2],[4,4,3]],[[0,1,1,[]],[0,4,2,[]],[1,7,0,[3]],[2,3,2,[2]],[2,6,1,[]],[3,8,1,[]],[4,5,2,[]],[5,6,1,[]],[6,7,0,[]],[7,8,2,[]]]],[[[0,0,2],[2,0,2],[4,0,1],[0,2,2],[3,2,1],[4,2,3],[0,4,3],[2,4,4],[4,4,2]],[[0,1,1,[]],[0,3,1,[]],[1,2,0,[]],[1,7,1,[5]],[2,5,1,[]],[3,4,0,[3]],[3,6,1,[]],[4,5,1,[]],[5,8,1,[]],[6,7,2,[]],[7,8,1,[]]]],[[[2,0,2],[4,0,2],[0,1,2],[4,1,2],[2,2,1],[0,4,3],[2,4,2],[3,4,2],[4,4,2]],[[0,1,1,[]],[0,4,1,[3]],[1,3,1,[]],[2,3,0,[1]],[2,5,2,[]],[3,8,1,[]],[4,6,0,[]],[5,6,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[1,0,1],[4,0,2],[0,1,2],[3,1,3],[4,1,6],[4,2,2],[0,3,3],[1,3,3],[3,3,2]],[[0,1,0,[]],[0,7,1,[3]],[1,4,2,[]],[2,3,0,[1]],[2,6,2,[]],[3,4,2,[]],[3,8,1,[]],[4,5,2,[]],[6,7,1,[]],[7,8,1,[]]]],[[[1,1,1],[3,1,3],[4,1,2],[4,2,2],[0,3,1],[3,3,2],[1,4,1],[2,4,2],[4,4,2]],[[0,1,1,[]],[0,6,0,[6]],[1,2,1,[]],[1,5,1,[]],[2,3,1,[]],[3,8,1,[]],[4,5,1,[1]],[6,7,1,[]],[7,8,1,[]]]],[[[1,0,1],[4,0,1],[1,1,3],[3,1,2],[1,3,1],[3,3,3],[4,3,2],[0,4,1],[3,4,2]],[[0,1,0,[]],[0,2,1,[]],[1,6,1,[]],[2,3,1,[]],[2,4,1,[]],[3,5,1,[]],[4,5,0,[]],[5,6,1,[]],[5,8,1,[]],[7,8,1,[]]]],[[[0,0,2],[4,0,2],[0,1,2],[3,1,1],[4,1,2],[0,3,2],[3,3,2],[2,4,1],[4,4,2]],[[0,1,1,[]],[0,2,1,[]],[1,4,1,[]],[2,3,0,[]],[2,5,1,[]],[3,4,0,[]],[3,6,1,[]],[4,8,1,[]],[5,6,1,[]],[7,8,1,[]]]],[[[1,0,2],[3,0,2],[1,2,2],[3,2,4],[4,2,3],[3,3,1],[1,4,2],[3,4,2],[4,4,2]],[[0,1,1,[]],[0,2,1,[]],[1,3,1,[]],[2,3,0,[]],[2,6,1,[]],[3,4,2,[]],[3,5,1,[]],[4,8,1,[]],[5,7,0,[]],[6,7,1,[]],[7,8,1,[]]]],[[[1,1,2],[2,1,2],[3,1,4],[4,1,3],[1,3,1],[3,3,1],[0,4,1],[2,4,2],[4,4,2]],[[0,1,1,[]],[0,4,1,[]],[1,2,1,[]],[1,7,0,[7]],[2,3,2,[]],[2,5,1,[]],[3,8,1,[]],[4,5,0,[3]],[6,7,1,[]],[7,8,1,[]]]],[[[1,0,2],[3,0,1],[1,1,2],[0,2,2],[1,2,4],[4,2,1],[0,4,1],[1,4,2],[3,4,1]],[[0,1,1,[]],[0,2,1,[]],[1,8,0,[6]],[2,4,1,[]],[3,4,1,[]],[3,6,1,[]],[4,5,1,[2]],[4,7,1,[]],[6,7,0,[]],[7,8,1,[]]]],[[[0,0,2],[3,0,1],[0,1,3],[2,1,3],[4,1,2],[0,3,3],[3,3,4],[1,4,1],[3,4,3]],[[0,1,1,[]],[0,2,1,[]],[1,6,0,[5]],[2,3,1,[]],[2,5,1,[]],[3,4,2,[2]],[5,6,2,[]],[6,8,2,[]],[7,8,1,[]]]],[[[0,0,2],[3,0,3],[4,0,3],[3,2,1],[1,3,1],[4,3,3],[0,4,2],[3,4,3],[4,4,2]],[[0,1,1,[]],[0,6,1,[]],[1,2,1,[]],[1,3,1,[]],[2,5,2,[]],[3,7,0,[6]],[4,5,1,[5]],[5,8,0,[]],[6,7,1,[]],[7,8,2,[]]]],[[[0,0,3],[3,0,2],[2,1,1],[4,1,1],[0,2,3],[3,2,1],[0,4,2],[2,4,3],[4,4,2]],[[0,1,1,[]],[0,4,2,[]],[1,5,1,[3]],[2,3,0,[2]],[2,7,1,[6]],[3,8,1,[]],[4,5,0,[4]],[4,6,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[1,0,1],[3,0,2],[4,0,1],[1,1,2],[0,3,1],[1,3,3],[3,3,5],[4,3,5],[4,4,2]],[[0,1,0,[]],[0,3,1,[]],[1,2,0,[]],[1,6,2,[]],[2,7,1,[]],[3,5,1,[]],[4,5,1,[]],[5,6,1,[]],[6,7,2,[]],[7,8,2,[]]]],[[[3,0,1],[1,1,1],[2,1,3],[4,1,1],[0,3,1],[1,3,2],[2,3,4],[3,3,3],[4,3,2]],[[0,7,1,[3]],[1,2,1,[]],[1,5,0,[]],[2,3,0,[0]],[2,6,2,[]],[3,8,1,[]],[4,5,1,[]],[5,6,1,[]],[6,7,1,[]],[7,8,1,[]]]],[[[0,0,1],[1,0,1],[4,0,1],[0,3,3],[1,3,4],[3,3,3],[4,3,5],[2,4,2],[4,4,4]],[[0,1,0,[]],[0,3,1,[]],[1,2,0,[]],[1,4,1,[]],[2,6,1,[]],[3,4,2,[]],[4,5,1,[]],[5,6,2,[]],[6,8,2,[]],[7,8,2,[]]]],[[[0,0,1],[2,0,2],[1,1,1],[2,1,5],[4,1,2],[2,2,1],[0,4,2],[2,4,2],[4,4,2]],[[0,1,0,[]],[0,6,1,[]],[1,3,2,[]],[2,3,1,[]],[3,4,1,[]],[3,5,1,[]],[4,8,1,[]],[5,7,0,[]],[6,7,1,[]],[7,8,1,[]]]],[[[0,0,1],[3,0,3],[4,0,4],[0,2,2],[3,2,2],[0,3,2],[4,3,2],[0,4,2],[3,4,2]],[[0,1,0,[]],[0,3,1,[]],[1,2,2,[]],[1,4,1,[]],[2,6,2,[]],[3,4,0,[]],[3,5,1,[]],[4,8,1,[8]],[5,6,0,[7]],[5,7,1,[]],[7,8,1,[]]]],[[[0,0,2],[1,0,3],[3,0,1],[1,2,4],[4,2,1],[0,3,1],[3,3,1],[1,4,3],[3,4,2]],[[0,1,1,[]],[0,5,1,[]],[1,2,1,[]],[1,3,1,[]],[2,6,0,[5]],[3,4,1,[4]],[3,7,2,[7]],[5,6,0,[6]],[6,8,1,[]],[7,8,1,[]]]],[[[1,0,2],[3,0,1],[1,1,4],[4,1,1],[3,2,1],[1,3,4],[3,3,4],[0,4,1],[3,4,2]],[[0,1,1,[]],[0,2,1,[]],[1,4,0,[3]],[2,3,1,[2]],[2,5,2,[]],[4,6,1,[]],[5,6,2,[]],[6,8,1,[]],[7,8,1,[]]]],[[[1,0,4],[2,0,3],[3,0,3],[4,0,1],[1,1,3],[1,2,2],[1,3,4],[3,3,3],[1,4,1]],[[0,1,2,[]],[0,4,2,[]],[1,2,1,[]],[2,3,1,[]],[2,7,1,[]],[4,5,1,[]],[5,6,1,[]],[6,7,2,[]],[6,8,1,[]]]],[[[0,0,2],[3,0,2],[0,1,3],[4,1,1],[0,2,2],[3,2,3],[0,4,3],[3,4,5],[4,4,3]],[[0,1,0,[]],[0,2,2,[]],[1,5,2,[3]],[2,3,0,[2]],[2,4,1,[]],[3,8,1,[]],[4,5,0,[]],[4,6,1,[]],[5,7,1,[]],[6,7,2,[]],[7,8,2,[]]]],[[[0,0,2],[2,0,1],[4,0,1],[0,1,2],[1,1,4],[4,1,4],[1,2,3],[1,4,2],[4,4,1]],[[0,1,1,[]],[0,3,1,[]],[1,2,0,[]],[2,5,1,[]],[3,4,1,[]],[4,5,2,[]],[4,6,1,[]],[5,8,1,[]],[6,7,2,[]],[7,8,0,[]]]],[[[0,0,3],[4,0,1],[2,1,3],[4,1,3],[0,3,3],[2,3,2],[4,3,2],[1,4,2],[4,4,3]],[[0,1,1,[]],[0,4,2,[]],[1,3,0,[]],[2,3,2,[]],[2,5,1,[]],[3,6,1,[]],[4,5,1,[]],[5,6,0,[]],[6,8,1,[]],[7,8,2,[]]]],[[[0,0,2],[3,0,2],[0,2,3],[2,2,1],[4,2,1],[1,3,1],[3,3,2],[0,4,3],[4,4,3]],[[0,1,1,[]],[0,2,1,[]],[1,6,1,[5]],[2,3,1,[]],[2,7,1,[]],[3,4,0,[2]],[4,8,1,[]],[5,6,1,[]],[7,8,2,[]]]],[[[3,0,1],[1,1,1],[3,1,3],[0,2,2],[3,2,2],[0,3,2],[3,3,3],[1,4,1],[3,4,3]],[[0,2,1,[]],[1,2,1,[]],[1,7,0,[4,7]],[2,4,1,[]],[3,4,1,[2]],[3,5,1,[]],[4,6,0,[]],[5,6,1,[2]],[6,8,2,[]],[7,8,1,[]]]],[[[0,0,2],[1,0,3],[3,0,3],[0,2,2],[3,2,5],[4,2,1],[1,3,1],[0,4,2],[3,4,3]],[[0,1,1,[]],[0,3,1,[]],[1,2,1,[]],[1,6,1,[5]],[2,4,2,[]],[3,4,0,[3]],[3,7,1,[]],[4,5,1,[]],[4,8,2,[]],[7,8,1,[]]]]],"medium":[[[[1,0,2],[6,0,3],[0,1,2],[4,1,1],[4,2,4],[5,2,2],[1,3,3],[4,3,4],[6,3,2],[4,4,2],[1,5,3],[2,5,4],[4,5,3],[0,6,4],[5,6,3]],[[0,1,1,[]],[0,6,1,[3]],[1,8,2,[]],[2,3,0,[1]],[2,13,2,[]],[3,4,1,[]],[4,5,1,[]],[4,7,2,[]],[5,14,1,[11]],[6,7,1,[]],[6,10,1,[]],[7,8,0,[8]],[7,9,1,[]],[9,12,1,[]],[10,11,2,[]],[11,12,2,[]],[13,14,2,[]]]],[[[2,0,1],[0,1,3],[1,1,3],[2,1,4],[5,1,4],[6,1,1],[4,2,2],[0,3,3],[2,3,4],[4,3,5],[1,4,1],[0,5,1],[5,5,2],[2,6,4],[4,6,4]],[[0,3,1,[]],[1,2,1,[]],[1,7,2,[]],[2,3,1,[]],[2,10,1,[10]],[3,4,1,[]],[3,8,1,[]],[4,5,1,[]],[4,12,2,[]],[6,9,2,[]],[7,8,0,[4]],[7,11,1,[]],[8,9,1,[]],[8,13,2,[15]],[9,14,2,[15]],[11,12,0,[13,14]],[13,14,2,[]]]],[[[1,0,1],[3,0,3],[5,0,3],[6,0,3],[0,2,1],[0,3,3],[1,3,4],[2,3,4],[3,3,7],[6,3,2],[0,4,2],[0,5,3],[0,6,4],[3,6,5],[5,6,1]],[[0,1,0,[]],[0,6,1,[]],[1,2,1,[]],[1,8,2,[]],[2,3,2,[]],[2,14,0,[12]],[3,9,1,[]],[4,5,1,[]],[5,6,1,[]],[5,10,1,[]],[6,7,2,[]],[7,8,2,[]],[8,9,1,[5]],[8,13,2,[]],[10,11,1,[]],[11,12,2,[]],[12,13,2,[]],[13,14,1,[]]]],[[[1,0,3],[3,0,3],[5,0,2],[2,2,1],[5,2,4],[1,3,2],[4,3,1],[6,3,1],[0,4,2],[2,4,3],[5,4,5],[6,4,2],[1,6,1],[3,6,3],[5,6,3]],[[0,1,2,[]],[0,5,1,[]],[1,2,1,[]],[1,13,0,[5,8,13]],[2,4,1,[]],[3,4,1,[3]],[3,9,0,[8]],[4,10,2,[10]],[5,6,1,[3,6]],[5,12,0,[12]],[6,7,0,[7]],[7,11,1,[]],[8,9,2,[9]],[9,10,1,[3]],[10,11,1,[]],[10,14,1,[]],[12,13,1,[]],[13,14,2,[]]]],[[[1,0,1],[3,0,2],[4,0,3],[6,0,4],[2,1,2],[5,1,1],[0,3,1],[2,3,3],[3,3,4],[4,3,4],[6,3,3],[0,5,2],[2,5,2],[4,5,1],[3,6,1]],[[0,1,1,[]],[1,2,1,[]],[1,8,0,[6]],[2,3,2,[]],[2,9,0,[6]],[3,10,2,[]],[4,5,1,[2,4]],[4,7,1,[]],[6,7,0,[]],[6,11,1,[]],[7,8,1,[]],[7,12,1,[]],[8,9,2,[]],[8,14,1,[17]],[9,10,1,[]],[9,13,1,[]],[11,12,1,[]],[12,13,0,[13]]]],[[[1,0,3],[3,0,5],[6,0,3],[0,1,1],[2,1,1],[4,1,3],[5,1,2],[1,2,1],[4,2,5],[6,2,4],[3,4,1],[0,5,3],[2,5,4],[4,5,3],[6,5,1]],[[0,1,2,[]],[0,7,1,[5]],[1,2,2,[]],[1,10,1,[7,11]],[2,9,1,[]],[3,4,0,[1]],[3,11,1,[]],[4,5,0,[3]],[4,12,1,[11]],[5,6,2,[]],[5,8,1,[]],[7,8,0,[3,8]],[8,9,2,[]],[8,13,2,[]],[9,14,1,[]],[11,12,2,[]],[12,13,1,[]],[13,14,0,[]]]],[[[1,0,1],[5,0,3],[0,1,1],[2,1,1],[5,2,3],[0,3,4],[2,3,5],[5,3,3],[1,5,1],[4,5,3],[6,5,1],[0,6,3],[2,6,4],[4,6,4],[5,6,1]],[[0,1,1,[]],[0,8,0,[3,7]],[1,4,2,[]],[2,3,0,[1]],[2,5,1,[]],[3,6,1,[]],[4,7,1,[]],[5,6,2,[1]],[5,11,1,[]],[6,7,2,[]],[6,12,0,[12]],[7,14,0,[13]],[8,9,1,[10]],[9,10,1,[11]],[9,13,1,[]],[11,12,2,[]],[12,13,2,[]],[13,14,1,[]]]],[[[2,0,1],[4,0,2],[0,1,4],[3,1,2],[6,1,1],[2,2,2],[0,3,3],[2,3,4],[4,3,4],[6,3,3],[0,5,3],[2,5,4],[4,5,1],[6,5,1],[2,6,1]],[[0,1,1,[]],[0,5,0,[3]],[1,8,1,[5]],[2,3,2,[1]],[2,6,2,[]],[3,4,0,[2]],[4,9,1,[]],[5,7,2,[]],[6,7,0,[]],[6,10,1,[]],[7,8,1,[]],[7,11,1,[]],[8,9,1,[]],[8,12,1,[]],[9,13,1,[]],[10,11,2,[]],[11,12,0,[]],[11,14,1,[]],[12,13,0,[]]]],[[[1,0,1],[1,1,4],[3,1,2],[5,1,2],[5,2,2],[0,3,2],[1,3,8],[2,3,2],[4,3,2],[5,3,3],[1,5,5],[6,5,1],[1,6,3],[3,6,2],[5,6,1]],[[0,1,1,[]],[1,2,1,[]],[1,6,2,[]],[2,3,1,[]],[2,13,0,[10,13]],[3,4,1,[]],[4,9,1,[]],[5,6,2,[]],[6,7,2,[]],[6,10,2,[]],[7,8,0,[4]],[8,9,2,[]],[9,14,0,[13]],[10,11,1,[4,12]],[10,12,2,[]],[12,13,1,[]],[13,14,1,[]]]],[[[1,0,1],[4,0,3],[6,0,3],[2,1,1],[0,2,1],[3,2,2],[6,2,4],[2,3,3],[5,3,1],[1,5,1],[2,5,3],[4,5,2],[6,5,3],[0,6,2],[6,6,2]],[[0,1,1,[]],[0,9,0,[6]],[1,2,2,[]],[1,11,0,[8,10]],[2,6,1,[]],[3,7,1,[6]],[4,5,0,[1,5]],[4,13,1,[]],[5,6,2,[3]],[6,12,1,[]],[7,8,1,[3]],[7,10,1,[]],[9,10,1,[]],[10,11,1,[]],[11,12,1,[]],[12,14,1,[]],[13,14,1,[]]]],[[[1,1,3],[3,1,5],[5,1,3],[5,2,1],[1,3,6],[3,3,7],[5,3,2],[3,4,4],[0,6,1],[1,6,4],[2,6,2],[3,6,4],[4,6,2],[5,6,3],[6,6,1]],[[0,1,1,[]],[0,4,2,[]],[1,2,2,[]],[1,5,2,[]],[2,3,1,[]],[3,6,0,[]],[4,5,2,[]],[4,9,2,[]],[5,6,1,[]],[5,7,2,[]],[6,13,1,[]],[7,11,2,[]],[8,9,1,[]],[9,10,1,[]],[10,11,1,[]],[11,12,1,[]],[12,13,1,[]],[13,14,1,[]]]],[[[0,0,2],[2,0,3],[2,1,6],[4,1,3],[6,1,1],[2,2,2],[2,3,2],[4,3,2],[0,4,2],[2,4,5],[6,4,3],[2,5,2],[1,6,1],[2,6,4],[4,6,2]],[[0,1,1,[]],[0,8,1,[]],[1,2,2,[]],[2,3,2,[]],[2,5,2,[]],[3,4,0,[]],[3,7,1,[]],[4,10,1,[]],[5,6,0,[]],[6,7,1,[]],[6,9,1,[]],[7,14,0,[13]],[8,9,1,[]],[9,10,2,[11]],[9,11,1,[]],[11,13,1,[]],[12,13,1,[]],[13,14,2,[]]]],[[[0,0,4],[5,0,3],[0,1,4],[4,1,1],[0,2,4],[3,2,2],[1,3,1],[5,3,2],[0,4,4],[6,4,2],[0,6,2],[2,6,3],[4,6,4],[5,6,3],[6,6,1]],[[0,1,2,[]],[0,2,2,[]],[1,7,1,[]],[2,3,1,[]],[2,4,1,[]],[3,12,0,[8,10]],[4,5,2,[]],[4,8,1,[]],[6,7,1,[5]],[7,13,0,[10]],[8,9,2,[5,9]],[8,10,1,[]],[9,14,0,[]],[10,11,1,[]],[11,12,2,[]],[12,13,2,[]],[13,14,1,[]]]],[[[2,0,1],[4,0,3],[6,0,3],[0,1,2],[3,1,3],[5,1,2],[2,2,2],[4,2,5],[6,2,5],[0,4,2],[4,4,3],[6,4,3],[3,6,1],[4,6,3],[6,6,2]],[[0,1,1,[]],[0,6,0,[5]],[1,2,2,[]],[1,7,0,[7]],[2,8,1,[]],[3,4,1,[1]],[3,9,1,[]],[4,5,2,[3]],[4,12,0,[9,13]],[6,7,2,[8]],[7,8,2,[]],[7,10,1,[]],[8,11,2,[]],[9,10,1,[8]],[10,11,0,[]],[10,13,1,[]],[11,14,1,[]],[12,13,1,[]],[13,14,1,[]]]],[[[1,0,2],[6,0,3],[1,1,4],[3,1,3],[5,1,4],[1,3,3],[3,3,1],[5,3,4],[6,3,5],[5,4,1],[6,5,2],[0,6,2],[1,6,5],[3,6,4],[5,6,3]],[[0,1,1,[]],[0,2,1,[]],[1,8,2,[]],[2,3,1,[]],[2,5,2,[]],[3,4,2,[]],[3,6,0,[]],[4,7,2,[]],[5,6,0,[]],[5,12,1,[]],[6,7,1,[]],[6,13,0,[]],[7,8,1,[]],[7,9,0,[]],[8,10,2,[]],[9,14,1,[]],[11,12,2,[]],[12,13,2,[]],[13,14,2,[]]]],[[[0,1,2],[2,1,3],[4,1,3],[6,1,2],[1,2,3],[6,2,4],[0,4,2],[2,4,3],[4,4,5],[6,4,6],[1,5,2],[0,6,3],[2,6,3],[4,6,2],[6,6,3]],[[0,1,1,[]],[0,6,1,[]],[1,2,2,[]],[1,7,0,[7]],[2,3,1,[]],[2,8,0,[7]],[3,5,1,[]],[4,5,1,[3,5]],[4,10,2,[10]],[5,9,2,[]],[6,7,0,[8]],[6,11,1,[]],[7,8,2,[]],[7,12,1,[]],[8,9,2,[]],[8,13,1,[]],[9,14,2,[]],[11,12,2,[]],[12,13,0,[]],[13,14,1,[]]]],[[[3,0,1],[6,0,2],[0,1,4],[2,1,5],[5,1,1],[1,2,2],[2,2,5],[3,2,3],[6,2,3],[2,3,1],[1,4,3],[5,4,3],[0,6,3],[2,6,2],[5,6,2]],[[0,1,1,[]],[0,7,0,[5]],[1,8,1,[]],[2,3,2,[]],[2,12,2,[]],[3,4,1,[1]],[3,6,2,[]],[4,11,0,[12]],[5,6,1,[]],[5,10,1,[]],[6,7,1,[]],[6,9,1,[]],[7,8,2,[7]],[9,13,0,[14]],[10,11,2,[13]],[11,14,1,[]],[12,13,1,[]],[13,14,1,[]]]],[[[0,0,3],[3,0,5],[6,0,2],[0,2,2],[1,2,2],[4,2,2],[6,2,3],[1,3,4],[3,3,4],[6,4,3],[0,5,1],[1,5,1],[2,5,1],[3,5,5],[6,5,4]],[[0,1,2,[]],[0,3,1,[]],[1,2,2,[]],[1,8,1,[7]],[2,6,0,[]],[3,4,0,[]],[3,10,1,[]],[4,5,0,[3]],[4,7,2,[]],[5,6,2,[]],[6,9,1,[]],[7,8,1,[]],[7,11,1,[]],[8,13,2,[]],[9,14,2,[]],[10,11,0,[]],[11,12,0,[]],[12,13,1,[]],[13,14,2,[]]]],[[[0,0,1],[1,0,2],[2,0,3],[4,0,2],[6,0,1],[0,2,2],[2,2,7],[5,2,3],[2,3,5],[4,3,2],[2,4,2],[0,5,2],[2,5,5],[2,6,3],[5,6,2]],[[0,1,1,[]],[0,5,0,[]],[1,2,1,[]],[2,3,1,[]],[2,6,1,[]],[3,4,1,[]],[3,9,0,[9]],[5,6,2,[]],[5,11,0,[]],[6,7,2,[6]],[6,8,2,[]],[7,14,1,[]],[8,9,2,[]],[8,10,1,[]],[10,12,1,[]],[11,12,2,[]],[12,13,2,[]],[13,14,1,[]]]],[[[2,0,3],[4,0,2],[1,1,1],[3,1,2],[6,1,3],[1,3,3],[2,3,3],[4,3,1],[6,3,4],[1,4,2],[3,4,1],[2,5,1],[6,5,2],[1,6,2],[6,6,2]],[[0,1,2,[]],[0,6,1,[3]],[1,7,0,[5]],[2,3,0,[1]],[2,5,1,[]],[3,4,1,[2]],[3,10,1,[10]],[4,8,2,[]],[5,6,1,[]],[5,9,1,[]],[6,7,0,[6]],[6,11,1,[14]],[7,8,1,[]],[8,12,1,[]],[9,10,0,[11]],[9,13,1,[]],[11,12,0,[]],[12,14,1,[]],[13,14,1,[]]]],[[[0,1,3],[1,1,2],[2,1,3],[3,1,3],[4,1,5],[5,1,3],[6,1,2],[2,3,4],[4,3,4],[0,4,3],[2,4,4],[6,4,1],[2,5,2],[1,6,1],[4,6,2]],[[0,1,1,[]],[0,9,2,[]],[1,2,1,[]],[1,13,0,[14]],[2,3,1,[]],[2,7,1,[]],[3,4,2,[]],[4,5,2,[]],[4,8,1,[]],[5,6,1,[]],[6,11,1,[]],[7,8,2,[]],[7,10,1,[]],[8,14,1,[15]],[9,10,1,[3]],[10,11,0,[13]],[10,12,2,[]],[13,14,1,[]]]],[[[0,0,2],[2,0,3],[4,0,2],[6,0,2],[0,3,2],[2,3,1],[3,3,3],[4,3,4],[5,3,6],[6,3,3],[3,5,2],[5,5,3],[0,6,3],[2,6,3],[4,6,1]],[[0,1,1,[]],[0,4,1,[]],[1,2,1,[]],[1,5,1,[]],[2,3,1,[]],[2,7,0,[]],[3,9,1,[]],[4,5,0,[]],[4,12,1,[]],[5,6,0,[]],[5,13,0,[]],[6,7,2,[]],[6,10,1,[]],[7,8,2,[]],[7,14,0,[17]],[8,9,2,[]],[8,11,2,[]],[10,11,1,[14]],[12,13,2,[]],[13,14,1,[]]]],[[[0,0,2],[2,0,2],[6,0,1],[0,2,4],[1,2,1],[2,2,3],[3,2,4],[5,2,2],[6,2,3],[3,4,1],[4,5,2],[6,5,4],[0,6,3],[2,6,2],[6,6,2]],[[0,1,1,[]],[0,3,1,[]],[1,2,0,[]],[1,5,1,[]],[2,8,1,[]],[3,4,1,[]],[3,12,2,[]],[4,5,0,[]],[5,6,2,[]],[5,13,0,[]],[6,7,1,[]],[6,9,1,[]],[7,8,1,[]],[8,11,1,[]],[10,11,2,[]],[11,14,1,[]],[12,13,1,[]],[13,14,1,[]]]],[[[4,0,1],[0,1,1],[1,1,3],[2,1,4],[4,1,5],[6,1,2],[1,3,1],[4,3,1],[6,3,2],[1,4,2],[2,5,1],[1,6,4],[3,6,3],[4,6,3],[6,6,3]],[[0,4,1,[]],[1,2,1,[]],[2,3,1,[]],[2,6,1,[]],[3,4,2,[]],[3,10,1,[9]],[4,5,1,[]],[4,7,1,[]],[5,8,1,[]],[6,7,0,[5]],[6,9,0,[]],[7,8,0,[]],[7,13,0,[]],[8,14,1,[]],[9,11,2,[]],[11,12,2,[]],[12,13,1,[]],[13,14,2,[]]]],[[[2,0,2],[4,0,1],[0,2,2],[2,2,4],[3,2,2],[5,2,1],[1,4,1],[3,4,4],[5,4,2],[0,5,1],[2,5,1],[0,6,1],[1,6,3],[3,6,4],[6,6,1]],[[0,1,1,[]],[0,3,1,[]],[2,3,1,[]],[2,9,1,[]],[3,4,1,[]],[3,10,1,[9]],[4,5,0,[]],[4,7,1,[]],[5,8,1,[]],[6,7,0,[5]],[6,12,1,[13]],[7,8,1,[]],[7,13,2,[]],[9,10,0,[10]],[9,11,0,[]],[11,12,1,[]],[12,13,1,[]],[13,14,1,[]]]],[[[0,0,2],[0,1,4],[2,1,5],[3,1,6],[5,1,4],[0,2,2],[5,2,4],[0,3,1],[5,3,2],[5,4,1],[0,5,2],[2,5,3],[0,6,2],[3,6,5],[5,6,3]],[[0,1,2,[]],[1,2,1,[]],[1,5,1,[]],[2,3,2,[]],[2,11,2,[8,11]],[3,4,2,[]],[3,13,2,[8,11]],[4,6,2,[]],[5,6,0,[4,6]],[5,7,1,[]],[6,8,2,[]],[7,8,0,[4,6]],[7,10,0,[]],[8,9,0,[]],[9,14,1,[]],[10,11,1,[]],[10,12,1,[]],[12,13,1,[]],[13,14,2,[]]]],[[[0,0,2],[4,0,2],[6,0,1],[1,2,3],[3,2,4],[4,2,6],[6,2,3],[0,4,1],[1,4,3],[4,4,6],[6,4,5],[1,5,1],[1,6,2],[4,6,4],[6,6,3]],[[0,1,1,[]],[0,7,1,[]],[1,2,0,[]],[1,5,1,[]],[2,6,1,[]],[3,4,2,[]],[3,8,1,[]],[4,5,2,[]],[5,6,1,[]],[5,9,2,[]],[6,10,1,[]],[7,8,0,[]],[8,9,1,[]],[8,11,1,[]],[9,10,2,[]],[9,13,1,[]],[10,14,2,[]],[11,12,0,[]],[12,13,2,[]],[13,14,1,[]]]],[[[1,0,2],[3,0,5],[5,0,3],[6,1,1],[0,2,1],[1,2,2],[3,2,1],[1,3,4],[5,3,2],[3,4,2],[1,5,4],[3,5,6],[6,5,2],[1,6,3],[3,6,4]],[[0,1,2,[]],[0,5,0,[]],[1,2,2,[]],[1,6,1,[]],[2,8,1,[]],[3,12,1,[]],[4,5,1,[]],[5,6,0,[]],[5,7,1,[]],[6,9,0,[10]],[7,8,1,[9]],[7,10,2,[]],[9,11,2,[]],[10,11,1,[]],[10,13,1,[]],[11,12,1,[]],[11,14,2,[]],[13,14,2,[]]]],[[[2,1,1],[4,1,5],[6,1,4],[1,2,2],[3,2,1],[1,4,2],[3,4,2],[4,4,7],[6,4,5],[0,5,1],[2,5,2],[4,5,3],[1,6,2],[3,6,4],[6,6,3]],[[0,1,1,[]],[0,10,0,[5,8]],[1,2,2,[]],[1,7,2,[]],[2,8,2,[]],[3,4,1,[1]],[3,5,1,[]],[4,6,0,[]],[5,6,1,[1]],[5,12,0,[15]],[6,7,1,[]],[6,13,0,[16]],[7,8,2,[]],[7,11,2,[]],[8,14,1,[]],[9,10,1,[9]],[10,11,1,[11]],[12,13,2,[]],[13,14,2,[]]]],[[[3,0,1],[0,1,2],[2,1,1],[4,1,2],[5,1,2],[4,2,1],[3,3,3],[5,3,5],[0,4,2],[1,4,2],[4,4,4],[5,4,6],[6,4,1],[0,6,2],[5,6,2]],[[0,6,1,[3]],[1,2,1,[]],[1,8,1,[]],[2,3,0,[0]],[3,4,1,[]],[3,5,1,[]],[4,7,1,[]],[5,10,0,[8]],[6,7,2,[7]],[7,11,2,[]],[8,9,0,[]],[8,13,1,[]],[9,10,2,[]],[10,11,2,[]],[11,12,1,[]],[11,14,1,[]],[13,14,1,[]]]],[[[0,0,1],[4,0,3],[6,0,4],[5,1,1],[0,2,3],[2,2,2],[4,2,2],[6,3,3],[0,4,5],[1,4,3],[3,4,3],[5,4,3],[0,5,2],[4,6,1],[6,6,2]],[[0,1,0,[]],[0,4,1,[]],[1,2,2,[]],[1,6,1,[]],[2,7,2,[]],[3,11,1,[]],[4,5,1,[]],[4,8,1,[]],[5,6,1,[]],[6,13,0,[14]],[7,14,1,[]],[8,9,2,[]],[8,12,2,[]],[9,10,1,[]],[10,11,2,[9]],[13,14,1,[]]]],[[[3,0,1],[5,0,2],[1,1,3],[4,1,1],[6,1,2],[1,2,5],[5,2,5],[1,4,2],[4,4,1],[1,5,2],[3,5,4],[5,5,3],[6,5,4],[3,6,4],[6,6,3]],[[0,1,1,[]],[0,10,0,[3,8,11]],[1,6,1,[5]],[2,3,1,[1]],[2,5,2,[]],[3,4,0,[2]],[3,8,0,[8]],[4,12,2,[]],[5,6,2,[1,6]],[5,7,1,[]],[6,11,2,[]],[7,8,1,[1]],[7,9,0,[]],[9,10,2,[]],[10,11,0,[]],[10,13,2,[]],[11,12,1,[]],[12,14,1,[]],[13,14,2,[]]]],[[[0,0,2],[2,0,4],[3,0,3],[6,0,3],[1,1,1],[5,1,4],[6,1,5],[0,3,2],[5,3,2],[2,4,2],[4,4,3],[6,4,3],[0,5,2],[5,5,1],[6,6,1]],[[0,1,2,[]],[0,7,0,[]],[1,2,2,[]],[1,9,0,[6,10]],[2,3,1,[]],[3,6,2,[]],[4,5,1,[3]],[5,6,2,[]],[5,8,1,[]],[6,11,1,[]],[7,8,1,[3]],[7,12,1,[]],[8,13,0,[14]],[9,10,2,[]],[10,11,1,[12]],[11,14,1,[]],[12,13,1,[]]]],[[[1,0,4],[4,0,4],[6,0,2],[0,2,1],[4,2,2],[1,3,3],[2,3,1],[6,3,2],[0,4,2],[4,4,4],[0,5,2],[1,5,2],[4,5,4],[6,5,2],[0,6,1]],[[0,1,2,[]],[0,5,2,[5]],[1,2,1,[]],[1,4,1,[]],[2,7,1,[]],[3,4,0,[1]],[3,8,1,[]],[4,9,1,[10]],[5,6,1,[]],[5,11,0,[12]],[6,7,0,[7]],[7,13,1,[]],[8,9,1,[9]],[8,10,0,[]],[9,12,2,[]],[10,11,1,[]],[10,14,1,[]],[11,12,1,[]],[12,13,1,[]]]],[[[6,0,1],[0,1,2],[3,1,3],[5,1,1],[1,2,2],[6,2,3],[3,3,2],[0,4,3],[1,4,4],[3,4,5],[4,4,1],[6,4,4],[0,6,1],[3,6,4],[6,6,4]],[[0,5,1,[]],[1,2,1,[]],[1,7,1,[]],[2,3,1,[]],[2,6,1,[5]],[4,5,0,[4]],[4,8,2,[]],[5,11,2,[]],[6,9,1,[]],[7,8,1,[]],[7,12,1,[]],[8,9,1,[]],[9,10,1,[]],[9,13,2,[]],[10,11,0,[]],[11,14,2,[]],[12,13,0,[]],[13,14,2,[]]]],[[[1,0,2],[2,0,3],[3,0,6],[5,0,3],[5,1,3],[1,2,4],[3,2,6],[5,2,4],[5,3,4],[1,4,3],[3,4,5],[5,4,4],[1,6,1],[3,6,1],[5,6,1]],[[0,1,1,[]],[0,5,1,[]],[1,2,2,[]],[2,3,2,[]],[2,6,2,[]],[3,4,1,[]],[4,7,2,[]],[5,6,2,[]],[5,9,1,[]],[6,7,0,[]],[6,10,2,[]],[7,8,2,[]],[8,11,2,[]],[9,10,1,[]],[9,12,1,[]],[10,11,1,[]],[10,13,1,[]],[11,14,1,[]],[12,13,0,[]],[13,14,0,[]]]],[[[6,0,1],[0,1,3],[3,1,4],[6,1,4],[1,2,1],[2,2,2],[4,2,3],[6,2,5],[0,3,4],[5,3,1],[1,4,1],[4,4,2],[6,4,3],[0,5,3],[3,5,1]],[[0,3,1,[]],[1,2,2,[]],[1,8,1,[]],[2,3,2,[]],[2,14,0,[8,12,14]],[3,7,1,[]],[4,5,1,[]],[4,10,0,[12]],[5,6,1,[4]],[6,7,2,[]],[6,11,0,[12]],[7,12,2,[]],[8,9,1,[4,7,10]],[8,13,2,[]],[10,11,1,[4]],[11,12,1,[]],[13,14,1,[]]]],[[[0,0,1],[1,0,2],[5,0,3],[0,1,2],[5,1,4],[0,3,3],[1,3,2],[4,3,1],[5,3,1],[0,4,3],[2,4,2],[6,4,1],[0,6,3],[3,6,4],[5,6,2]],[[0,1,1,[]],[0,3,0,[]],[1,2,1,[]],[1,6,0,[5]],[2,4,2,[]],[3,4,1,[3]],[3,5,1,[]],[4,8,1,[]],[5,6,1,[]],[5,9,1,[]],[6,7,1,[]],[7,8,0,[]],[8,14,0,[15]],[9,10,1,[]],[9,12,1,[]],[10,11,1,[12]],[12,13,2,[]],[13,14,2,[]]]],[[[0,0,2],[3,0,4],[5,0,3],[0,1,2],[2,2,2],[6,2,1],[0,3,2],[3,3,2],[0,4,5],[2,4,5],[5,4,6],[6,4,2],[0,6,4],[3,6,3],[5,6,3]],[[0,1,1,[]],[0,3,1,[]],[1,2,1,[]],[1,7,2,[6]],[2,10,2,[6]],[3,6,1,[]],[4,5,0,[3,4]],[4,9,2,[9]],[5,11,1,[]],[6,7,0,[7]],[6,8,1,[]],[7,13,0,[14]],[8,9,2,[]],[8,12,2,[]],[9,10,1,[11]],[10,11,1,[]],[10,14,2,[]],[12,13,2,[]],[13,14,1,[]]]],[[[0,0,1],[2,0,1],[6,0,2],[0,2,3],[3,2,2],[4,2,4],[6,2,3],[4,3,1],[1,4,1],[6,4,2],[0,5,3],[3,5,6],[4,5,2],[3,6,3],[6,6,2]],[[0,1,0,[]],[0,3,1,[]],[1,2,1,[]],[2,6,1,[]],[3,4,1,[]],[3,10,1,[]],[4,5,1,[]],[4,11,0,[12]],[5,6,2,[]],[5,7,1,[]],[6,9,0,[]],[7,12,0,[12]],[8,9,1,[7,11]],[9,14,1,[]],[10,11,2,[]],[11,12,2,[]],[11,13,2,[]],[13,14,1,[]]]],[[[0,0,3],[1,0,6],[3,0,3],[5,0,3],[0,2,1],[3,2,3],[5,2,7],[6,2,4],[6,3,3],[1,4,2],[0,5,2],[3,5,5],[4,5,3],[5,5,2],[6,5,1]],[[0,1,2,[]],[0,4,1,[]],[1,2,2,[]],[1,9,2,[7]],[2,3,1,[]],[2,5,0,[]],[3,6,2,[]],[4,5,0,[3]],[4,10,0,[]],[5,6,2,[]],[5,11,1,[]],[6,7,2,[]],[6,13,1,[]],[7,8,2,[]],[8,14,1,[]],[10,11,2,[]],[11,12,2,[]],[12,13,1,[]],[13,14,0,[]]]],[[[1,0,2],[6,0,2],[0,1,3],[1,1,3],[4,1,1],[5,1,2],[6,1,3],[0,2,5],[3,2,1],[1,3,1],[6,4,1],[0,5,4],[1,5,3],[5,5,2],[0,6,1]],[[0,1,1,[]],[0,3,1,[]],[1,6,1,[]],[2,3,1,[]],[2,7,2,[]],[3,4,1,[]],[3,9,0,[11]],[4,5,0,[]],[5,6,1,[]],[5,13,1,[]],[6,10,1,[]],[7,8,1,[6]],[7,11,2,[]],[9,12,1,[]],[11,12,1,[]],[11,14,1,[]],[12,13,1,[]]]],[[[0,0,3],[2,0,5],[5,0,2],[0,1,4],[1,1,2],[3,1,1],[6,1,2],[0,3,2],[2,3,3],[4,3,2],[6,3,3],[0,5,1],[3,5,1],[6,5,2],[1,6,1]],[[0,1,1,[]],[0,3,2,[]],[1,2,2,[]],[1,8,2,[6]],[3,4,1,[]],[3,7,1,[]],[4,5,0,[3]],[4,14,1,[11,16]],[5,6,1,[]],[5,12,0,[13]],[6,10,1,[]],[7,8,0,[7]],[7,11,1,[]],[8,9,1,[9]],[9,10,1,[]],[10,13,1,[]],[11,12,0,[7]],[12,13,1,[]]]],[[[0,0,1],[2,0,4],[5,0,4],[3,1,2],[6,1,1],[5,2,2],[0,3,4],[1,3,3],[2,3,4],[4,3,1],[6,3,4],[0,6,4],[2,6,3],[3,6,5],[6,6,4]],[[0,1,0,[]],[0,6,1,[]],[1,2,2,[]],[1,8,2,[]],[2,5,2,[5]],[3,4,0,[4]],[3,13,2,[11]],[4,10,1,[]],[6,7,1,[]],[6,11,2,[]],[7,8,2,[]],[8,9,0,[6]],[8,12,0,[]],[9,10,1,[]],[10,14,2,[]],[11,12,2,[]],[12,13,1,[]],[13,14,2,[]]]],[[[1,1,1],[2,1,2],[4,1,5],[6,1,3],[0,2,1],[3,2,3],[4,2,6],[6,2,3],[1,4,1],[3,4,3],[4,4,3],[5,4,4],[6,4,4],[3,6,4],[6,6,3]],[[0,1,1,[]],[0,8,0,[6]],[1,2,1,[]],[2,3,2,[]],[2,6,2,[]],[3,7,1,[]],[4,5,1,[1]],[5,6,2,[]],[5,9,0,[]],[6,7,1,[]],[6,10,1,[]],[7,12,1,[]],[8,9,1,[]],[9,10,0,[]],[9,13,2,[]],[10,11,2,[]],[11,12,2,[]],[12,14,1,[]],[13,14,2,[]]]],[[[1,0,2],[4,0,3],[0,2,1],[2,2,2],[4,2,6],[6,2,4],[1,3,2],[4,3,1],[0,4,2],[2,4,2],[4,4,3],[6,4,6],[2,6,3],[4,6,5],[6,6,4]],[[0,1,1,[]],[0,6,1,[3]],[1,4,2,[]],[2,3,0,[1]],[2,8,1,[]],[3,4,2,[]],[3,9,0,[10]],[4,5,2,[]],[4,7,0,[]],[5,11,2,[]],[6,7,1,[6]],[7,10,0,[]],[8,9,1,[]],[9,10,0,[]],[9,12,1,[]],[10,11,2,[]],[10,13,1,[]],[11,14,2,[]],[12,13,2,[]],[13,14,2,[]]]],[[[0,0,2],[2,0,4],[4,0,4],[6,0,2],[5,1,2],[0,2,3],[4,2,1],[6,2,2],[2,3,2],[5,3,4],[0,5,3],[2,5,1],[3,5,2],[5,5,4],[6,5,2]],[[0,1,1,[]],[0,5,1,[]],[1,2,2,[]],[1,8,1,[8]],[2,3,1,[]],[2,6,1,[]],[3,7,1,[]],[4,9,2,[10]],[5,6,0,[3]],[5,10,2,[]],[6,7,0,[7]],[7,14,1,[]],[8,9,1,[]],[8,11,0,[]],[9,13,1,[]],[10,11,1,[]],[11,12,0,[]],[12,13,2,[]],[13,14,1,[]]]],[[[0,0,1],[3,0,2],[4,0,3],[6,0,2],[0,2,3],[3,2,3],[5,2,1],[0,3,4],[2,3,3],[4,3,4],[0,5,5],[2,5,1],[4,5,4],[0,6,2],[4,6,2]],[[0,1,0,[]],[0,4,1,[]],[1,2,1,[]],[1,5,1,[]],[2,3,2,[]],[2,9,0,[8]],[4,5,1,[]],[4,7,1,[]],[5,6,1,[5]],[7,8,1,[]],[7,10,2,[]],[8,9,2,[]],[8,11,0,[]],[9,12,2,[]],[10,11,1,[]],[10,13,2,[]],[11,12,0,[]],[12,14,2,[]],[13,14,0,[]]]]],"hard":[[[[1,0,3],[3,0,5],[5,0,5],[8,0,4],[4,1,1],[7,1,1],[1,2,2],[5,2,3],[0,3,1],[3,3,3],[1,4,1],[4,4,4],[5,4,3],[8,4,3],[3,5,1],[7,5,2],[4,6,2],[0,7,2],[2,7,3],[5,7,4],[7,7,2],[4,8,1],[8,8,2]],[[0,1,2,[]],[0,6,1,[]],[1,2,1,[]],[1,9,2,[10]],[2,3,2,[]],[2,7,2,[7]],[3,13,2,[]],[4,5,0,[5]],[4,11,1,[10]],[5,15,1,[19]],[6,7,0,[3,8]],[6,10,1,[13]],[7,12,1,[]],[8,9,0,[11]],[8,17,1,[]],[9,14,1,[16]],[10,11,0,[15]],[11,12,1,[]],[11,16,2,[22]],[12,13,0,[9]],[12,19,1,[22]],[13,22,1,[]],[14,15,0,[18,20]],[15,20,1,[]],[16,21,0,[26]],[17,18,1,[]],[18,19,2,[24]],[19,20,1,[]],[21,22,1,[]]]],[[[0,0,2],[3,0,2],[5,0,4],[8,0,3],[2,1,2],[3,2,3],[7,2,1],[0,3,4],[2,3,6],[3,3,4],[4,3,4],[8,3,3],[0,4,2],[3,5,2],[8,5,1],[0,7,2],[2,7,3],[4,7,6],[5,7,4],[7,7,2],[3,8,4],[4,8,5],[8,8,1]],[[0,1,0,[]],[0,7,2,[]],[1,2,2,[]],[1,5,0,[]],[2,3,2,[]],[2,18,0,[8,17,21]],[3,11,1,[]],[4,8,2,[]],[5,6,1,[5]],[5,9,2,[]],[6,19,0,[17,21]],[7,8,1,[]],[7,12,1,[]],[8,9,1,[]],[8,16,2,[]],[9,10,1,[]],[9,13,0,[]],[10,11,1,[5,10]],[10,17,2,[21]],[11,14,1,[]],[12,15,1,[]],[13,14,0,[5,10,18]],[13,20,2,[25]],[14,22,0,[]],[15,16,1,[]],[16,17,0,[22]],[17,18,2,[]],[17,21,2,[]],[18,19,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[1,0,2],[3,0,4],[5,0,4],[6,0,5],[7,0,3],[1,2,2],[7,2,2],[3,4,3],[6,4,5],[8,4,1],[2,5,2],[7,5,4],[0,6,3],[1,6,4],[3,6,5],[4,6,4],[5,6,5],[6,6,3],[7,6,3],[0,8,3],[3,8,6],[5,8,4],[8,8,1]],[[0,1,1,[]],[0,5,1,[]],[1,2,2,[]],[1,7,1,[9]],[2,3,2,[]],[2,16,0,[9,12,17]],[3,4,1,[]],[3,8,2,[9]],[4,6,2,[]],[5,6,0,[3,5,7]],[5,13,1,[]],[6,11,0,[14]],[7,8,2,[5]],[7,14,0,[17]],[8,9,1,[11]],[8,17,0,[17]],[9,22,0,[]],[10,11,2,[5,13,15]],[11,18,2,[]],[12,13,2,[]],[12,19,1,[]],[13,14,1,[]],[14,15,2,[]],[14,20,2,[]],[15,16,2,[]],[16,17,2,[]],[16,21,1,[]],[17,18,1,[]],[19,20,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[1,0,1],[4,0,2],[6,0,2],[0,1,2],[2,1,3],[6,1,4],[7,1,3],[1,3,1],[7,3,5],[0,4,5],[2,4,3],[4,4,3],[6,4,2],[8,4,1],[3,5,2],[7,5,4],[0,6,3],[4,6,2],[6,6,5],[8,6,3],[1,8,2],[3,8,3],[6,8,3]],[[0,1,1,[]],[0,7,0,[5]],[1,2,1,[]],[1,11,0,[7,12]],[2,5,1,[]],[3,4,1,[1]],[3,9,1,[]],[4,5,2,[3]],[4,10,0,[12]],[5,6,1,[]],[5,12,0,[12]],[6,8,2,[]],[7,8,1,[3,8,10]],[7,20,0,[15,25]],[8,15,2,[20]],[9,10,2,[13]],[9,16,2,[]],[10,11,1,[]],[11,12,2,[]],[11,17,0,[23]],[12,13,0,[14]],[12,18,0,[23]],[13,19,1,[]],[14,15,2,[19,21]],[14,21,0,[25]],[16,17,1,[13,24]],[17,18,1,[]],[18,19,2,[]],[18,22,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[0,0,3],[1,0,3],[2,0,4],[6,0,3],[8,0,4],[3,1,1],[2,2,2],[0,3,4],[3,3,6],[4,3,3],[6,3,2],[2,4,1],[4,4,1],[1,5,1],[2,5,5],[3,5,5],[5,5,1],[8,5,2],[0,6,4],[2,6,4],[0,8,2],[3,8,2],[4,8,1]],[[0,1,1,[]],[0,7,2,[]],[1,2,2,[]],[1,13,0,[11]],[2,3,0,[]],[2,6,2,[]],[3,4,2,[]],[3,10,1,[]],[4,17,2,[]],[5,8,1,[]],[6,11,0,[11]],[7,8,2,[3,10]],[7,18,0,[]],[8,9,1,[]],[8,15,2,[17]],[9,10,1,[]],[9,12,1,[]],[11,12,0,[14]],[11,14,1,[]],[12,22,0,[23]],[13,14,1,[]],[14,15,1,[]],[14,19,2,[]],[15,16,1,[19]],[15,21,1,[]],[16,17,0,[]],[18,19,2,[]],[18,20,2,[]],[20,21,0,[]],[21,22,1,[]]]],[[[1,0,2],[2,0,4],[4,0,5],[6,0,5],[8,0,3],[1,2,2],[4,2,3],[8,2,1],[0,4,1],[2,4,3],[4,4,4],[6,4,2],[1,5,2],[4,5,4],[8,5,1],[0,6,5],[2,6,2],[6,6,2],[8,6,3],[0,8,3],[2,8,3],[4,8,3],[8,8,1]],[[0,1,1,[]],[0,5,1,[]],[1,2,1,[]],[1,9,2,[9]],[2,3,2,[]],[2,6,2,[]],[3,4,2,[]],[3,11,1,[11]],[4,7,1,[]],[5,6,0,[3]],[5,12,1,[14]],[6,7,0,[7]],[6,10,1,[]],[7,14,0,[]],[8,9,0,[10]],[8,15,1,[]],[9,10,1,[]],[9,16,0,[21]],[10,11,0,[]],[10,13,2,[]],[11,17,1,[22]],[12,13,1,[17]],[13,14,0,[20]],[13,21,1,[27]],[14,18,1,[]],[15,16,2,[]],[15,19,2,[]],[16,17,0,[23]],[16,20,0,[]],[17,18,1,[]],[18,22,1,[]],[19,20,1,[]],[20,21,2,[]],[21,22,0,[]]]],[[[1,0,1],[0,1,1],[5,1,2],[7,1,3],[5,2,3],[0,3,3],[3,3,3],[5,3,7],[7,3,3],[1,4,2],[5,4,5],[6,4,1],[8,4,1],[1,6,3],[5,6,5],[7,6,2],[0,7,4],[5,7,3],[0,8,4],[1,8,5],[3,8,3],[5,8,5],[8,8,3]],[[0,9,1,[1,7]],[1,2,0,[0]],[1,5,1,[]],[2,3,1,[]],[2,4,1,[]],[3,8,2,[]],[4,7,2,[]],[5,6,0,[0]],[5,16,2,[]],[6,7,2,[]],[6,20,1,[14,20,24]],[7,8,1,[]],[7,10,2,[]],[8,15,0,[18]],[9,10,0,[10]],[9,13,1,[]],[10,11,1,[]],[10,14,2,[]],[11,12,0,[13]],[12,22,1,[]],[13,14,0,[10]],[13,19,2,[24]],[14,15,2,[]],[14,17,1,[]],[16,17,0,[10,21]],[16,18,2,[]],[17,21,2,[]],[18,19,2,[]],[19,20,1,[]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,2],[1,0,4],[4,0,3],[6,0,4],[8,0,2],[1,1,2],[0,2,2],[2,2,1],[7,2,1],[0,3,2],[1,4,1],[3,4,2],[6,4,5],[8,4,1],[0,5,3],[2,5,3],[4,5,2],[3,6,1],[6,6,2],[0,8,2],[2,8,3],[4,8,5],[7,8,3]],[[0,1,1,[]],[0,6,1,[]],[1,2,2,[]],[1,5,1,[]],[2,3,1,[]],[2,16,0,[12,17]],[3,4,1,[]],[3,12,2,[12]],[4,13,1,[]],[5,10,1,[10]],[6,7,0,[9]],[6,9,1,[]],[7,8,0,[5,7]],[7,15,1,[16]],[8,22,1,[19]],[9,14,1,[]],[10,11,0,[13]],[11,12,1,[5]],[11,17,1,[23]],[12,13,0,[14]],[12,18,2,[]],[14,15,1,[]],[14,19,1,[]],[15,16,0,[18]],[15,20,1,[]],[16,21,2,[26]],[17,18,0,[25]],[19,20,1,[]],[20,21,1,[]],[21,22,2,[]]]],[[[1,0,1],[6,0,2],[8,0,2],[0,1,2],[4,1,3],[5,2,4],[8,2,4],[0,3,2],[5,3,3],[1,4,2],[4,4,3],[6,4,2],[8,4,4],[5,5,3],[0,6,3],[1,6,6],[2,6,6],[4,6,3],[8,6,4],[6,7,1],[2,8,4],[5,8,5],[8,8,3]],[[0,1,1,[]],[0,9,0,[5,11]],[1,2,1,[]],[1,11,0,[8]],[2,6,1,[]],[3,4,1,[1]],[3,7,1,[]],[4,10,2,[11]],[5,6,2,[3]],[5,8,2,[]],[6,12,1,[]],[7,8,0,[1,7]],[7,14,1,[]],[8,13,1,[16]],[9,10,0,[]],[9,15,2,[]],[10,11,0,[13]],[10,17,1,[]],[11,12,1,[]],[11,19,1,[26]],[12,18,2,[]],[13,21,2,[26]],[14,15,2,[]],[15,16,2,[]],[16,17,2,[]],[16,20,2,[]],[17,18,0,[19,21]],[18,22,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[0,0,2],[2,0,3],[3,0,4],[5,0,3],[7,0,5],[8,0,3],[0,2,4],[7,2,4],[1,3,4],[3,3,3],[0,4,2],[2,4,2],[3,4,6],[5,4,3],[8,4,2],[3,6,1],[5,6,3],[8,6,1],[1,7,3],[3,7,3],[5,7,6],[7,7,2],[5,8,1]],[[0,1,1,[]],[0,6,1,[]],[1,2,2,[]],[1,11,0,[11,14]],[2,3,2,[]],[2,9,0,[11]],[3,4,1,[]],[3,13,0,[11]],[4,5,2,[]],[4,7,2,[]],[5,14,1,[]],[6,7,1,[3,5,7]],[6,10,2,[]],[7,21,1,[21,26]],[8,9,2,[3]],[8,18,2,[17]],[9,12,1,[]],[10,11,0,[15]],[11,12,2,[]],[12,13,2,[]],[12,15,1,[]],[13,14,0,[13]],[13,16,1,[]],[14,17,1,[]],[15,16,0,[]],[15,19,0,[]],[16,17,0,[13]],[16,20,2,[]],[18,19,1,[]],[19,20,2,[]],[20,21,1,[]],[20,22,1,[]]]],[[[1,0,2],[0,1,2],[2,1,2],[4,1,4],[7,1,2],[1,2,4],[7,2,2],[0,3,3],[2,3,3],[4,3,6],[7,3,4],[1,4,4],[7,4,4],[0,5,5],[3,5,3],[3,6,3],[7,6,5],[0,7,3],[4,7,1],[1,8,1],[3,8,2],[5,8,2],[7,8,3]],[[0,5,2,[1]],[1,2,0,[0]],[1,7,2,[]],[2,3,1,[]],[2,8,1,[8]],[3,4,1,[]],[3,9,2,[8]],[4,6,1,[]],[5,6,0,[4,6]],[5,11,2,[11]],[6,10,1,[]],[7,8,0,[9]],[7,13,1,[]],[8,9,2,[]],[9,10,2,[]],[9,18,0,[17,23]],[10,12,1,[]],[11,12,2,[15]],[11,19,0,[20,26]],[12,16,1,[]],[13,14,2,[18]],[13,17,2,[]],[14,15,1,[]],[15,16,2,[15]],[15,20,0,[26]],[16,22,2,[]],[17,18,1,[18,24]],[19,20,1,[]],[20,21,1,[]],[21,22,1,[]]]],[[[4,0,1],[0,1,3],[2,1,3],[6,1,3],[8,1,4],[1,2,2],[0,3,4],[2,3,3],[6,3,4],[7,3,2],[1,4,3],[0,5,3],[2,5,3],[4,5,4],[8,5,4],[7,6,1],[0,7,1],[6,7,2],[1,8,3],[2,8,5],[3,8,4],[4,8,5],[8,8,3]],[[0,13,1,[3,11]],[1,2,1,[]],[1,6,2,[]],[2,3,0,[0]],[2,7,2,[]],[3,4,2,[]],[3,8,1,[]],[4,14,2,[]],[5,10,2,[9]],[6,7,0,[8]],[6,11,2,[]],[7,8,0,[0]],[7,12,1,[]],[8,9,1,[]],[8,17,2,[21]],[9,15,1,[21]],[10,18,1,[17,24]],[11,12,0,[16]],[11,16,1,[]],[12,13,1,[]],[12,19,1,[24]],[13,14,0,[14,15]],[13,21,2,[24]],[14,22,2,[]],[16,17,0,[16,20,22]],[18,19,2,[]],[19,20,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[0,0,1],[2,0,3],[4,0,3],[6,0,4],[8,0,3],[0,2,3],[2,2,4],[7,2,2],[6,3,2],[8,3,5],[0,4,4],[2,4,3],[5,4,3],[7,4,3],[0,5,4],[3,5,1],[6,5,2],[7,6,2],[8,7,2],[0,8,4],[1,8,3],[2,8,3],[6,8,4]],[[0,1,1,[]],[0,5,0,[]],[1,2,1,[]],[1,6,1,[]],[2,3,2,[]],[3,4,2,[]],[3,8,0,[10]],[4,9,1,[]],[5,6,1,[]],[5,10,2,[]],[6,7,2,[6]],[6,11,0,[]],[7,13,0,[13]],[8,9,2,[12]],[8,16,0,[20]],[9,18,2,[]],[10,11,1,[]],[10,14,1,[]],[11,12,2,[]],[11,21,0,[22]],[12,13,1,[14]],[13,17,2,[]],[14,15,1,[19]],[14,19,2,[]],[15,16,0,[]],[16,22,2,[]],[19,20,2,[]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,1],[1,1,4],[3,1,6],[5,1,3],[4,2,1],[5,2,4],[7,2,2],[1,3,3],[5,3,3],[1,4,1],[7,4,2],[0,5,2],[3,5,6],[5,5,4],[3,6,6],[4,6,2],[5,6,2],[7,6,4],[1,7,2],[3,7,5],[7,7,4],[5,8,1],[7,8,2]],[[0,11,1,[]],[1,2,2,[]],[1,7,2,[]],[2,3,2,[]],[2,12,2,[11,14]],[3,5,1,[]],[4,5,1,[]],[4,15,0,[11,14,18]],[5,6,1,[]],[5,8,1,[]],[6,10,1,[]],[7,8,0,[4,7]],[7,9,1,[]],[8,13,2,[14]],[9,10,0,[4,7,13]],[9,18,0,[17]],[10,17,1,[]],[11,12,1,[15]],[12,13,1,[7]],[12,14,2,[]],[13,16,1,[]],[14,15,2,[]],[14,19,2,[]],[15,16,0,[]],[16,17,1,[]],[16,21,0,[28]],[17,20,2,[]],[18,19,2,[]],[19,20,1,[25]],[20,22,1,[]],[21,22,1,[]]]],[[[1,2,4],[2,2,4],[4,2,4],[7,2,2],[3,3,1],[8,3,1],[2,4,2],[1,5,3],[4,5,5],[6,5,3],[8,5,3],[0,6,2],[3,6,2],[7,6,2],[8,6,5],[2,7,1],[4,7,2],[0,8,3],[1,8,4],[3,8,4],[5,8,2],[6,8,5],[8,8,4]],[[0,1,2,[]],[0,7,2,[]],[1,2,1,[]],[1,6,1,[]],[2,3,1,[]],[2,8,2,[7]],[3,13,1,[7,15]],[4,5,0,[5,6]],[4,12,1,[11]],[5,10,1,[]],[6,15,1,[11,18]],[7,8,0,[8,10]],[7,18,1,[18]],[8,9,1,[]],[8,16,2,[20]],[9,10,0,[6]],[9,21,2,[20]],[10,14,2,[]],[11,12,0,[10,12]],[11,17,2,[]],[12,13,0,[14,16]],[12,19,1,[24]],[13,14,1,[]],[14,22,2,[]],[15,16,0,[21]],[17,18,1,[]],[18,19,2,[]],[19,20,1,[]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,2],[3,0,3],[6,0,3],[7,0,1],[7,1,3],[0,3,3],[6,3,5],[7,3,5],[7,4,2],[0,5,5],[2,5,2],[4,5,1],[5,5,2],[8,5,1],[6,6,1],[0,7,2],[3,7,1],[5,7,2],[7,7,4],[8,7,4],[2,8,2],[6,8,2],[8,8,2]],[[0,1,1,[]],[0,5,1,[]],[1,2,1,[]],[1,16,1,[8,16]],[2,3,0,[]],[2,6,2,[]],[3,4,1,[]],[4,7,2,[]],[5,6,0,[3]],[5,9,2,[]],[6,7,2,[]],[6,14,1,[19]],[7,8,1,[]],[8,18,1,[19]],[9,10,1,[]],[9,15,2,[]],[10,11,0,[3]],[10,20,1,[23]],[11,12,1,[]],[12,13,0,[11,13]],[12,17,1,[]],[13,19,1,[]],[14,21,0,[25]],[15,16,0,[17]],[16,17,0,[]],[17,18,1,[22]],[18,19,2,[]],[19,22,1,[]],[20,21,1,[]],[21,22,1,[]]]],[[[0,0,2],[2,0,2],[4,0,3],[6,0,1],[1,1,2],[4,1,4],[5,1,3],[8,1,2],[1,2,4],[3,2,1],[7,2,2],[1,3,4],[4,3,4],[8,3,2],[1,4,1],[0,5,2],[4,5,6],[7,5,5],[1,7,3],[4,7,5],[7,7,3],[1,8,4],[8,8,3]],[[0,1,1,[]],[0,15,1,[]],[1,2,1,[]],[2,3,1,[]],[2,5,1,[]],[4,5,0,[]],[4,8,2,[]],[5,6,2,[]],[5,12,1,[13]],[6,7,1,[]],[7,13,1,[]],[8,9,1,[]],[8,11,1,[]],[9,10,0,[8]],[10,17,2,[17]],[11,12,2,[]],[11,14,1,[]],[12,13,0,[14]],[12,16,1,[]],[13,22,1,[]],[14,18,0,[21]],[15,16,1,[20]],[16,17,2,[]],[16,19,2,[]],[17,20,1,[]],[18,19,1,[]],[18,21,2,[]],[19,20,2,[]],[21,22,2,[]]]],[[[1,0,1],[3,0,4],[8,0,4],[0,1,2],[5,1,2],[8,1,5],[3,2,3],[7,2,3],[8,2,5],[3,3,1],[5,3,1],[8,3,4],[0,4,4],[4,4,1],[0,5,2],[3,5,3],[5,5,3],[8,6,4],[0,7,3],[0,8,3],[3,8,5],[5,8,4],[8,8,3]],[[0,1,1,[]],[1,2,2,[]],[1,6,1,[4]],[2,5,2,[]],[3,4,0,[2]],[3,12,2,[]],[4,5,2,[]],[4,10,0,[9]],[5,8,1,[]],[6,7,1,[7]],[6,9,1,[]],[7,8,2,[]],[8,11,2,[]],[9,10,0,[]],[9,15,0,[18]],[10,11,0,[]],[10,16,1,[]],[11,17,2,[]],[12,13,1,[14]],[12,14,1,[]],[14,15,0,[]],[14,18,1,[]],[15,16,1,[]],[15,20,2,[]],[16,21,1,[]],[17,22,2,[]],[18,19,2,[]],[19,20,1,[]],[20,21,2,[]],[21,22,1,[]]]],[[[1,0,2],[4,0,3],[8,0,3],[4,1,1],[0,2,3],[1,2,5],[2,2,5],[4,2,4],[7,2,4],[8,2,1],[1,4,1],[8,4,1],[0,5,4],[4,5,1],[6,5,2],[7,5,5],[2,6,4],[5,6,4],[7,6,6],[8,6,4],[4,7,2],[8,7,3],[0,8,2]],[[0,1,1,[]],[0,5,1,[]],[1,2,2,[]],[1,3,0,[]],[2,9,1,[]],[3,7,1,[]],[4,5,1,[]],[4,12,2,[]],[5,6,2,[]],[5,10,1,[]],[6,7,1,[]],[6,16,2,[17,19]],[7,8,2,[]],[7,13,0,[17]],[8,9,0,[]],[8,15,2,[17]],[9,11,0,[]],[10,11,0,[11,13,15]],[11,19,1,[]],[12,13,0,[11]],[12,22,2,[]],[13,14,1,[]],[13,20,0,[25]],[14,15,1,[]],[15,18,2,[]],[16,17,2,[22]],[17,18,2,[]],[18,19,2,[]],[19,21,1,[]],[20,21,2,[]]]],[[[5,0,1],[0,1,3],[3,1,4],[6,1,4],[8,1,2],[5,3,2],[0,4,5],[2,4,4],[3,4,5],[4,4,3],[6,4,5],[8,4,3],[0,6,6],[2,6,5],[5,6,3],[8,6,3],[4,7,1],[6,7,1],[0,8,2],[2,8,4],[5,8,5],[7,8,3],[8,8,4]],[[0,5,1,[3]],[1,2,2,[]],[1,6,1,[]],[2,3,0,[0]],[2,8,2,[]],[3,4,2,[]],[3,10,2,[]],[4,11,0,[]],[5,14,1,[14]],[6,7,2,[]],[6,12,2,[]],[7,8,1,[]],[7,13,1,[]],[8,9,2,[]],[9,10,0,[8]],[9,16,1,[21]],[10,11,2,[]],[10,17,1,[23]],[11,15,1,[]],[12,13,2,[]],[12,18,2,[]],[13,14,0,[15]],[13,19,2,[]],[14,15,0,[17]],[14,20,2,[26]],[15,22,2,[]],[16,17,0,[24]],[18,19,0,[]],[19,20,2,[]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,3],[3,0,4],[5,0,5],[7,0,2],[0,1,4],[2,1,2],[6,1,2],[8,1,3],[3,2,3],[0,3,5],[2,3,4],[3,3,7],[5,3,7],[7,3,3],[1,5,1],[3,5,4],[7,5,2],[0,6,1],[0,8,1],[3,8,4],[5,8,3],[7,8,3],[8,8,3]],[[0,1,2,[]],[0,4,1,[]],[1,2,1,[]],[1,8,1,[9]],[2,3,2,[]],[2,12,2,[9]],[3,13,0,[11]],[4,5,1,[]],[4,9,2,[]],[5,6,0,[3,5]],[5,10,1,[]],[6,7,2,[6]],[7,22,1,[]],[8,11,2,[]],[9,10,2,[]],[9,17,1,[]],[10,11,1,[]],[11,12,2,[]],[11,15,2,[]],[12,13,2,[]],[12,20,1,[23]],[13,16,1,[]],[14,15,1,[]],[15,16,0,[20]],[15,19,1,[]],[16,21,1,[]],[17,18,0,[]],[18,19,1,[]],[19,20,2,[]],[20,21,0,[]],[21,22,2,[]]]],[[[1,0,3],[3,0,3],[5,0,5],[6,0,4],[8,0,4],[5,1,1],[2,2,1],[8,2,5],[1,3,5],[3,3,4],[5,3,2],[7,3,1],[3,5,3],[7,5,3],[8,5,3],[1,6,4],[5,6,3],[2,7,1],[5,7,3],[6,7,1],[1,8,3],[3,8,4],[8,8,2]],[[0,1,1,[]],[0,8,2,[]],[1,2,2,[]],[1,9,0,[10]],[2,3,2,[]],[2,5,1,[]],[3,4,2,[]],[3,19,0,[10,17,20]],[4,7,2,[]],[5,10,0,[10]],[6,7,1,[3,7,9]],[6,17,0,[13,24]],[7,14,2,[]],[8,9,2,[11]],[8,15,1,[]],[9,10,1,[]],[9,12,1,[]],[10,11,1,[7]],[10,16,0,[20]],[11,13,0,[]],[12,13,2,[7,18]],[12,21,0,[24,27]],[13,14,1,[]],[14,22,0,[]],[15,16,2,[11,21]],[15,20,1,[]],[16,18,1,[]],[17,18,1,[21]],[18,19,1,[]],[20,21,2,[]],[21,22,2,[]]]],[[[3,0,1],[4,0,2],[7,0,1],[1,1,1],[6,1,4],[8,1,4],[3,2,3],[1,3,2],[4,3,4],[6,3,7],[7,3,3],[3,4,4],[1,6,3],[3,6,6],[4,6,5],[6,6,3],[8,6,2],[0,7,1],[2,7,2],[4,7,3],[7,7,2],[3,8,2],[6,8,3]],[[0,1,0,[]],[0,6,1,[5]],[1,2,1,[]],[1,8,1,[5]],[2,10,0,[7]],[3,4,0,[1,3]],[3,7,1,[]],[4,5,2,[4]],[4,9,2,[]],[5,16,2,[]],[6,11,2,[11]],[7,8,0,[10]],[7,12,1,[]],[8,9,2,[]],[8,14,1,[]],[9,10,1,[]],[9,15,2,[]],[10,20,2,[24]],[11,13,2,[]],[12,13,2,[]],[13,14,2,[]],[13,21,0,[27]],[14,15,0,[]],[14,19,2,[]],[15,16,0,[17]],[15,22,1,[28]],[17,18,1,[]],[18,19,1,[21]],[19,20,0,[25]],[21,22,2,[]]]],[[[2,0,3],[5,0,1],[0,1,1],[4,1,3],[7,1,2],[0,3,3],[5,3,1],[8,3,3],[4,4,2],[0,5,6],[2,5,5],[4,5,4],[6,5,1],[8,5,4],[1,6,1],[4,6,5],[4,7,4],[7,7,2],[0,8,3],[2,8,2],[4,8,2],[5,8,2],[8,8,2]],[[0,1,1,[]],[0,10,2,[3,8]],[1,6,0,[5]],[2,3,0,[1]],[2,5,1,[]],[3,4,2,[2]],[3,8,1,[8]],[4,17,0,[10,20]],[5,6,0,[1,6]],[5,9,2,[]],[6,7,1,[7]],[6,21,0,[18,24]],[7,13,2,[]],[8,11,1,[]],[9,10,2,[]],[9,18,2,[]],[10,11,1,[]],[10,19,0,[22]],[11,12,0,[11]],[11,15,2,[]],[12,13,1,[7]],[13,22,1,[]],[14,15,1,[17]],[15,16,2,[]],[16,17,2,[11]],[16,20,0,[]],[18,19,1,[]],[19,20,1,[]],[20,21,1,[]],[21,22,1,[]]]],[[[3,0,2],[5,0,3],[8,0,3],[0,1,4],[1,1,5],[3,1,3],[7,1,2],[7,2,3],[3,3,1],[4,4,3],[7,4,2],[8,4,2],[0,5,5],[1,5,3],[3,5,6],[4,5,6],[8,5,4],[0,7,3],[3,7,4],[5,7,3],[7,7,2],[1,8,2],[8,8,3]],[[0,1,1,[]],[0,5,1,[]],[1,2,2,[]],[1,19,0,[9,14,25]],[2,11,1,[]],[3,4,2,[]],[3,12,2,[]],[4,5,2,[]],[4,13,1,[]],[5,6,0,[3]],[5,8,0,[]],[6,7,2,[]],[7,10,1,[]],[8,14,1,[]],[9,10,1,[3]],[9,15,2,[]],[10,11,0,[]],[10,20,0,[25]],[11,16,1,[]],[12,13,1,[]],[12,17,2,[]],[13,14,1,[]],[13,21,0,[27]],[14,15,2,[]],[14,18,2,[]],[15,16,2,[3,17]],[16,22,1,[]],[17,18,1,[22]],[18,19,1,[]],[19,20,2,[]],[21,22,2,[]]]],[[[4,0,2],[7,0,3],[0,1,2],[2,1,4],[5,1,2],[0,2,2],[7,2,2],[0,3,1],[0,4,2],[2,4,6],[6,4,2],[0,5,3],[3,5,2],[7,5,3],[2,6,2],[0,7,6],[3,7,4],[6,7,1],[0,8,3],[2,8,2],[4,8,3],[7,8,4],[8,8,1]],[[0,1,2,[]],[0,20,0,[5,7,13,18,24]],[1,6,1,[]],[2,3,1,[]],[2,5,1,[]],[3,4,2,[1]],[3,9,1,[7]],[5,6,0,[1,6]],[5,7,1,[]],[6,13,1,[]],[7,8,0,[]],[8,9,1,[]],[8,11,1,[]],[9,10,2,[1]],[9,14,2,[16]],[10,17,0,[18]],[11,12,0,[14]],[11,15,2,[]],[12,13,1,[1,15]],[12,16,1,[]],[13,21,1,[]],[14,19,0,[22]],[15,16,2,[21]],[15,18,2,[]],[16,17,1,[1]],[18,19,1,[]],[19,20,1,[]],[20,21,2,[]],[21,22,1,[]]]],[[[2,0,3],[5,0,4],[2,1,2],[7,1,1],[4,2,1],[2,3,4],[4,3,4],[1,4,3],[2,4,4],[5,4,3],[7,4,4],[4,5,1],[0,6,1],[2,6,4],[5,6,3],[7,6,4],[0,8,2],[1,8,4],[2,8,3],[3,8,3],[5,8,5],[6,8,2],[7,8,3]],[[0,1,2,[]],[0,2,1,[]],[1,9,2,[3]],[2,3,0,[2]],[2,5,1,[]],[3,10,1,[]],[4,6,1,[]],[5,6,2,[]],[5,8,1,[]],[6,11,1,[12]],[7,8,1,[]],[7,17,2,[17]],[8,9,0,[9]],[8,13,2,[]],[9,10,1,[]],[9,14,0,[]],[10,15,2,[]],[12,13,0,[11]],[12,16,1,[]],[13,14,1,[]],[13,18,1,[]],[14,15,0,[]],[14,20,2,[]],[15,22,2,[]],[16,17,1,[]],[17,18,1,[]],[18,19,1,[]],[19,20,2,[]],[20,21,1,[]],[21,22,1,[]]]],[[[0,0,1],[2,0,2],[4,0,2],[8,0,3],[4,1,5],[6,1,4],[7,1,4],[8,1,4],[1,3,2],[4,3,3],[8,3,2],[4,4,2],[0,5,2],[1,5,6],[2,5,5],[4,5,3],[7,5,4],[8,5,3],[1,7,1],[4,7,2],[6,7,4],[8,7,1],[2,8,1]],[[0,1,1,[]],[0,12,0,[]],[1,2,0,[]],[1,14,1,[14]],[2,3,1,[]],[2,4,1,[]],[3,7,2,[]],[4,5,2,[]],[4,9,2,[]],[5,6,1,[]],[5,20,1,[16,25]],[6,7,1,[]],[6,16,2,[16]],[7,10,1,[]],[8,9,0,[3]],[8,13,2,[]],[9,10,0,[10,12]],[9,11,1,[]],[10,17,1,[]],[11,15,1,[]],[12,13,2,[]],[13,14,1,[]],[13,18,1,[]],[14,15,2,[]],[14,22,1,[29]],[15,16,0,[10]],[15,19,0,[]],[16,17,2,[]],[17,21,0,[]],[18,19,0,[24]],[19,20,2,[]],[20,21,1,[]]]],[[[7,0,3],[8,0,1],[0,1,2],[2,1,4],[4,1,6],[6,1,2],[8,2,2],[2,3,3],[1,4,2],[3,4,1],[4,4,7],[7,4,8],[8,4,4],[0,6,1],[2,6,2],[5,6,1],[7,6,4],[1,7,3],[4,7,4],[6,7,1],[2,8,2],[5,8,3],[7,8,2]],[[0,1,1,[]],[0,11,2,[]],[1,6,0,[]],[2,3,1,[]],[2,13,1,[]],[3,4,2,[]],[3,7,1,[]],[4,5,2,[]],[4,10,2,[]],[5,19,0,[15,22]],[6,12,2,[]],[7,14,2,[12]],[8,9,0,[11]],[8,17,2,[19]],[9,10,1,[]],[10,11,2,[9]],[10,18,2,[20]],[11,12,2,[]],[11,16,2,[]],[13,14,0,[13]],[14,15,0,[16]],[14,20,0,[25]],[15,16,1,[9]],[15,21,0,[26]],[16,22,1,[]],[17,18,1,[21]],[18,19,1,[23]],[20,21,2,[]],[21,22,1,[]]]],[[[2,0,3],[4,0,1],[0,1,2],[3,1,1],[6,1,4],[7,1,3],[8,1,2],[2,2,5],[5,2,2],[8,2,1],[2,3,5],[6,3,4],[4,4,3],[7,4,4],[2,5,2],[7,5,2],[0,6,6],[3,6,4],[0,8,4],[2,8,4],[3,8,6],[4,8,4],[7,8,2]],[[0,1,1,[]],[0,7,2,[3]],[1,12,0,[5,12,15]],[2,3,0,[1]],[2,16,2,[]],[3,4,1,[2]],[3,17,0,[12,15,20]],[4,5,1,[]],[4,11,2,[14]],[5,6,1,[]],[5,13,1,[14]],[6,9,1,[]],[7,8,2,[2,6]],[7,10,1,[]],[8,9,0,[8,10]],[10,11,2,[2,6]],[10,14,2,[]],[12,13,2,[]],[12,21,1,[20]],[13,15,1,[]],[14,15,0,[6,18]],[14,19,0,[23]],[15,22,1,[]],[16,17,2,[21]],[16,18,2,[]],[17,20,2,[]],[18,19,2,[]],[19,20,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[0,0,2],[2,0,4],[4,0,4],[8,0,3],[2,2,3],[8,2,3],[1,3,1],[4,3,3],[5,3,3],[8,3,4],[1,5,2],[3,5,1],[5,5,6],[8,5,4],[7,6,1],[3,7,3],[8,7,1],[1,8,2],[2,8,3],[3,8,3],[4,8,4],[5,8,4],[7,8,2]],[[0,1,2,[]],[1,2,1,[]],[1,4,1,[]],[2,3,2,[]],[2,7,1,[6]],[3,5,1,[]],[4,5,0,[4]],[4,18,2,[9,16]],[5,9,2,[]],[6,7,0,[7]],[6,10,1,[]],[7,8,0,[]],[7,20,2,[18,24]],[8,9,1,[]],[8,12,2,[]],[9,13,1,[]],[10,11,0,[7]],[10,17,1,[]],[11,12,0,[12]],[11,15,1,[]],[12,13,2,[]],[12,21,2,[24]],[13,16,1,[]],[14,22,1,[24]],[15,16,0,[12,21,23]],[15,19,2,[]],[17,18,1,[]],[18,19,0,[]],[19,20,1,[]],[20,21,1,[]],[21,22,1,[]]]],[[[0,0,4],[2,0,6],[4,0,5],[6,0,3],[8,0,2],[4,1,3],[0,3,3],[1,3,3],[2,3,6],[4,3,2],[6,3,3],[7,3,5],[8,3,3],[2,4,5],[6,4,5],[4,5,1],[8,5,1],[2,6,2],[6,7,2],[1,8,3],[2,8,5],[4,8,3],[7,8,1]],[[0,1,2,[]],[0,6,2,[]],[1,2,2,[]],[1,8,2,[]],[2,3,1,[]],[2,5,2,[]],[3,4,2,[]],[3,10,0,[]],[4,12,0,[]],[5,9,1,[]],[6,7,1,[]],[7,8,1,[]],[7,19,1,[]],[8,9,1,[]],[8,13,2,[]],[9,10,0,[]],[9,15,0,[22]],[10,11,2,[]],[10,14,1,[]],[11,12,2,[]],[11,22,1,[25]],[12,16,1,[]],[13,14,2,[16]],[13,17,1,[]],[14,18,2,[25]],[15,16,0,[20,24]],[15,21,1,[]],[17,20,1,[]],[19,20,2,[]],[20,21,2,[]],[21,22,0,[]]]],[[[1,1,2],[4,1,4],[6,1,5],[8,1,3],[4,2,2],[7,2,2],[4,3,2],[1,4,3],[4,4,3],[8,4,2],[0,5,2],[3,5,2],[6,5,2],[1,6,4],[4,6,2],[8,6,1],[1,7,5],[3,7,2],[5,7,1],[0,8,2],[1,8,5],[4,8,4],[7,8,4]],[[0,1,1,[]],[0,7,1,[]],[1,2,2,[]],[1,4,1,[]],[2,3,2,[]],[2,12,1,[7,13]],[3,9,1,[]],[4,5,0,[5]],[4,6,1,[]],[5,22,2,[13,22]],[6,8,1,[]],[7,8,2,[]],[7,13,0,[16]],[8,9,0,[5,9]],[8,14,0,[18]],[9,15,1,[]],[10,11,1,[12]],[10,19,1,[]],[11,12,1,[14]],[11,17,0,[20]],[13,14,2,[19]],[13,16,2,[]],[14,15,0,[9]],[14,21,0,[26]],[16,17,1,[]],[16,20,2,[]],[17,18,1,[23]],[19,20,1,[]],[20,21,2,[]],[21,22,2,[]]]],[[[0,0,2],[2,0,2],[4,0,3],[6,0,3],[8,0,3],[1,2,1],[4,2,4],[7,2,4],[8,3,3],[0,4,3],[4,4,4],[8,5,3],[0,6,4],[2,6,4],[3,6,1],[5,6,1],[7,6,5],[4,7,3],[0,8,4],[2,8,5],[4,8,2],[7,8,3],[8,8,3]],[[0,1,1,[]],[0,9,1,[]],[1,2,1,[]],[1,13,0,[8,13]],[2,3,2,[]],[2,6,0,[]],[3,4,1,[]],[4,8,2,[]],[5,6,1,[3]],[6,7,2,[]],[6,10,1,[]],[7,16,2,[]],[8,11,1,[]],[9,10,1,[3]],[9,12,1,[]],[10,17,2,[21]],[11,22,2,[]],[12,13,1,[]],[12,18,2,[]],[13,14,1,[]],[13,19,2,[]],[14,15,0,[15]],[15,16,1,[]],[16,21,2,[]],[17,20,1,[]],[18,19,2,[]],[19,20,1,[]],[20,21,0,[]],[21,22,1,[]]]],[[[1,0,2],[3,0,2],[5,0,2],[7,0,2],[2,1,3],[5,1,3],[1,2,2],[4,2,2],[7,2,6],[8,2,1],[2,3,1],[1,4,4],[3,4,1],[5,4,4],[7,4,4],[2,5,1],[4,6,1],[1,7,3],[2,7,3],[0,8,2],[2,8,5],[5,8,6],[7,8,2]],[[0,1,1,[]],[0,6,1,[]],[1,2,1,[]],[1,12,0,[7,10]],[2,3,0,[]],[2,5,1,[]],[3,8,2,[]],[4,5,2,[3]],[4,10,1,[10]],[5,13,0,[12]],[6,7,0,[3,8]],[6,11,1,[]],[7,8,1,[9]],[7,16,1,[19]],[8,9,1,[]],[8,14,2,[]],[10,15,0,[17]],[11,12,1,[16]],[11,17,2,[]],[12,13,0,[13]],[13,14,2,[]],[13,21,2,[]],[14,22,0,[]],[15,18,1,[]],[17,18,1,[]],[18,20,1,[]],[19,20,2,[]],[20,21,2,[]],[21,22,2,[]]]],[[[1,0,2],[3,0,2],[6,0,2],[1,1,2],[2,1,3],[5,1,1],[0,2,3],[2,2,4],[1,3,1],[2,3,4],[0,4,5],[2,4,3],[4,4,2],[6,4,3],[3,5,1],[1,6,2],[2,6,2],[6,6,1],[2,7,2],[0,8,3],[1,8,3],[2,8,4],[3,8,3]],[[0,1,1,[]],[0,3,1,[]],[1,2,1,[]],[1,14,0,[7,17]],[2,13,1,[]],[3,4,1,[]],[3,8,0,[9]],[4,5,1,[3]],[4,7,1,[]],[6,7,1,[6]],[6,10,2,[]],[7,9,2,[]],[8,9,1,[]],[8,15,0,[15]],[9,11,1,[]],[10,11,1,[13]],[10,19,2,[]],[11,12,1,[3]],[11,16,0,[]],[12,13,1,[]],[13,17,1,[]],[14,22,1,[24]],[15,16,1,[]],[15,20,1,[]],[16,17,0,[21]],[16,18,1,[]],[18,21,1,[]],[19,20,1,[]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,1],[2,0,4],[6,0,3],[8,0,2],[0,2,3],[1,2,3],[2,2,5],[7,2,4],[8,2,4],[1,3,4],[6,3,4],[8,3,5],[0,4,2],[6,4,2],[1,5,3],[3,5,3],[7,5,4],[8,6,2],[2,7,3],[6,7,2],[2,8,3],[4,8,4],[7,8,4]],[[0,1,1,[]],[0,4,0,[]],[1,2,1,[]],[1,6,2,[]],[2,3,2,[]],[2,10,0,[11]],[3,8,0,[]],[4,5,1,[]],[4,12,2,[]],[5,6,1,[]],[5,9,1,[]],[6,7,2,[5]],[6,18,0,[16,21,23]],[7,8,2,[]],[7,16,0,[18]],[8,11,2,[]],[9,10,1,[12]],[9,14,2,[21]],[10,11,1,[14]],[10,13,2,[]],[11,17,2,[]],[12,13,0,[12,17]],[13,19,0,[24]],[14,15,1,[12]],[15,16,2,[22]],[16,22,2,[]],[18,19,2,[]],[18,20,1,[]],[20,21,2,[]],[21,22,2,[]]]],[[[4,0,2],[8,0,3],[0,1,3],[2,1,3],[7,1,1],[2,2,3],[8,2,5],[6,3,2],[8,3,4],[0,4,5],[2,4,6],[5,4,1],[7,4,1],[8,4,3],[0,5,3],[2,6,6],[6,6,4],[8,6,3],[2,7,3],[0,8,3],[2,8,4],[5,8,3],[8,8,3]],[[0,1,2,[]],[1,6,1,[]],[2,3,2,[]],[2,9,1,[]],[3,4,1,[]],[3,5,0,[]],[4,12,0,[7,10]],[5,6,2,[6]],[5,10,1,[]],[6,8,2,[]],[7,8,1,[6]],[7,16,1,[17]],[8,13,1,[]],[9,10,2,[]],[9,14,2,[]],[10,11,1,[]],[10,15,2,[]],[11,12,0,[11]],[11,21,0,[22]],[12,13,1,[]],[13,17,1,[]],[14,19,1,[]],[15,16,2,[18]],[15,18,2,[]],[16,17,1,[]],[17,22,1,[]],[18,20,1,[]],[19,20,2,[]],[20,21,1,[]],[21,22,2,[]]]],[[[1,0,2],[3,0,3],[5,0,2],[0,1,3],[5,1,5],[7,1,2],[0,2,3],[4,2,1],[7,2,2],[1,3,2],[3,3,3],[5,3,7],[7,3,3],[0,5,2],[1,5,3],[4,5,2],[7,5,2],[1,7,1],[5,7,2],[0,8,4],[2,8,4],[4,8,5],[7,8,3]],[[0,1,2,[]],[0,9,0,[5,10]],[1,2,1,[]],[1,10,0,[5,10]],[2,4,1,[]],[3,4,1,[1,3]],[3,6,2,[]],[4,5,1,[]],[4,11,2,[12]],[5,8,1,[]],[6,7,1,[1,3]],[6,13,0,[]],[7,8,0,[8]],[7,15,0,[17]],[8,12,1,[]],[9,10,1,[]],[9,14,1,[]],[10,11,2,[13]],[11,12,1,[]],[11,18,2,[25]],[12,16,1,[]],[13,14,0,[]],[13,19,2,[]],[14,15,1,[]],[14,17,1,[]],[15,16,0,[19]],[15,21,1,[28]],[16,22,1,[]],[17,18,0,[26]],[19,20,2,[]],[20,21,2,[]],[21,22,2,[]]]],[[[0,0,2],[2,0,3],[5,0,5],[7,0,4],[0,2,4],[3,2,2],[4,2,2],[7,2,4],[1,3,2],[3,4,3],[7,4,4],[5,5,2],[0,6,3],[7,6,3],[1,7,3],[3,7,5],[4,7,3],[5,7,4],[7,7,2],[0,8,2],[3,8,3],[5,8,4],[8,8,1]],[[0,1,1,[]],[0,4,1,[]],[1,2,2,[]],[2,3,2,[]],[2,11,1,[10,14]],[3,7,2,[]],[4,5,1,[]],[4,12,2,[]],[5,6,0,[]],[5,9,1,[]],[6,7,0,[4]],[6,16,2,[14,18]],[7,10,2,[]],[8,14,2,[18]],[9,10,0,[4,11]],[9,15,2,[18]],[10,13,2,[]],[11,17,1,[18]],[12,13,0,[11,13,15,17]],[12,19,1,[]],[13,18,1,[]],[14,15,1,[]],[15,16,1,[]],[15,20,1,[]],[16,17,0,[]],[17,18,1,[]],[17,21,2,[]],[19,20,1,[]],[20,21,1,[]],[21,22,1,[]]]],[[[0,1,3],[2,1,2],[3,1,4],[4,1,4],[5,1,3],[6,1,4],[7,1,4],[8,1,2],[3,3,2],[7,3,2],[0,5,6],[2,5,3],[4,5,2],[7,5,3],[5,6,3],[7,6,5],[2,7,1],[4,7,2],[7,7,1],[0,8,3],[3,8,3],[5,8,5],[8,8,3]],[[0,1,1,[]],[0,10,2,[]],[1,2,0,[]],[1,11,1,[]],[2,3,2,[]],[2,8,2,[]],[3,4,1,[]],[3,12,1,[14]],[4,5,2,[]],[4,14,0,[14,21]],[5,6,2,[]],[6,7,1,[]],[6,9,1,[]],[7,22,1,[]],[8,9,0,[7,9]],[8,20,0,[19,27]],[9,13,1,[]],[10,11,2,[]],[10,19,2,[]],[11,12,0,[15]],[11,16,0,[]],[12,13,0,[9]],[12,17,1,[]],[13,15,2,[]],[14,15,2,[]],[14,21,1,[28]],[15,18,1,[]],[16,17,1,[15]],[17,18,0,[25]],[19,20,1,[]],[20,21,2,[]],[21,22,2,[]]]],[[[0,0,3],[3,0,4],[8,0,2],[1,1,2],[4,1,3],[5,1,3],[7,1,2],[0,2,3],[3,2,1],[1,3,3],[5,3,2],[6,3,4],[7,3,5],[0,4,3],[3,4,2],[6,4,3],[1,5,3],[0,6,3],[1,6,5],[3,6,3],[7,6,2],[4,7,1],[6,8,2]],[[0,1,2,[]],[0,7,1,[]],[1,2,2,[]],[1,8,0,[4]],[3,4,1,[3]],[3,9,1,[11]],[4,5,1,[]],[4,21,1,[14,22,28]],[5,6,1,[]],[5,10,1,[]],[6,12,1,[]],[7,8,0,[5]],[7,13,2,[]],[8,14,1,[14]],[9,10,0,[7,13]],[9,16,2,[20]],[10,11,1,[]],[11,12,2,[]],[11,15,1,[]],[12,20,2,[]],[13,14,0,[15]],[13,17,1,[]],[14,15,0,[7]],[14,19,1,[]],[15,22,2,[28]],[16,18,1,[]],[17,18,2,[]],[18,19,2,[]],[19,20,0,[7,24]]]],[[[2,0,3],[5,0,4],[8,0,4],[1,1,1],[3,1,1],[5,2,2],[1,3,2],[4,3,2],[8,3,3],[3,4,2],[7,4,2],[8,4,5],[1,5,5],[2,5,5],[3,5,2],[6,5,2],[8,5,6],[1,7,4],[4,7,3],[8,7,2],[1,8,2],[3,8,3],[5,8,3]],[[0,1,1,[]],[0,13,2,[5,9]],[1,2,2,[]],[1,5,1,[]],[2,8,2,[]],[3,4,0,[1]],[3,6,1,[]],[4,9,1,[9]],[5,22,1,[11,14,21,27]],[6,7,0,[1,7]],[6,12,1,[]],[7,8,0,[8]],[7,18,2,[14,21]],[8,11,1,[]],[9,10,0,[8,12]],[9,14,1,[]],[10,11,2,[]],[11,16,2,[]],[12,13,2,[]],[12,17,2,[]],[13,14,1,[]],[14,15,0,[8,12]],[14,21,0,[25]],[15,16,2,[]],[16,19,2,[]],[17,18,1,[22]],[17,20,1,[]],[18,19,0,[8]],[20,21,1,[]],[21,22,2,[]]]],[[[0,0,3],[2,0,2],[5,0,3],[7,0,1],[0,2,5],[2,2,2],[5,2,5],[6,2,4],[8,2,1],[0,3,5],[3,3,3],[6,3,2],[3,4,3],[6,4,3],[8,4,2],[0,6,5],[3,6,4],[6,6,3],[7,6,2],[5,7,1],[0,8,3],[2,8,3],[7,8,3]],[[0,1,1,[]],[0,4,2,[]],[1,2,1,[]],[1,5,0,[]],[2,3,1,[]],[2,6,1,[]],[3,18,0,[13,23]],[4,5,1,[]],[4,9,2,[]],[5,6,1,[]],[5,21,0,[16,25]],[6,7,2,[]],[6,19,1,[18,21,27]],[7,8,0,[6]],[7,11,2,[]],[8,14,1,[]],[9,10,2,[10]],[9,15,1,[]],[10,11,0,[12]],[10,12,1,[]],[11,13,0,[]],[12,13,0,[12]],[12,16,2,[]],[13,14,1,[6]],[13,17,2,[]],[15,16,2,[10]],[15,20,2,[]],[16,17,0,[12]],[17,18,1,[]],[18,22,1,[]],[20,21,1,[]],[21,22,2,[]]]],[[[3,0,1],[1,1,3],[2,1,3],[3,1,4],[5,1,1],[6,1,2],[7,1,6],[8,1,4],[1,2,1],[0,3,2],[1,3,5],[3,3,6],[7,3,4],[1,4,3],[3,5,1],[1,6,4],[5,6,1],[8,6,4],[1,7,4],[3,7,1],[1,8,3],[5,8,2],[8,8,3]],[[0,3,1,[]],[1,2,2,[]],[1,8,1,[]],[2,3,1,[]],[3,4,1,[]],[3,11,1,[]],[4,5,0,[]],[4,16,0,[16]],[5,6,2,[]],[6,7,2,[]],[6,12,2,[]],[7,17,2,[]],[8,10,0,[]],[9,10,2,[]],[10,11,2,[]],[10,13,1,[]],[11,12,2,[7]],[11,14,1,[]],[13,15,2,[]],[14,19,0,[20]],[15,16,1,[19]],[15,18,1,[]],[16,17,0,[]],[16,21,0,[]],[17,22,2,[]],[18,19,1,[]],[18,20,2,[]],[20,21,1,[]],[21,22,1,[]]]],[[[0,0,3],[3,0,4],[5,0,3],[7,0,1],[2,1,3],[4,1,1],[1,2,1],[3,2,2],[5,2,3],[2,3,4],[4,3,3],[7,3,5],[8,3,2],[0,4,2],[1,4,4],[3,4,4],[7,4,5],[1,5,2],[5,5,2],[1,7,1],[5,7,3],[7,7,3],[3,8,1]],[[0,1,2,[]],[0,13,1,[]],[1,2,2,[]],[1,7,0,[7]],[2,3,0,[]],[2,8,1,[]],[3,11,1,[]],[4,5,1,[3]],[4,9,2,[10]],[5,10,0,[12]],[6,7,0,[8]],[6,14,1,[]],[7,8,2,[9]],[7,15,0,[15]],[8,18,0,[16,22]],[9,10,2,[13]],[10,11,1,[14]],[11,12,2,[]],[11,16,1,[]],[13,14,1,[]],[14,15,1,[]],[14,17,1,[]],[15,16,2,[14]],[15,22,1,[25,28]],[16,21,2,[]],[17,18,0,[23]],[17,19,1,[]],[18,20,2,[]],[19,20,0,[23]],[20,21,1,[]]]],[[[1,0,1],[6,0,2],[8,0,1],[0,1,2],[3,1,5],[6,1,5],[8,1,4],[1,2,1],[8,3,2],[1,4,2],[0,5,2],[1,5,3],[3,5,3],[4,5,4],[6,5,5],[8,5,2],[8,6,1],[1,7,1],[4,7,3],[8,7,4],[3,8,3],[6,8,3],[8,8,3]],[[0,1,1,[]],[0,7,0,[5]],[1,2,0,[]],[1,5,1,[]],[2,6,1,[]],[3,4,1,[1]],[3,10,1,[]],[4,5,2,[]],[4,12,2,[]],[5,6,1,[]],[5,14,1,[]],[6,8,2,[]],[7,9,1,[]],[8,15,0,[]],[9,11,1,[]],[10,11,1,[]],[11,12,0,[]],[11,17,1,[]],[12,13,0,[]],[12,20,1,[26]],[13,14,2,[]],[13,18,2,[]],[14,15,2,[]],[14,21,0,[27]],[15,16,0,[]],[16,19,1,[]],[17,18,0,[19]],[18,19,1,[23]],[19,22,2,[]],[20,21,2,[]],[21,22,1,[]]]],[[[2,0,3],[5,0,3],[8,0,3],[1,1,1],[3,1,2],[7,1,1],[8,2,3],[1,3,2],[3,3,2],[4,3,3],[8,3,6],[2,4,3],[5,4,1],[3,5,2],[8,5,4],[1,6,4],[3,6,6],[7,6,1],[8,7,3],[1,8,3],[3,8,5],[5,8,1],[8,8,2]],[[0,1,1,[]],[0,11,2,[5,11]],[1,2,2,[]],[1,12,0,[7,15]],[2,6,1,[]],[3,4,0,[1]],[3,7,1,[]],[4,5,1,[3]],[4,8,1,[]],[5,17,0,[15,19]],[6,10,2,[]],[7,8,0,[1]],[7,15,1,[]],[8,9,1,[]],[8,13,0,[17]],[9,10,2,[3,9]],[10,14,2,[]],[11,12,1,[14]],[12,21,0,[19,24]],[13,14,1,[9,18]],[13,16,1,[]],[14,18,1,[]],[15,16,2,[]],[15,19,1,[]],[16,17,1,[18]],[16,20,2,[]],[18,22,2,[]],[19,20,2,[]],[20,21,1,[]],[21,22,0,[]]]]]};
+function boardKey(graph){return JSON.stringify(graph.nodes.map(function(n){return [n.x,n.y,n.n];}));}
+function generate(level,seenBoards){
+ var used=new Set(Array.isArray(seenBoards)?seenBoards:[]);
+ var boards=PUZZLE_BANK[level],available=boards.filter(function(b){return !used.has(JSON.stringify(b[0]));});
+ var b=(available.length?available:boards)[rand(available.length||boards.length)];
+ return {nodes:b[0].map(function(n){return {x:n[0],y:n[1],n:n[2]};}),edges:b[1].map(function(e){return {a:e[0],b:e[1],answer:e[2],cross:e[3].slice()};})};
+}
+var state=null,selected=-1,dragStart=null,toastTimer=null,advanceTimer=null,layout=null,layoutPending=false,advanceFailures=0;
+var soundEnabled=true,audioContext=null,soundKey='elflympics.ice-links.sound';
+try{soundEnabled=localStorage.getItem(soundKey)!=='off';}catch(_){}
+function soundButton(){var b=$('soundBtn');b.textContent='Sound: '+(soundEnabled?'On':'Off');b.setAttribute('aria-pressed',String(soundEnabled));}
+function playSound(kind){if(!soundEnabled||window.ElfDemo)return;try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audioContext)audioContext=new C();var ctx=audioContext;var play=function(){if(!soundEnabled||ctx.state!=='running')return;var notes=kind==='win'?[659,880,1047]:kind==='remove'?[440]:[740];notes.forEach(function(hz,i){var t=ctx.currentTime+i*.095,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.075,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.16);});};if(ctx.state==='running')play();else ctx.resume().then(play).catch(function(){});}catch(_){}}
+function blank(level,progress){
+ var p=progress||{},seen=Array.isArray(p.seenBoards)?p.seenBoards.slice():[],graph=generate(level,seen);seen.push(boardKey(graph));
+ return {level:level,graph:graph,seenBoards:seen,values:graph.edges.map(function(){return 0;}),seconds:0,startedAt:0,started:false,won:false,finished:false,hints:0,moves:0,history:[],
+ score:Math.max(0,Math.floor(Number(p.score)||0)),completed:Math.min(RUN_LENGTH,Math.max(0,Math.floor(Number(p.completed)||0))),streak:Math.max(0,Math.floor(Number(p.streak)||0)),startLevel:SETTINGS[p.startLevel]?p.startLevel:level};
+}
+function personalBest(){return Math.max(0,Number(getRecords().bestScore)||0);}
+function heatPoints(level,seconds,hints,streak){
+ var base={easy:100,medium:200,hard:350}[level],par=PACE[level];
+ var pace=par/(par+Math.max(0,seconds)),accuracy=1/(1+Math.max(0,hints)*.6);
+ return Math.max(1,Math.round((base*100*(.55+.45*pace)+Math.min(100,streak*20)*100)*accuracy));
+}
+function validSaved(s){
+ return s&&SETTINGS[s.level]&&s.graph&&Array.isArray(s.graph.nodes)&&s.graph.nodes.length===SETTINGS[s.level].n&&
+ Array.isArray(s.graph.edges)&&s.graph.edges.length>0&&
+ Array.isArray(s.values)&&s.values.length===s.graph.edges.length&&
+ s.values.every(function(n){return Number.isInteger(n)&&n>=0&&n<=2;})&&
+ s.graph.edges.every(function(e,i){return Number.isInteger(e.a)&&Number.isInteger(e.b)&&e.a>=0&&e.b>=0&&e.a<s.graph.nodes.length&&e.b<s.graph.nodes.length&&Array.isArray(e.cross)&&Number.isInteger(e.answer)&&e.answer>=0&&e.answer<=2;})&&
+ s.graph.nodes.every(function(n){return Number.isInteger(n.x)&&Number.isInteger(n.y)&&Number.isInteger(n.n)&&n.n>=1&&n.n<=8;});
+}
+function load(){
+ try{
+   var s=JSON.parse(localStorage.getItem(SAVE));
+   if(!validSaved(s))return null;
+   s.seconds=Math.max(0,Math.floor(Number(s.seconds)||0));
+   s.started=!!s.started;s.won=!!s.won;s.finished=!!s.finished;s.hints=Math.max(0,Number(s.hints)||0);s.moves=Math.max(0,Number(s.moves)||0);
+   s.startedAt=Number.isFinite(Number(s.startedAt))?Math.max(0,Number(s.startedAt)):0;
+   s.score=Math.max(0,Math.floor(Number(s.score)||0));
+   s.completed=Math.max(0,Math.floor(Number(s.completed)||0));
+   s.streak=Math.max(0,Math.floor(Number(s.streak)||0));
+   s.startLevel=SETTINGS[s.startLevel]?s.startLevel:s.level;
+   s.level=s.startLevel;s.completed=Math.min(RUN_LENGTH,s.completed);
+   s.seenBoards=Array.isArray(s.seenBoards)?s.seenBoards.filter(function(k){return typeof k==="string";}).slice(-RUN_LENGTH):[];var currentKey=boardKey(s.graph);if(!s.seenBoards.includes(currentKey))s.seenBoards.push(currentKey);
+   s.history=Array.isArray(s.history)?s.history.filter(function(a){return Array.isArray(a)&&a.length===s.values.length&&a.every(function(x){return Number.isInteger(x)&&x>=0&&x<=2;});}).slice(-80):[];
+   return s;
+ }catch(e){return null;}
+}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
+function timeText(sec){sec=Math.max(0,Math.floor(sec||0));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function sums(){var n=state.graph.nodes.map(function(){return 0;});state.graph.edges.forEach(function(e,i){n[e.a]+=state.values[i];n[e.b]+=state.values[i];});return n;}
+function connected(){
+ var edges=state.graph.edges,seen=new Set([0]),stack=[0];
+ while(stack.length){var n=stack.pop();edges.forEach(function(e,i){if(state.values[i]<1)return;var dest=e.a===n?e.b:e.b===n?e.a:-1;if(dest>=0&&!seen.has(dest)){seen.add(dest);stack.push(dest);}});}
+ return seen.size===state.graph.nodes.length;
+}
+// UI-only grouping; the existing win condition remains unchanged.
+function linkGroups(){
+ var groups=state.graph.nodes.map(function(){return -1;}),count=0,edges=state.graph.edges;
+ groups.forEach(function(value,start){
+  if(groups[start]>=0)return;
+  var stack=[start];groups[start]=count;
+  while(stack.length){var n=stack.pop();edges.forEach(function(e,i){if(state.values[i]<1)return;var dest=e.a===n?e.b:e.b===n?e.a:-1;if(dest>=0&&groups[dest]<0){groups[dest]=count;stack.push(dest);}});}
+  count++;
+ });
+ return {groups:groups,count:count};
+}
+function isSolved(){var sum=sums();return sum.every(function(n,i){return n===state.graph.nodes[i].n;})&&connected();}
+function svgEl(tag,attrs){
+ var el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ Object.keys(attrs||{}).forEach(function(k){el.setAttribute(k,attrs[k]);});
+ return el;
+}
+function drawBridge(group,a,b,mult){
+ var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,ax=a.x+ux*22,ay=a.y+uy*22,bx=b.x-ux*22,by=b.y-uy*22,px=-uy,py=ux;
+ for(var t=0;t<mult;t++){
+   var shift=mult===2?(t===0?-6:6):0;
+   var x1=ax+px*shift,y1=ay+py*shift,x2=bx+px*shift,y2=by+py*shift;
+   group.appendChild(svgEl('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#10335c','stroke-width':11,'stroke-linecap':'round',opacity:'.85','class':'bridge'}));
+   group.appendChild(svgEl('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#f8fdff','stroke-width':8,'stroke-linecap':'round','class':'bridge'}));
+   group.appendChild(svgEl('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#91d5ed','stroke-width':5.4,'stroke-linecap':'round','class':'bridge'}));
+   group.appendChild(svgEl('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:'#e8fbff','stroke-width':1.3,'stroke-dasharray':'5 6','class':'bridge'}));
+   var length=Math.hypot(x2-x1,y2-y1),markers=Math.max(1,Math.floor(length/22));
+   for(var j=1;j<=markers;j++){
+     var factor=j/(markers+1),cx=x1+(x2-x1)*factor,cy=y1+(y2-y1)*factor;
+     group.appendChild(svgEl('circle',{cx:cx+px*5.8,cy:cy+py*5.8,r:2.5,fill:j%2?'#e9424b':'#fff5e9',stroke:'#143a60','stroke-width':.6,'class':'bridge'}));
+     group.appendChild(svgEl('circle',{cx:cx-px*5.8,cy:cy-py*5.8,r:2.5,fill:j%2?'#fff5e9':'#e9424b',stroke:'#143a60','stroke-width':.6,'class':'bridge'}));
+   }
+ }
+}
+function measureLayout(){
+ var sz=SETTINGS[state.level].size,pad=30,extent=pad*2+(sz-1)*60,rect=$('board').getBoundingClientRect();
+ var w=extent,h=extent;
+ if(rect.width>0&&rect.height>0){if(rect.width>rect.height)w=extent*rect.width/rect.height;else h=extent*rect.height/rect.width;}
+ return {w:w,h:h,pad:pad,dx:(w-2*pad)/(sz-1),dy:(h-2*pad)/(sz-1)};
+}
+function graphPoint(node){return {x:layout.pad+node.x*layout.dx,y:layout.pad+node.y*layout.dy};}
+function render(){
+ if(!state)return;
+ var graph=state.graph,nodes=graph.nodes,edges=graph.edges;layout=measureLayout();
+ $('board').setAttribute('viewBox','0 0 '+layout.w+' '+layout.h);
+ $('difficultyLabel').textContent=SETTINGS[state.level].label;
+ $('heatLabel').textContent=(state.finished?RUN_LENGTH:state.completed+1)+' / '+RUN_LENGTH;
+ var counts=sums(),complete=counts.filter(function(n,i){return n===nodes[i].n;}).length;
+ $('timeLabel').textContent=timeText(state.seconds);
+ $('undoBtn').disabled=state.won||state.history.length===0;
+ $('hintBtn').disabled=state.won;
+ var line=$('progressLine'),split=!state.won&&complete===nodes.length&&!connected(),grouping=split?linkGroups():null;
+ line.classList.toggle('disconnected',split);
+ if(state.won)line.innerHTML=state.finished?'<b>Event complete · Final score recorded locally.</b>':'<b>Points awarded · Next puzzle incoming.</b>';
+ else if(counts.some(function(n,i){return n>nodes[i].n;}))line.textContent='An island has too many bridges. Try removing one.';
+ else if(split)line.textContent='All numbers match, but there are '+grouping.count+' separate groups. Change bridges to join every island into ONE network.';
+ else if(selected>=0)line.textContent='Choose a neighbouring island to build a bridge.';
+ else if(state.moves===0)line.textContent='Link the numbered checkpoints to start your heat.';
+ else line.textContent=complete+' of '+nodes.length+' checkpoints linked · Keep going.';
+ var board=$('board'),defs=board.querySelector('defs');
+ board.replaceChildren();
+ board.appendChild(defs);
+ var trail=svgEl('g',{'aria-hidden':'true'}),bridges=svgEl('g',{'aria-hidden':'true'}),preview=svgEl('g',{id:'dragPreview','aria-hidden':'true','pointer-events':'none'}),islands=svgEl('g');
+ board.append(trail,bridges,preview,islands);
+ function point(node){return graphPoint(node);}
+ edges.forEach(function(e,i){
+   var a=point(nodes[e.a]),b=point(nodes[e.b]);
+   if(selected===e.a||selected===e.b){
+     var available=!e.cross.some(function(j){return state.values[j]>0;});
+     if(available)trail.appendChild(svgEl('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#3e89ad','stroke-width':2,'stroke-dasharray':'4 7','opacity':'.55'}));
+   }
+   if(state.values[i]){drawBridge(bridges,a,b,state.values[i]);var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;bridges.appendChild(svgEl('line',{x1:a.x+ux*22,y1:a.y+uy*22,x2:b.x-ux*22,y2:b.y-uy*22,stroke:'transparent','stroke-width':state.values[i]===2?28:20,'class':'routeHit','data-edge':i}));}
+ });
+ nodes.forEach(function(node,i){
+   var p=point(node),klass='island'+(counts[i]===node.n?' complete':'')+(counts[i]>node.n?' over':'')+(selected===i?' active':'');
+   var g=svgEl('g',{transform:'translate('+p.x+' '+p.y+')','class':klass,'data-island':i,'role':'button','tabindex':state.won?'-1':'0','aria-label':'Island '+node.n+', '+counts[i]+' bridges, '+(selected===i?'selected':'tap to select')});
+   if(grouping){var group=grouping.groups[i],letter=String.fromCharCode(65+group);g.setAttribute('data-link-group',letter);g.style.setProperty('--link-group-color',['#c45c11','#315cbd','#8a3c98','#ad2450','#007f92','#69572b'][group%6]);g.setAttribute('aria-label',g.getAttribute('aria-label')+', disconnected group '+letter);}
+   g.appendChild(svgEl('path',{d:'M -16 -28 H 16 L 28 -16 V 16 L 16 28 H -16 L -28 16 V -16 Z',fill:'transparent'}));
+   g.appendChild(svgEl('path',{d:'M -12 -24 H 12 L 24 -12 V 12 L 12 24 H -12 L -24 12 V -12 Z',fill:'#174b85',stroke:'#e4f3ff','stroke-width':2.6,'class':'islandOuter'}));
+   g.appendChild(svgEl('path',{d:'M -11 -20 H 11 L 20 -11 V 11 L 11 20 H -11 L -20 11 V -11 Z',fill:'url(#sand)',stroke:'#9ccbe7','stroke-width':1.5,'class':'islandFace'}));
+   g.appendChild(svgEl('path',{d:'M -12 -19 L -19 -12 M 12 -19 L 19 -12',stroke:'#ffffff',opacity:'.95','stroke-width':1.7,fill:'none'}));
+   if(grouping){var groupLabel=svgEl('text',{x:0,y:15,'class':'linkGroupLabel','aria-hidden':'true'});groupLabel.textContent=String.fromCharCode(65+grouping.groups[i]);g.appendChild(groupLabel);}
+   else g.appendChild(svgEl('path',{d:'M -8 15 H 8',stroke:'#729fc2',opacity:'.72','stroke-width':1.4,'stroke-linecap':'round'}));
+   var text=svgEl('text',{x:0,y:1,fill:'#123b67'});text.textContent=node.n;g.appendChild(text);islands.appendChild(g);
+ });
+}
+function notify(message){
+ $('toast').textContent=message;
+ $('toast').classList.add('show');
+ if(toastTimer)clearTimeout(toastTimer);
+ toastTimer=setTimeout(function(){$('toast').classList.remove('show');},1900);
+}
+function record(){state.history.push(state.values.slice());if(state.history.length>80)state.history.shift();}
+function startClock(){if(!state.started){state.started=true;state.startedAt=Date.now();}}
+function refreshClock(){if(state&&state.started&&!state.won&&!state.finished&&state.startedAt){state.seconds=Math.max(state.seconds,(Date.now()-state.startedAt)/1000);}}
+function updateEdge(index,newValue){
+ if(state.won||!Number.isInteger(index)||index<0||index>=state.values.length)return;
+ if(newValue>0&&state.graph.edges[index].cross.some(function(i){return state.values[i]>0;})){notify('Ice tracks cannot cross.');return;}
+ if(state.values[index]===newValue)return;
+ record();state.values[index]=newValue;startClock();state.moves++;selected=-1;save();render();if(!isSolved())playSound(newValue?'add':'remove');checkWin();
+}
+function cycle(index){updateEdge(index,(state.values[index]+1)%3);}
+function chooseIsland(index){
+ if(state.won)return;
+ if(selected<0){selected=index;render();return;}
+ if(selected===index){selected=-1;render();return;}
+ var edgeIndex=state.graph.edges.findIndex(function(e){return (e.a===selected&&e.b===index)||(e.a===index&&e.b===selected);});
+ if(edgeIndex<0){selected=index;render();return;}
+ cycle(edgeIndex);
+}
+function undo(){
+ if(!state.history.length||state.won)return;
+ state.values=state.history.pop();state.moves=Math.max(0,state.moves-1);selected=-1;save();render();checkWin();
+}
+function hint(){
+ if(state.won)return;
+ var edges=state.graph.edges,wrong=[];
+ for(var i=0;i<edges.length;i++)if(state.values[i]!==edges[i].answer&&state.values[i]>0)wrong.push(i);
+ if(!wrong.length)for(var j=0;j<edges.length;j++)if(state.values[j]!==edges[j].answer)wrong.push(j);
+ if(!wrong.length){checkWin();if(!state.won)notify('Every bridge is correct.');return;}
+ var chosen=wrong[rand(wrong.length)],answer=edges[chosen].answer;
+ record();state.values[chosen]=answer;state.hints++;startClock();state.moves++;selected=-1;save();render();
+ notify(answer?'A correct ice track has been revealed.':'An incorrect track was cleared.');
+ checkWin();
+}
+
+
+function cancelAdvance(){if(advanceTimer!==null){clearTimeout(advanceTimer);advanceTimer=null;}}
+function nextHeat(){
+ cancelAdvance();
+ if(!state||!state.won||state.finished)return;
+ var p={score:state.score,completed:state.completed,streak:state.streak,startLevel:state.startLevel,seenBoards:state.seenBoards};
+ var next;
+ try{next=blank(p.startLevel,p);}
+ catch(err){
+  advanceFailures++;
+  console.error('Ice Links next puzzle generation failed',err);
+  $('heatResult').hidden=false;
+  $('heatPoints').textContent='PUZZLE '+state.completed+' COMPLETE';
+  $('heatAward').textContent=advanceFailures<3?'Preparing next puzzle — retrying…':'Progress saved. Tap below to continue.';
+  $('retryHeatBtn').hidden=advanceFailures<3;
+  if(advanceFailures<3)advanceTimer=setTimeout(nextHeat,1000);
+  return;
+ }
+ initNew(p.startLevel,p,next);
+}
+function showFinal(){
+ cancelAdvance();
+ var records=getRecords();
+ if(mode!=='official'){records.bestScore=Math.max(Math.floor(Number(records.bestScore)||0),state.score);setRecords(records);}
+ $('finalScore').textContent=state.score.toLocaleString('en-GB');
+ $('finalBreakdown').textContent=SETTINGS[state.startLevel].label+' · '+RUN_LENGTH+' puzzles · '+state.streak+' clean streak';
+ $('adventStatus').textContent=mode==='official'?'Score sent. Wait for the Elflympics event window to confirm saving, then use its Exit race control.':mode==='practice'?'Practice score only — rankings are unaffected. Use the event window to exit or play again.':'Official scores are ranked by Elflympics against other competitors.';
+ $('playAgainBtn').hidden=mode==='official';
+ $('returnAdvent').textContent=mode==='standalone'?'Advent Playroom':'Back to Elflympics';
+ $('returnAdvent').setAttribute('href',mode==='standalone'?'../advent-2026/':'../../');
+ // In Elflympics the host keeps the completed puzzle visible before results.
+ if(mode==='standalone'||window.parent===window)open('finalOverlay');
+ else {closeAll();$('heatResult').hidden=true;}
+ if(mode!=='standalone'&&window.parent!==window){
+  window.parent.postMessage({type:'elflympics-finish',version:1,attemptId:new URLSearchParams(location.search).get('elfAttempt'),game:'ice-links',score:state.score,details:{difficulty:state.startLevel,puzzles:RUN_LENGTH,completed:state.completed}},location.origin);
+ }
+}
+function checkWin(){
+ if(state.won||state.finished||!isSolved())return;
+ refreshClock();
+ var award=heatPoints(state.level,state.seconds,state.hints,state.streak);
+ playSound('win');state.won=true;state.score+=award;state.completed++;
+ state.streak=state.hints?0:state.streak+1;state.finished=state.completed>=RUN_LENGTH;
+ save();render();
+ if(state.finished){showFinal();return;}
+ $('heatPoints').textContent='+'+award.toLocaleString('en-GB')+' POINTS';
+ $('heatAward').textContent='PUZZLE '+state.completed+' / '+RUN_LENGTH+' COMPLETE';
+ $('heatResult').hidden=false;
+ $('retryHeatBtn').hidden=true;
+ advanceFailures=0;cancelAdvance();advanceTimer=setTimeout(nextHeat,1000);
+}
+function initNew(level,progress,prepared){
+ cancelAdvance();state=prepared||blank(level,progress);selected=-1;dragStart=null;advanceFailures=0;
+ $('retryHeatBtn').hidden=true;$('heatResult').hidden=true;closeAll();save();render();
+}
+function open(id){closeAll();$(id).hidden=false;}
+function closeAll(){document.querySelectorAll('.overlay').forEach(function(e){e.hidden=true;});var frame=$('localDemo');if(frame&&frame.getAttribute('src')!=='about:blank')frame.setAttribute('src','about:blank');}
+function showMenu(){if(!state||state.won)return;soundButton();open('menuOverlay');}
+function showHelp(){
+ closeAll();
+ if(mode!=='standalone'&&window.parent!==window){window.parent.postMessage({type:'elflympics-how-to',game:'ice-links'},location.origin);return;}
+ open('rulesOverlay');$('localDemoCaption').textContent='Loading demonstration…';$('localDemo').src='?elfDemo=1&elfMode=practice&demoToken=ice-help';
+}
+window.addEventListener('message',function(e){if(e.origin===location.origin&&e.source===$('localDemo').contentWindow&&e.data?.demoToken==='ice-help'&&e.data.type==='elf-demo-step')$('localDemoCaption').textContent=e.data.text;});
+var board=$('board');
+function boardPoint(e){
+ // SVG default xMidYMid meet; client coordinates and rect use the same iframe viewport.
+ var rect=board.getBoundingClientRect(),v=board.viewBox.baseVal;
+ if(!rect.width||!rect.height||!v.width||!v.height)return null;
+ var scale=Math.min(rect.width/v.width,rect.height/v.height);
+ return {x:v.x+(e.clientX-rect.left-(rect.width-v.width*scale)/2)/scale,y:v.y+(e.clientY-rect.top-(rect.height-v.height*scale)/2)/scale,scale:scale};
+}
+function nodePoint(index){return graphPoint(state.graph.nodes[index]);}
+function islandAt(e,preferred=-1,extraPx=0){
+ var p=boardPoint(e);if(!p)return -1;
+ function hit(i,pad){var q=nodePoint(i),dx=Math.abs(p.x-q.x),dy=Math.abs(p.y-q.y);return dx<=28+pad&&dy<=28+pad&&dx+dy<=44+pad*2;}
+ var nearest=-1,distance=Infinity;
+ state.graph.nodes.forEach(function(n,i){var q=nodePoint(i),d=Math.hypot(p.x-q.x,p.y-q.y);if(hit(i,0)&&d<distance){nearest=i;distance=d;}});
+ if(nearest>=0)return nearest;
+ return preferred>=0&&hit(preferred,Math.min(12,extraPx/p.scale))?preferred:-1;
+}
+function canCycleEdge(index){
+ if(index<0||!state||state.won)return false;
+ return (state.values[index]+1)%3===0||!state.graph.edges[index].cross.some(function(i){return state.values[i]>0;});
+}
+function dragTarget(e,d){
+ var end=islandAt(e,d.target,8);
+ return end>=0&&end!==d.start&&canCycleEdge(edgeBetween(d.start,end))?end:-1;
+}
+function existingEdgeAt(e){
+ var p=boardPoint(e);if(!p)return -1;var best=-1,distance=Infinity;
+ state.graph.edges.forEach(function(edge,i){if(!state.values[i])return;var a=nodePoint(edge.a),b=nodePoint(edge.b),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,along=(p.x-a.x)*ux+(p.y-a.y)*uy,across=Math.abs((p.x-a.x)*uy-(p.y-a.y)*ux);
+ if(along>=22&&along<=len-22&&across<=(state.values[i]===2?14:10)&&across<distance){best=i;distance=across;}
+ });return best;
+}
+function edgeBetween(a,b){return state.graph.edges.findIndex(function(e){return(e.a===a&&e.b===b)||(e.b===a&&e.a===b);});}
+function clearDrag(){
+ var old=dragStart;dragStart=null;
+ var layer=$('dragPreview');if(layer)layer.replaceChildren();
+ board.querySelectorAll('.drag-origin,.drag-target').forEach(function(el){el.classList.remove('drag-origin','drag-target');});
+ if(old&&board.hasPointerCapture(old.id)){try{board.releasePointerCapture(old.id);}catch(_){}}
+ return old;
+}
+board.addEventListener('pointerdown',function(e){
+ if(!state||state.won||dragStart!==null||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+ var i=islandAt(e),edge=i<0?existingEdgeAt(e):-1;if(i<0&&edge<0)return;
+ e.preventDefault();
+ dragStart={id:e.pointerId,start:i,edge:edge,x:e.clientX,y:e.clientY,moved:false,target:-1};
+ try{board.setPointerCapture(e.pointerId);}catch(_){}
+ var node=board.querySelector('[data-island="'+i+'"]');if(node)node.classList.add('drag-origin');
+});
+function moveDrag(e){
+ var d=dragStart;if(!d||e.pointerId!==d.id)return;
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)d.moved=true;
+ if(!d.moved||d.start<0)return;
+ var p=boardPoint(e),layer=$('dragPreview');if(!p||!layer)return;
+ var start=nodePoint(d.start),end=dragTarget(e,d),valid=end>=0;d.target=end;
+ if(valid)p=nodePoint(end);
+ board.querySelectorAll('.drag-target').forEach(function(el){el.classList.remove('drag-target');});
+ if(valid){var target=board.querySelector('[data-island="'+end+'"]');if(target)target.classList.add('drag-target');}
+ layer.replaceChildren(svgEl('line',{x1:start.x,y1:start.y,x2:p.x,y2:p.y,stroke:valid?'#197f68':'#497d9b','stroke-width':4,'stroke-linecap':'round','stroke-dasharray':valid?'none':'5 5',opacity:'.85'}));
+}
+function finishDrag(e){
+ var d=dragStart;if(!d||e.pointerId!==d.id)return;
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)d.moved=true;
+ var end=state&&!state.won?islandAt(e,d.target,8):-1,target=state&&!state.won?dragTarget(e,d):-1;
+ clearDrag();
+ try{
+  if(!state||state.won)return;
+  if(d.start<0){if(!d.moved&&end<0&&existingEdgeAt(e)===d.edge)cycle(d.edge);return;}
+  if(target>=0){selected=d.start;cycle(edgeBetween(d.start,target));return;}
+  if(end>=0&&end!==d.start&&d.moved){notify(edgeBetween(d.start,end)>=0?'Ice tracks cannot cross.':'Choose the next checkpoint in the same row or column.');return;}
+  if(!d.moved&&end===d.start)chooseIsland(d.start);
+ }finally{if(layoutPending){layoutPending=false;render();}}
+}
+function cancelDrag(e){
+ if(dragStart&&(!e||e.pointerId===dragStart.id)){clearDrag();if(layoutPending){layoutPending=false;render();}}
+}
+// Track real releases even if the pointer leaves the SVG or capture is lost.
+window.addEventListener('pointermove',moveDrag,true);
+window.addEventListener('pointerup',finishDrag,true);
+window.addEventListener('pointercancel',cancelDrag,true);
+ board.addEventListener('lostpointercapture',cancelDrag);
+window.addEventListener('blur',function(){cancelDrag();});
+board.addEventListener('keydown',function(e){
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ var island=e.target.closest('[data-island]');
+ if(island){e.preventDefault();var index=Number(island.dataset.island);chooseIsland(index);var next=board.querySelector('[data-island="'+index+'"]');if(next&&!state.won)next.focus({preventScroll:true});}
+});
+$('menuBtn').addEventListener('click',showMenu);
+$('undoBtn').addEventListener('click',undo);$('hintBtn').addEventListener('click',hint);
+$('retryHeatBtn').addEventListener('click',function(){if(!state||!state.won||state.finished)return;this.hidden=true;advanceFailures=0;nextHeat();});
+$('playAgainBtn').addEventListener('click',function(){if(mode!=='official')initNew(state.startLevel);});
+$('rulesBtn').addEventListener('click',showHelp);
+$('soundBtn').addEventListener('click',function(){soundEnabled=!soundEnabled;try{localStorage.setItem(soundKey,soundEnabled?'on':'off');}catch(_){}soundButton();if(soundEnabled)playSound('add');});
+document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',closeAll);});
+document.querySelectorAll('.overlay').forEach(function(el){el.addEventListener('pointerdown',function(e){if(e.target===el&&el.id!=='finalOverlay')closeAll();});});
+window.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAll();return;}if(e.target instanceof HTMLElement&&e.target.closest('.overlay:not([hidden])'))return;if((e.key==='z'&&(e.ctrlKey||e.metaKey))||e.key==='Backspace'){if(e.key==='Backspace'&&e.target.tagName==='INPUT')return;e.preventDefault();undo();}});
+setInterval(function(){if(state&&state.started&&!state.won&&!state.finished){refreshClock();$('timeLabel').textContent=timeText(state.seconds);save();}},1000);
+try{var saved=load(),requested=SETTINGS[launchDifficulty]?launchDifficulty:null;state=saved&&(!requested||saved.startLevel===requested||mode==='official')?saved:blank(requested||'easy');save();render();board.setAttribute('data-ready','true');if(state.finished)showFinal();else if(state.won)nextHeat();else checkWin();}
+catch(err){$('progressLine').classList.add('error');$('progressLine').textContent='Unable to create a puzzle. Reload the page to retry.';console.error('Bridgebound puzzle generation error',err);}
+
+if(typeof ResizeObserver!=='undefined'){var resizeObserver=new ResizeObserver(function(){if(!state)return;var next=measureLayout();if(!layout||Math.abs(next.w-layout.w)>.5||Math.abs(next.h-layout.h)>.5){if(dragStart){layoutPending=true;return;}render();}});resizeObserver.observe(board);}
+if(window.ElfDemo)window.ElfDemo.run(async d=>{if(!state)throw Error("Puzzle unavailable");closeAll();await d.wait(180);for(let i=0;i<4&&!state.won;i++){const e=state.graph.edges.findIndex((e,n)=>e.answer>0&&state.values[n]!==e.answer);if(e<0)break;const edge=state.graph.edges[e],island=n=>document.querySelector(`[data-island="${n}"]`);if(i===0)await d.say("The number on each island tells you how many bridges it needs.",island(edge.a));if(i===0)await d.say("Tap the first island to select it.",island(edge.a));if(d.training&&i===1){await d.requireGesture(island(edge.a),island(edge.b));chooseIsland(edge.a);chooseIsland(edge.b);}else{await d.tapAction(island(edge.a),()=>chooseIsland(edge.a));if(i===0)await d.say("Tap a neighbouring island to build a bridge between them.",island(edge.b));await d.tapAction(island(edge.b),()=>chooseIsland(edge.b));}await d.wait(500);if(i===0)await d.say("You can also drag between two neighbouring checkpoints.");}await d.say("Green means an island has the right number of bridges, not that the puzzle is solved.");await d.say("Every island must belong to ONE connected network. No separate groups, and no crossing bridges.");if(!state.won){const e=state.graph.edges.findIndex((e,n)=>state.values[n]===1);if(e>=0){const route=()=>document.querySelector('[data-edge="'+e+'"]');await d.say("Tap an existing bridge to turn it into a double bridge.",route());await d.tapAction(route(),()=>cycle(e));await d.wait(350);await d.say("Tap it again to remove both tracks.",route());await d.tapAction(route(),()=>cycle(e));await d.wait(350);await d.say("Tap Undo if you want to reverse your last change.","#undoBtn");await d.tapAction("#undoBtn",()=>document.getElementById("undoBtn").click());await d.wait(350)}await d.say("Tap Hint if you get stuck. Hints reduce your score.","#hintBtn");await d.tapAction("#hintBtn",()=>document.getElementById("hintBtn").click());await d.wait(450)}});
+})();
+</script>
+</body>
+</html>
