@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<meta name="theme-color" content="#eaf7fb">
+<title>Workshop Watch · Elflympics</title>
+<link rel="stylesheet" href="elflympics-style.css?v=ww-event-6-touch-guard">
+<style>html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important} .boardWrap,#gameCanvas,.towerChoices,.towerChoice{touch-action:none}</style>
+<script src="../shared/instruction-demo.js?v=w11-1-touch-guard"></script></head>
+<body>
+<main class="wwApp">
+  <section class="gameFrame" aria-label="Workshop Watch Christmas tower defence">
+    <header class="hud">
+      <span class="hudSpacer" aria-hidden="true"></span>
+      <div class="hudStat resource moneyResource"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f6d58b" d="M9 2h6v4H9z"/><circle cx="12" cy="14" r="8" fill="#db4c59"/><path d="M6 13q6 4 12 0M7 18q5 2 10 0" fill="none" stroke="#f6d58b" stroke-width="2"/><path d="m8 9 2-1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><div><span>BAUBLES</span><strong id="moneyHud">190</strong></div></div>
+      <div class="hudStat resource giftResource"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7C3 7 4 0 8 2c2 1 4 5 4 5m0 0c9 0 8-7 4-5-2 1-4 5-4 5" fill="none" stroke="#f4ce82" stroke-width="2"/><rect x="3" y="9" width="18" height="13" rx="2" fill="#318b70"/><rect x="2" y="6" width="20" height="5" rx="1" fill="#45ad86"/><path stroke="#f4ce82" stroke-width="4" d="M12 6v16"/></svg><div><span>PRESENTS</span><strong id="livesHud">10</strong></div></div>
+      <div class="hudStat scoreStat"><span>SCORE</span><strong id="scoreHud">0</strong></div>
+      <button id="pauseButton" class="hudIcon" type="button" aria-label="Pause"><img src="../assets/gamebox/kenney/icons/Game%20Icons/White/2x/gear.png" alt=""></button>
+    </header>
+
+    <section class="boardWrap">
+      <canvas id="gameCanvas" width="336" height="480" aria-label="Snowy tower defence map"></canvas>
+      <div id="waveBanner" class="waveBanner" aria-live="polite"></div>
+      <div id="towerPanel" class="towerPanel" aria-live="polite">
+        <div>
+          <strong id="towerPanelName">SNOWBALLER</strong>
+          <small id="towerPanelStats">LEVEL 1</small>
+        </div>
+        <button id="upgradeButton" type="button">UPGRADE <span id="upgradeCost">0</span></button>
+        <button id="sellButton" class="muted" type="button">SELL <span id="sellValue">0</span></button>
+      </div>
+    </section>
+
+    <section class="buildBar" aria-label="Defence controls">
+      <div class="buildHeader">
+        <div class="levelCard" aria-live="polite">
+          <span id="levelName">FROST GATE</span>
+          <small id="waveHud">TRACK 1/3 · WAVE 1/3</small>
+          <span id="levelLabel" hidden></span>
+          <div id="waveProgress" class="waveProgress" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div class="waveAction"><div id="countdownCard" class="countdownCard" role="timer" aria-label="Time until wave"><small id="countdownLabel">FIRST WAVE IN</small><strong id="timeHud" class="timeHud">30</strong><div class="countdownRail" aria-hidden="true"><i id="countdownFill"></i></div></div><button id="startWaveButton" class="startWave" type="button">START NOW</button></div>
+      </div>
+
+      <div class="towerChoices" id="towerChoices">
+        <button class="towerChoice" type="button" data-tower="snowA" aria-label="Snowballer">
+          <span class="towerSpriteThumb snowAThumb" aria-hidden="true"></span>
+          <span>BALLER<small>65</small></span>
+        </button>
+        <button class="towerChoice" type="button" data-tower="snowB" aria-label="Double Toss">
+          <span class="towerSpriteThumb snowGThumb" aria-hidden="true"></span>
+          <span>DOUBLE<small>90</small></span>
+        </button>
+        <button class="towerChoice" type="button" data-tower="snowC" aria-label="Rapid Snow">
+          <span class="towerSpriteThumb snowCThumb" aria-hidden="true"></span>
+          <span>RAPID<small>95</small></span>
+        </button>
+        <button class="towerChoice" type="button" data-tower="snowD" aria-label="Frost Throw">
+          <span class="towerSpriteThumb snowDThumb" aria-hidden="true"></span>
+          <span>FROST<small>110</small></span>
+        </button>
+        <button class="towerChoice" type="button" data-tower="snowE" aria-label="Heavy Snow">
+          <span class="towerSpriteThumb snowEThumb" aria-hidden="true"></span>
+          <span>HEAVY<small>145</small></span>
+        </button>
+        <button class="towerChoice" type="button" data-tower="snowF" aria-label="Long Shot">
+          <span class="towerSpriteThumb snowFThumb" aria-hidden="true"></span>
+          <span>LONG<small>130</small></span>
+        </button>
+      </div>
+      <p id="buildHint" class="buildHint" role="status" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0"></p>
+    </section>
+
+    <section id="startOverlay" class="overlay show" aria-label="Start Workshop Watch">
+      <div class="menuCard introCard">
+        <div class="heroScene pixelHero" aria-hidden="true">
+          <span class="heroSnowman"></span>
+          <span class="heroGingerbread"></span>
+          <span class="heroSlime"></span>
+          <span class="heroSnowball"></span>
+        </div>
+        <p class="eyebrow">ELFLYMPICS 2026</p>
+        <h1>WORKSHOP <em>WATCH</em></h1>
+        <p class="tagline">Deploy Christmas defenders, throw snowballs and stop the monsters reaching Santa's presents.</p>
+        <button id="playButton" class="kenneyButton primary" type="button" disabled>LOADING CHRISTMAS…</button>
+        <button id="introHowButton" class="kenneyButton secondary" type="button">HOW TO PLAY</button>
+        <div class="bestLine">BEST SCORE <strong id="bestStart">0000</strong></div>
+      </div>
+    </section>
+
+    <section id="gameOverOverlay" class="overlay" aria-label="Workshop Watch result">
+      <div class="menuCard resultCard">
+        <span class="resultSprite snowEThumb" aria-hidden="true"></span>
+        <p id="resultEyebrow" class="eyebrow danger">WORKSHOP BREACHED</p>
+        <h2 id="resultTitle">RUN OVER</h2>
+        <div class="finalScore"><span>FINAL SCORE</span><strong id="finalScore">0</strong></div>
+        <p id="finalBreakdown">0 waves · 0 perfect · 0 presents safe</p>
+        <p id="recordText">Best score: 0</p>
+        <button id="againButton" class="kenneyButton primary" type="button">PLAY AGAIN</button>
+
+      </div>
+    </section>
+  </section>
+</main>
+
+<div id="pauseSheet" class="sheet" aria-hidden="true">
+  <div class="sheetBackdrop"></div>
+  <section class="menuCard pauseCard" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="sheetTitle"><strong>SETTINGS</strong><button id="closePause" class="hudIcon" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+    <button id="soundButton" class="kenneyButton secondary" type="button" aria-pressed="true">SOUND ON</button>
+    <button id="pauseHowButton" class="kenneyButton secondary" type="button">HOW TO PLAY</button>
+
+  </section>
+</div>
+
+<div id="howSheet" class="sheet" aria-hidden="true">
+  <div class="sheetBackdrop"></div>
+  <section class="menuCard howCard" role="dialog" aria-modal="true" aria-label="How to play Workshop Watch">
+    <div class="sheetTitle"><strong>HOW TO PLAY</strong><button id="closeHow" class="hudIcon" type="button" aria-label="Close instructions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+    <div class="howGrid">
+      <div><b>1</b><p><strong>BUILD</strong><span>Drag a snowman from the tray onto clear snow. You can build during a wave.</span></p></div>
+      <div><b>2</b><p><strong>DEFEND</strong><span>Six snowmen cover basic, double, rapid, frost, heavy and long-range attacks.</span></p></div>
+      <div><b>3</b><p><strong>LEVELS</strong><span>Survive three waves on each of three tracks. Practice routes change between runs.</span></p></div>
+      <div><b>4</b><p><strong>UPGRADE</strong><span>Tower prices rise on later levels. Tap a snowman to upgrade it or sell it.</span></p></div>
+    </div>
+    <p class="howFooter">Prepare for 30 seconds on each new track, then 20 seconds between waves. Waves start automatically; Start Now skips the wait. Complete nine waves or lose all your presents. Difficulty changes your score multiplier.</p>
+    <button id="closeHowButton" class="kenneyButton primary" type="button">GOT IT</button>
+  </section>
+</div>
+
+<script src="elflympics-game.js?v=competitive-score-v2-touch-guard"></script>
+</body>
+</html>
