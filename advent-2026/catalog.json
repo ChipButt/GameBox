@@ -1,11 +1,11 @@
 {
-  "version": 1,
-  "name": "Advent 2026",
+  "version": 2,
+  "name": "Elflympics 2026",
   "advent": [
     {
       "index": 1,
-      "name": "Tiny Ski Run",
-      "href": "tiny-ski-run/"
+      "name": "Frostpeak Downhill",
+      "href": "tiny-ski-run/elflympics-index.html"
     },
     {
       "index": 2,
@@ -15,103 +15,124 @@
     {
       "index": 3,
       "name": "Workshop Watch",
-      "href": "workshop-watch/"
+      "href": "workshop-watch/elflympics-index.html"
     },
     {
       "index": 4,
-      "name": "Block Breaker",
-      "href": "block-breaker/?build=christmas-v13"
+      "name": "Ice Breaker",
+      "href": "block-breaker/elflympics-index.html"
     },
     {
       "index": 5,
-      "name": "Santa Invaders",
-      "href": "santa-invaders/"
+      "name": "Snowball Defence",
+      "href": "santa-invaders/elflympics-index.html"
     },
     {
       "index": 6,
       "name": "Festive Blocks",
-      "href": "festive-blocks/?build=v1"
+      "href": "festive-blocks/elflympics-index.html"
     },
     {
       "index": 7,
       "name": "Santa’s Letter Sort",
-      "href": "santa-letter-sort/"
+      "href": "santa-letter-sort/elflympics-index.html"
     },
     {
       "index": 8,
       "name": "North Pole Dash",
-      "href": "christmas-dash/"
+      "href": "christmas-dash/elflympics-index.html"
     },
     {
       "index": 9,
-      "name": "North Pole Pizzeria",
-      "href": "north-pole-pizzeria/"
+      "name": "Cookie Creation",
+      "href": "north-pole-pizzeria/elflympics-index.html"
     },
     {
       "index": 10,
       "name": "Snowy Crossing",
-      "href": "snowy-crossing/"
+      "href": "snowy-crossing/elflympics-index.html"
     },
     {
       "index": 11,
       "name": "Santa's Present Stack",
-      "href": "present-stack/"
+      "href": "present-stack/elflympics-index.html"
     },
     {
       "index": 12,
       "name": "Chimney Drop-In",
-      "href": "chimney-drop-in/"
+      "href": "chimney-drop-in/elflympics-index.html"
     },
     {
       "index": 13,
       "name": "Santa's Sorting Shift",
-      "href": "santas-sorting-shift/"
+      "href": "santas-sorting-shift/elflympics-index.html"
     },
     {
       "index": 14,
-      "name": "Snow Shoveller",
-      "href": "snow-shoveller/"
+      "name": "Snow Vacuum",
+      "href": "snow-shoveller/elflympics-index.html"
     },
     {
       "index": 15,
       "name": "Snowball Knockdown",
-      "href": "snowball-knockdown/"
+      "href": "snowball-knockdown/elflympics-index.html"
     },
     {
       "index": 16,
       "name": "Santa's Arrow Escape",
-      "href": "santas-arrow-escape/"
+      "href": "santas-arrow-escape/elflympics-index.html"
     },
     {
       "index": 17,
-      "name": "Santa's Potion Sort",
-      "href": "christmas-potion-sort/"
+      "name": "Santa’s Syrup Sort",
+      "href": "christmas-potion-sort/elflympics-index.html"
     },
     {
       "index": 18,
-      "name": "Gift Bubble Shooter",
-      "href": "gift-bubble-shooter/"
+      "name": "Bauble Burst",
+      "href": "gift-bubble-shooter/elflympics-index.html"
     },
     {
       "index": 19,
       "name": "Snowy Sweets",
-      "href": "snowy-sweets/"
+      "href": "snowy-sweets/elflympics-index.html"
     },
     {
       "index": 20,
-      "name": "Shift In Maze",
-      "href": "maze-shift.html"
+      "name": "Shifting Maze",
+      "href": "elflympics-maze-shift.html"
     },
     {
       "index": 21,
       "name": "Ice Links",
-      "href": "bridgebound/"
+      "href": "bridgebound/elflympics-index.html"
+    },
+    {
+      "index": 22,
+      "name": "Word Salad",
+      "href": "word-salad/elflympics-index.html"
+    },
+    {
+      "index": 23,
+      "name": "FourFold",
+      "href": "fourfold/elflympics-index.html"
+    },
+    {
+      "index": 24,
+      "name": "Christmas Village Hunt",
+      "href": "christmas-village-hunt/v4.html"
     }
   ],
   "standalone": [
     {
       "name": "Unfinished Business",
       "href": "unfinished-business/"
+    }
+  ],
+  "inProgress": [
+    {
+      "name": "Dungeon Escape",
+      "href": "dungeon-escape/"
     },
     {
       "name": "Ancient Dominion",
@@ -158,10 +179,6 @@
       "href": "race-manager/index.html"
     },
     {
-      "name": "Fourfold",
-      "href": "fourfold/"
-    },
-    {
       "name": "Relic",
       "href": "relic-trail/"
     },
@@ -180,6 +197,12 @@
     {
       "name": "My Place",
       "href": "my-place/"
+    }
+  ],
+  "testing": [
+    {
+      "name": "Star Battle",
+      "href": "testing/star-battle/"
     }
   ]
 }
