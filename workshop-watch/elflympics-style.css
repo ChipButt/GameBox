@@ -1,0 +1,190 @@
+:root{
+  --ink:#123d55;--muted:#55778a;--snow:#f7fcff;--ice:#d9f1f9;--ice2:#b9dfeb;
+  --green:#2f9a63;--green2:#22764f;--red:#d95a58;--gold:#f5c45a;--panel:#ffffff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#d8edf5;font-family:Arial Rounded MT Bold,ui-rounded,system-ui,sans-serif;color:var(--ink)}
+body{overscroll-behavior:none}
+button,a{font:inherit}
+button{cursor:pointer}
+.wwApp{height:100vh;height:100dvh;display:flex;justify-content:center;align-items:center;padding:0;overflow:hidden}
+.gameFrame{position:relative;width:min(100vw,430px);height:100vh;height:100dvh;max-height:760px;background:linear-gradient(#eaf8fc,#c9e8f2);overflow:hidden;display:grid;grid-template-rows:52px minmax(0,1fr) 114px}
+.hud{height:52px;display:grid;grid-template-columns:38px repeat(4,minmax(0,1fr)) 38px;gap:3px;align-items:center;padding:5px 4px;background:#184b66;border-bottom:3px solid #0e3549;color:#fff;position:relative;z-index:20}
+.hudIcon{width:36px;height:36px;border:0;border-radius:9px;background:#2f7697;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);display:grid;place-items:center;padding:7px;text-decoration:none}
+.hudIcon img{width:100%;height:100%;object-fit:contain}
+.hudStat{min-width:0;text-align:center;line-height:1}
+.hudStat span{display:block;font-size:7px;letter-spacing:.35px;opacity:.78;margin-bottom:4px;white-space:nowrap}
+.hudStat strong{display:block;font-size:11px;white-space:nowrap}
+.boardWrap{position:relative;min-height:0;background:#d8e8ee;border-bottom:3px solid #a7d1de;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#gameCanvas{display:block;width:100%;height:auto;max-height:100%;touch-action:none;background:#f8fbff;image-rendering:pixelated;image-rendering:crisp-edges}
+.waveBanner{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;background:#fff;border:3px solid #184b66;border-radius:14px;padding:8px 14px;font-size:12px;font-weight:900;box-shadow:0 5px 0 rgba(19,61,85,.16);transition:.18s ease;z-index:5;white-space:nowrap}
+.waveBanner.show{opacity:1;transform:translate(-50%,0)}
+.towerPanel{position:absolute;left:8px;right:8px;bottom:7px;display:none;grid-template-columns:1fr auto auto;gap:5px;align-items:center;background:rgba(255,255,255,.96);border:2px solid #184b66;border-radius:11px;padding:6px;box-shadow:0 4px 0 rgba(19,61,85,.14);z-index:8}
+.towerPanel.show{display:grid}
+.towerPanel strong{display:block;font-size:10px}.towerPanel small{display:block;color:var(--muted);font-size:8px;margin-top:2px}
+.towerPanel button{border:0;border-radius:8px;padding:7px 8px;background:var(--green);color:#fff;font-size:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.towerPanel button.muted{background:#698797}
+.towerPanel button:disabled{opacity:.45}
+.buildBar{height:114px;padding:5px 7px 6px;background:#f7fcff;overflow:hidden}
+.buildHeader{display:grid;grid-template-columns:.9fr 1.1fr;gap:6px;margin-bottom:5px}
+.levelCard,.startWave{min-height:32px;border-radius:8px;font-weight:900}
+.levelCard{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#397b9a;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.levelCard span,.levelCard small{display:block}.levelCard span{font-size:8px}.levelCard small{font-size:7px;opacity:.82;margin-top:1px;white-space:nowrap}
+.startWave{border:0;background:#d75150;color:#fff;font-size:10px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.startWave:disabled{opacity:.45;cursor:default}
+.towerChoices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.towerChoice{min-width:0;height:52px;border:2px solid #a9d2df;border-radius:9px;background:#fff;padding:1px 2px;color:var(--ink);box-shadow:0 2px 0 #b5d8e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow:hidden}
+.towerChoice.selected{border-color:#f1b943;background:#fff9e8;transform:translateY(1px);box-shadow:0 1px 0 #d8b04f}
+.towerChoice:disabled{opacity:.38}
+.towerChoice>span:not(.towerSpriteThumb){display:flex;flex-direction:column;font-size:6.5px;line-height:1;white-space:nowrap;letter-spacing:-.1px}
+.towerChoice small{font-size:8.5px;color:#a56b00;margin-top:1px}
+.towerChoice .towerSpriteThumb{
+  display:block;flex:0 0 34px;width:34px;height:34px;
+  background-repeat:no-repeat;background-size:768px 768px;background-position:-80px -81px;
+  image-rendering:pixelated;image-rendering:crisp-edges
+}
+.snowAThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_A_Idle.png")}
+.snowCThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_C_Idle.png")}
+.snowDThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_D_Idle.png")}
+.snowEThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_E_Idle.png")}
+.snowFThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_F_Idle.png")}
+.snowGThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_G_Idle.png")}
+.buildHint{text-align:center;margin:4px 0 0;color:var(--muted);font-size:7px;min-height:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overlay{position:absolute;inset:0;background:rgba(15,53,73,.34);display:none;align-items:center;justify-content:center;padding:12px;z-index:40;backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.menuCard{width:min(100%,330px);background:#fff;border:4px solid #184b66;border-radius:18px;padding:13px;box-shadow:0 7px 0 rgba(15,53,73,.22);text-align:center}
+.heroScene{height:112px;border:3px solid #172f3c;border-radius:8px;position:relative;overflow:hidden;background:#f7fbff;margin-bottom:10px;image-rendering:pixelated}
+.pixelHero:before{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:42px;
+  background:#94543f;border-top:4px solid #6c3d31
+}
+.pixelHero:after{
+  content:"";position:absolute;left:50%;top:0;bottom:0;width:38px;transform:translateX(-50%);
+  background:rgba(255,255,255,.66);border-left:3px solid #d5e4eb;border-right:3px solid #d5e4eb
+}
+.heroSnowman,.heroGingerbread,.heroSlime{
+  position:absolute;z-index:2;display:block;background-repeat:no-repeat;image-rendering:pixelated;image-rendering:crisp-edges
+}
+.heroSnowman{
+  width:62px;height:72px;left:35px;bottom:7px;
+  background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_C_Idle.png");
+  background-size:1024px 1024px;background-position:-97px -92px
+}
+.heroGingerbread{
+  width:68px;height:76px;right:28px;bottom:4px;
+  background-image:url("assets/vendor/admurin/pack85/Monster%20Pack%2085%20(Event%203)/Spritesheets/Gingerbread/Christmas_Gingerbread_Move.png");
+  background-size:1152px 768px;background-position:-62px -65px
+}
+.heroSlime{
+  width:48px;height:48px;right:88px;top:6px;
+  background-image:url("assets/vendor/admurin/pack85/Monster%20Pack%2085%20(Event%203)/Spritesheets/Slime/Christmas_Slime_Move.png");
+  background-size:1152px 768px;background-position:-72px -75px
+}
+.heroSnowball{
+  position:absolute;z-index:3;left:148px;top:52px;width:9px;height:9px;background:#fff;
+  border:2px solid #8ec5d9;box-shadow:3px 2px 0 rgba(126,177,196,.5)
+}
+.eyebrow{font-size:9px;letter-spacing:1.4px;color:#43809d;font-weight:900;margin:4px 0 5px}.eyebrow.danger{color:#c84f4c}
+h1,h2{margin:0;color:#123d55;line-height:.95}h1{font-size:30px}h1 em{font-style:normal;color:#d85653}h2{font-size:27px}
+.tagline{font-size:11px;line-height:1.4;color:var(--muted);margin:11px auto 13px;max-width:280px}
+.kenneyButton{width:100%;min-height:46px;border:0;border-radius:11px;margin-top:8px;text-decoration:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.kenneyButton.primary{background:#2f9a63;color:#fff}.kenneyButton.secondary{background:#d8edf4;color:#184b66}
+.kenneyButton:disabled{opacity:.5}
+.bestLine{margin-top:12px;font-size:9px;color:var(--muted)}.bestLine strong{color:#184b66;font-size:14px;margin-left:5px}
+.resultSprite{
+  display:block;width:78px;height:78px;margin:-4px auto 2px;
+  background-repeat:no-repeat;background-size:1024px 1024px;background-position:-89px -89px;
+  image-rendering:pixelated;image-rendering:crisp-edges
+}
+.resultSprite.snowEThumb{background-image:url("assets/vendor/admurin/pack82/Monster%20Pack%2082%20(Event)/Snowmen/Christmas_Snowman_E_Idle.png")}
+.finalScore{margin:13px 0 7px;background:#eaf8fc;border-radius:13px;padding:9px}.finalScore span{display:block;font-size:9px;color:#5a7a8b}.finalScore strong{font-size:30px;color:#d65150}
+#finalBreakdown,#recordText{font-size:10px;color:var(--muted);line-height:1.45}
+.sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;z-index:80}.sheet.show{display:flex}.sheetBackdrop{position:absolute;inset:0;background:rgba(12,45,62,.48);backdrop-filter:blur(3px)}.sheet .menuCard{position:relative;z-index:2}
+.sheetTitle{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #d8edf4;padding-bottom:9px;margin-bottom:8px}.sheetTitle strong{font-size:13px}.sheetTitle .hudIcon{width:38px;height:38px}
+.howGrid{display:grid;gap:8px;text-align:left}.howGrid>div{display:grid;grid-template-columns:34px 1fr;gap:9px;align-items:center;background:#eef8fb;border-radius:11px;padding:8px}.howGrid b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2f9a63;color:#fff}.howGrid p{margin:0}.howGrid p strong,.howGrid p span{display:block}.howGrid p strong{font-size:10px}.howGrid p span{font-size:9px;line-height:1.35;color:var(--muted);margin-top:2px}.howFooter{font-size:9px;line-height:1.4;color:var(--muted)}
+@media(max-width:390px){
+  .hud{grid-template-columns:34px repeat(4,minmax(0,1fr)) 34px;padding-left:3px;padding-right:3px}
+  .hudIcon{width:32px;height:32px;padding:6px}
+  .hudStat span{font-size:6px}.hudStat strong{font-size:10px}
+  .buildBar{padding-left:5px;padding-right:5px}
+  .towerChoice>span:not(.towerSpriteThumb){font-size:6px}
+  .towerChoice small{font-size:8px}
+  .towerChoice .towerSpriteThumb{flex-basis:32px;width:32px;height:32px}
+}
+@media(max-height:700px){
+  .gameFrame{grid-template-rows:48px minmax(0,1fr) 100px}
+  .hud{height:48px}.buildBar{height:100px}.towerChoice{height:46px}
+  .towerChoice .towerSpriteThumb{height:29px;flex-basis:29px}
+  .buildHint{display:none}.menuCard{transform:scale(.92)}
+}
+
+/* Workshop Watch — frosted defence console */
+.gameFrame{max-height:none;width:min(100vw,480px);grid-template-rows:68px minmax(0,1fr) 124px;background:#dceff4}
+.hud{height:68px;grid-template-columns:34px minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.8fr) 34px;gap:5px;padding:8px 7px;background:linear-gradient(#163d50,#0d2c3d);border-bottom:1px solid #416577;box-shadow:0 3px 12px #0e304044}
+.hudIcon{width:34px;height:34px;align-self:center;border-radius:10px;border:1px solid #7196a966;background:#234e60;box-shadow:none;padding:8px}
+.hudStat{text-align:left;min-width:0}.hudStat span{font-weight:700;font-size:8px;letter-spacing:.5px;color:#c6dfe6;opacity:1;margin-bottom:3px}
+.hudStat strong{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.resource{height:48px;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 3px;border-radius:10px;border:1px solid #668a9a55;background:#ffffff0b}
+.resource svg{width:23px;height:23px;flex:none}.moneyResource strong{color:#ffda84}.giftResource strong{color:#fff}
+.scoreStat{text-align:center}.scoreStat strong{font-size:13px;letter-spacing:0}
+.boardWrap{container-type:size;background:radial-gradient(ellipse at center,#f0fbff,#c4dce5);border:0;box-shadow:inset 0 0 12px #376b8030}
+#gameCanvas{width:min(100cqw,70cqh);height:auto;max-height:100%;aspect-ratio:7/10;object-fit:fill;image-rendering:pixelated}
+.buildBar{height:124px;padding:7px 8px 9px;background:linear-gradient(#f8fcfe,#dcecf2);border-top:1px solid #fff;box-shadow:0 -3px 12px #0e304024;position:relative;z-index:10}
+.buildHeader{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:7px}
+.levelCard{align-items:flex-start;justify-content:center;background:none;color:#234e60;box-shadow:none;min-height:38px;padding:0 4px}
+.levelCard span{font-size:11px;letter-spacing:.3px}.levelCard small{font-size:9px;opacity:1;color:#536e7b;letter-spacing:.4px}.levelCard [hidden]{display:none}
+.waveProgress{display:flex;gap:3px;margin-top:4px;width:78px}.waveProgress i{height:3px;flex:1;border-radius:3px;background:#b7ccd6}.waveProgress i.done{background:#2b8b70}.waveProgress i.current{background:#d44a52}
+.startWave{min-height:38px;border:1px solid #a63040;border-radius:9px;background:linear-gradient(#dc5a60,#bd3545);font-size:11px;letter-spacing:.6px;box-shadow:0 2px 0 #912c3b,inset 0 1px 0 #ffffff50}
+.startWave:disabled{opacity:1;background:#c7d9e0;color:#45606e;border-color:#aac4ce;box-shadow:none}
+.towerChoices{gap:5px}
+.towerChoice{position:relative;height:66px;border:1px solid #a0c4d1;border-radius:10px;background:linear-gradient(#fff,#e5f3f6);box-shadow:0 2px 0 #9cbcc9;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;gap:1px}
+.towerChoice .towerSpriteThumb{flex-basis:35px;width:35px;height:35px}
+.towerChoice>span:not(.towerSpriteThumb){font-size:7px;font-weight:900;letter-spacing:.05px;line-height:1.1}
+.towerChoice small{font-size:11px;font-weight:900;line-height:1.1;color:#875717}
+.towerChoice:not(:disabled):active,.towerChoice.selected{border-color:#ca941e;background:linear-gradient(#fff8da,#f3df9a);box-shadow:0 0 0 2px #e3b84e,inset 0 1px #fff;transform:none}
+.towerChoice:disabled{opacity:1;background:#d6e1e6;border-color:#b8c7ce;box-shadow:none;cursor:not-allowed}
+.towerChoice:disabled .towerSpriteThumb{filter:grayscale(1);opacity:.45}
+.towerChoice:disabled>span:not(.towerSpriteThumb){color:#63717b}
+.towerChoice:disabled small{color:#a62e3b}
+.towerChoice:disabled:after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border:1px solid #9e4753;border-radius:50%;background:linear-gradient(135deg,transparent 43%,#9e4753 45%,#9e4753 55%,transparent 57%)}
+.towerChoice.dragging{cursor:grabbing}.buildHint{display:none}
+.towerPanel{padding:9px;gap:7px;border:1px solid #b6d0dc;border-radius:12px;background:#f7fcfff5;box-shadow:0 4px 18px #123d5540}
+.towerPanel strong{font-size:11px;letter-spacing:.3px}.towerPanel small{font-size:9px;letter-spacing:.1px}
+.towerPanel button{font-size:10px;min-height:36px;padding:7px 9px;border-radius:8px;background:#287d62;box-shadow:none}
+.towerPanel button.muted{background:#e0e9ed;color:#355462}.towerPanel button:disabled{background:#d6e1e6;color:#617581;opacity:1}
+.waveBanner{border:1px solid #9cc2d3;border-radius:10px;background:#f9fdfff5;box-shadow:0 4px 18px #123d5530;color:#234e60;font-size:11px;letter-spacing:.5px}
+@media(max-width:360px){.hud{grid-template-columns:28px minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.75fr) 28px;gap:3px;padding:6px 4px}.hudIcon{width:28px;height:28px;padding:6px}.resource svg{width:18px;height:18px}.resource{gap:2px}.hudStat span{font-size:7px}.hudStat strong{font-size:16px}.scoreStat strong{font-size:12px}.towerChoices{gap:3px}.buildBar{padding-left:5px;padding-right:5px}.towerChoice>span:not(.towerSpriteThumb){font-size:6.5px}}
+@media(max-height:700px){.gameFrame{grid-template-rows:58px minmax(0,1fr) 112px}.hud{height:58px;padding-top:4px;padding-bottom:4px}.resource{height:42px}.buildBar{height:112px;padding-top:5px;padding-bottom:6px}.buildHeader{margin-bottom:5px}.levelCard,.startWave{min-height:34px}.towerChoice{height:62px}}
+
+/* Event 8: integrated race layout and compact settings */
+body.elf-managed .gameFrame{grid-template-rows:0px minmax(0,1fr) 124px}
+body.elf-managed header.hud{visibility:hidden;height:0;overflow:hidden;padding:0;border:0}
+body.elf-managed #againButton{display:none}
+.sheetTitle .hudIcon{background:#e5eff4;border:1px solid #9dbdcd;color:#153c50;box-shadow:none;padding:8px}
+.sheetTitle .hudIcon svg{width:100%;height:100%}
+.pauseCard{border:1px solid #aac9d9;border-radius:16px;box-shadow:0 12px 32px #0b2f4b55;padding:16px}
+.pauseCard .sheetTitle strong{font-size:15px;letter-spacing:.6px}
+.pauseCard .kenneyButton{min-height:48px;border:1px solid #a4c6d5;background:#e6f3f8;color:#194356;box-shadow:0 2px 0 #9bbcc8}
+.pauseCard #soundButton[aria-pressed=true]{background:#286a54;color:white;border-color:#205743;box-shadow:0 2px 0 #194d3a}
+.waveAction{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.waveAction .startWave{flex:1;min-width:0;padding:0 5px}
+.timeHud{font-size:15px;font-weight:900;color:#244f64;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timeHud.urgent{color:#ad2739}
+@media(max-height:700px){body.elf-managed .gameFrame{grid-template-rows:0px minmax(0,1fr) 112px}}
+@media(max-width:360px){.waveAction{gap:3px}.timeHud{font-size:13px}.waveAction .startWave{font-size:9px;letter-spacing:0}}
+
+/* V5: preparation countdown */
+.waveAction{gap:5px;min-width:0}
+.countdownCard{display:grid;grid-template-columns:1fr;align-items:center;justify-content:center;row-gap:2px;min-width:0;width:78px;padding:3px 5px 4px;border:1px solid #b6d0da;border-radius:9px;background:#eef8fc;color:#244f64;line-height:1}
+.countdownCard small{font-size:7px;letter-spacing:.3px;font-weight:850;text-align:center;white-space:nowrap}
+.countdownCard .timeHud{text-align:center;font-size:21px;line-height:1;font-weight:900;color:#244f64}
+.countdownRail{height:3px;border-radius:4px;background:#c5dce5;overflow:hidden}
+.countdownRail i{display:block;height:100%;width:100%;background:#2b9271;transform-origin:left center;transition:transform .1s linear}
+.countdownCard.urgent{background:#fff0e5;border-color:#dfa28f}
+.countdownCard.urgent .timeHud{color:#ad2739}.countdownCard.urgent .countdownRail i{background:#c44a50}
+.countdownCard[hidden]{display:none}
+.waveAction .startWave{font-size:10px;min-height:42px;line-height:1.1}
+@media(max-width:360px){.countdownCard{width:66px;padding:3px}.countdownCard small{font-size:6px;letter-spacing:0}.waveAction .startWave{font-size:9px}}
+
+/* Native browser gestures must not take ownership of the board or draggable controls. */
+.boardWrap,#gameCanvas,.towerChoices,.towerChoice{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
