@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS gb_accounts(player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,recovery TEXT UNIQUE,email TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS gb_codes(email TEXT PRIMARY KEY,player TEXT,code TEXT,expires INTEGER,tries INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS gb_scores(match_id TEXT REFERENCES matches(id),player_id TEXT REFERENCES players(id),score INTEGER NOT NULL,PRIMARY KEY(match_id,player_id));
+CREATE TABLE IF NOT EXISTS gb_owner(digest TEXT PRIMARY KEY);
