@@ -18,7 +18,7 @@
 <body>
 <main class="app">
   <section data-view="home">
-    <header class="topbar"><div class="brand"><span class="brandSource">Chip In Games</span><h1>GameBox</h1></div></header>
+    <header class="topbar"><div class="brand"><span class="brandSource">Chip In Games</span><h1>GameBox</h1></div><button id="gameboxUpdate" type="button" hidden style="margin-left:auto;border:0;border-radius:12px;padding:10px 14px;background:#187c43;color:white;font:inherit;font-weight:700;cursor:pointer">Update App</button></header>
     <section class="collectionWelcome" aria-label="Choose a GameBox collection">
       <p class="collectionEyebrow">CHIP IN GAMES · YOUR PLAYROOM</p>
       <h2>Choose your collection.</h2>
@@ -157,5 +157,6 @@
     if(el.textContent.indexOf('House Rules')!==-1)el.textContent=el.textContent.replace('House Rules','Card Deck');
   });
 </script>
+<script src="hub/app-update.js?v=1"></script>
 </body>
 </html>
