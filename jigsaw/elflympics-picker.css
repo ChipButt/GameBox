@@ -1,0 +1,68 @@
+/* Icy controls matching the Elflympics panel and original button palette. */
+.elf-frost-ui .jigsaw-picker-row{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;color:#294b67;font-size:13px;font-weight:750}
+.jigsaw-picker-row>select[hidden]{display:none!important}
+.elf-frost-ui .jigsaw-picker-trigger{position:relative;flex:0 0 auto;min-width:116px;max-width:62%;height:36px;box-sizing:border-box;border:1px solid #92b9d0;border-radius:8px;background:linear-gradient(#f9fdff,#d5eaf5);box-shadow:inset 0 1px #fff,0 1px 2px #315d7c1c;color:#234766;padding:5px 28px 5px 12px;font:600 14px Fredoka,system-ui,sans-serif;cursor:pointer}
+.jigsaw-picker-trigger::after{content:"";position:absolute;right:11px;top:calc(50% - 5px);width:7px;height:7px;border-right:2px solid #397298;border-bottom:2px solid #397298;transform:rotate(45deg)}
+.jigsaw-picker-trigger[aria-expanded=true]::after{transform:rotate(225deg);top:calc(50% - 1px)}
+.elf-frost-ui .jigsaw-picker-trigger[aria-expanded=true]{background:linear-gradient(#eaf7fe,#bdddec);border-color:#4b86ab}
+.elf-frost-ui .jigsaw-picker-trigger:disabled{cursor:default;opacity:.6!important}
+.jigsaw-picker-menu{position:fixed;inset:auto;margin:0;z-index:100000;box-sizing:border-box;display:grid;grid-template-columns:1fr;gap:4px;padding:6px;border:1px solid #76a5c2;border-radius:11px;background:#eaf6fd;box-shadow:0 7px 19px #173d5a3d,inset 0 1px 0 #fff;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.jigsaw-picker-menu.jigsaw-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.elf-frost-ui .jigsaw-picker-option{appearance:none;min-height:34px;min-width:0;box-sizing:border-box;border:1px solid #b2ccde;border-radius:7px;background:linear-gradient(#fff,#dceef8);color:#264967;padding:5px 4px;text-align:center;font:600 13px Fredoka,system-ui,sans-serif;cursor:pointer}
+.elf-frost-ui .jigsaw-picker-option[aria-selected=true]{border-color:#488bb5;background:linear-gradient(#d7effb,#a9d2e9);color:#153c5a;box-shadow:inset 0 0 0 1px #fff8}
+.elf-frost-ui .jigsaw-picker-option:hover{border-color:#488bb5}
+.jigsaw-picker-option:focus-visible,.jigsaw-picker-trigger:focus-visible{outline:2px solid #236997;outline-offset:1px}
+@media(max-height:560px){.elf-frost-ui .jigsaw-picker-trigger{height:32px}}
+
+/* Jigsaw practice: reserve the controls, and give every remaining pixel to
+   the picture gallery. Only the gallery scrolls, not the settings page. */
+.elf-frost-ui .event-flow-dialog .entry-flow:has(#entrySetup:not([hidden]) #entryPictures){
+  height:min(900px,94dvh);
+  max-height:94dvh;
+}
+.elf-frost-ui .entry-flow:has(#entrySetup:not([hidden]) #entryPictures) .entry-content{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+}
+.elf-frost-ui #entrySetup:not([hidden]):has(#entryPictures){
+  display:flex;
+  flex-direction:column;
+  flex:1 1 0;
+  min-height:0;
+}
+.elf-frost-ui #entrySetup:not([hidden]):has(#entryPictures) #entryOptions{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:4px;
+  flex:1 1 0;
+  min-height:0;
+}
+.elf-frost-ui #entrySetup:not([hidden]):has(#entryPictures) .entry-pictures{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  margin:0;
+}
+.elf-frost-ui #entrySetup:not([hidden]) #entryPictures{
+  flex:1 1 0;
+  min-height:0;
+  height:auto;
+  max-height:none;
+  align-content:start;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scroll-snap-type:y proximity;
+  scrollbar-width:thin;
+}
+.elf-frost-ui #entrySetup:not([hidden]):has(#entryPictures) .entry-field{
+  min-width:0;
+  margin:2px 0;
+}
+@media(max-height:560px){
+  .elf-frost-ui #entrySetup:not([hidden]):has(#entryPictures) #entryOptions{gap:2px}
+}
