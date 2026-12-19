@@ -71,7 +71,7 @@ const updateSource=script.slice(script.indexOf('const build='),script.indexOf("i
 async function simulate(tab,auto,active=false,typed=false){
  const harness=new Function('tab','auto','frame','typed',`
  const me=tab?{}:null,mode='login',document={hidden:false},c={querySelector:()=>({value:typed?'query':''}),contains:()=>false};
- const button={hidden:true},$=id=>id==='update'?button:{hidden:id==='stage',querySelectorAll:()=>[{value:typed?'value':''}]};
+ const button={hidden:false,dataset:{}},$=id=>id==='update'?button:{hidden:id==='stage',querySelectorAll:()=>[{value:typed?'value':''}]};
  let count=0;const location={reload(){count++}},sessionStorage={getItem:()=>null,setItem(){}},fetch=async()=>({ok:true,json:async()=>({version:'new'})});
  ${updateSource}
  return update(auto).then(()=>[count,button.hidden])`)
@@ -85,3 +85,21 @@ assert.deepEqual(await simulate(null,true,false,true),[0,false])
 assert.deepEqual(await simulate('Games',true,false,true),[0,false])
 console.log('PASS standalone launch, all player game manifests, update and resume safeguards')
 
+
+assert.match(home,/<button id="update" type="button" class="primary" onclick="manualUpdate\(\)">Update App<\/button>/)
+assert.doesNotMatch(script,/\$\('update'\)\.hidden=true/)
+for(const release of [version,'next',null]){
+ const check=new Function('release',`
+ const tab='Home',me={},document={hidden:false,querySelector:()=>null},frame=null;
+ const button={hidden:false,dataset:{}},$=id=>id==='update'?button:{hidden:true};
+ let msg='',count=0;const toast=v=>msg=v,location={reload(){count++}},fetch=async()=>({ok:!!release,json:async()=>({version:release})});
+ ${updateSource}
+ return update().then(()=>manualUpdate()).then(()=>({button,msg,count}))`)
+ const {button,msg,count}=await check(release)
+ assert.equal(button.hidden,false)
+ assert.equal(button.disabled,false)
+ assert.equal(button.textContent,'Update App')
+ assert.equal(count,release==='next'?1:0)
+ if(release!=='next')assert.match(msg,release?/up to date/:/connection/)
+}
+console.log('PASS persistent Update App button, current, newer and offline states')
