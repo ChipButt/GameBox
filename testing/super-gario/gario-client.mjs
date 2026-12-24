@@ -169,7 +169,7 @@ $('startBtn').onclick=start;$('restart').onclick=start;$('leaveBtn').onclick=()=
 $('lobbyBack').onclick=()=>menuTo(menu==='rooms'?'network':menu==='network'?'multi':'main');
 $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(link());message('Invite link copied. Send it to your partner.')}catch{message('Share the room code '+code+' or copy the address bar link.')}};
 const gameKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyZ','KeyX'];
-window.addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,button'))return;if(e.code==='Enter'&&lobby.hidden){e.preventDefault();if(!e.repeat)start();return}if(gameKeys.includes(e.code)&&lobby.hidden){e.preventDefault();if(!keys.has(e.code)){keys.add(e.code);updateInput()}}});
+window.addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select'))return;if(e.code==='Enter'&&lobby.hidden){e.preventDefault();if(!e.repeat)start();return}if(gameKeys.includes(e.code)&&lobby.hidden){e.preventDefault();if(!keys.has(e.code)){keys.add(e.code);updateInput()}}});
 window.addEventListener('keyup',e=>{if(keys.delete(e.code))updateInput()});window.addEventListener('blur',clearKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
 document.querySelectorAll('[data-k]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();if(!lobby.hidden)return;b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.k);updateInput()});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>{if(touches.delete(e.pointerId))updateInput()});b.addEventListener('contextmenu',e=>e.preventDefault())});
 let lastFrame=performance.now(),acc=0;
