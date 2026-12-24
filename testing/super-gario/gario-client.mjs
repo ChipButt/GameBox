@@ -66,6 +66,7 @@ function receive(m,p){
 function acceptSnapshot(s){if(latest&&s.level===latest.level&&s.phase===latest.phase&&s.tick>=latest.tick){previous=latest}else previous=null;latest=s;receivedAt=performance.now()}
 function renderGuest(now){if(!latest||!previous||latest.phase!=='play')return latest;
  const k=Math.min(1,Math.max(0,(now-receivedAt)/55));return {...latest,cam:previous.cam+(latest.cam-previous.cam)*k,players:latest.players.map((p,i)=>({...p,x:previous.players[i].x+(p.x-previous.players[i].x)*k,y:previous.players[i].y+(p.y-previous.players[i].y)*k})),foes:latest.foes.map((e,i)=>({...e,x:previous.foes[i].x+(e.x-previous.foes[i].x)*k}))}
+}
 function closeTransport(){roomGeneration++;try{transport?.close()}catch{};transport=null;hostPeer=null;sendPending=false}
 async function connect(kind,room,recover=false){
  if(!validCode(room)){message('Enter the eight-character invite code.');return}

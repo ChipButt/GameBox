@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 jobs:
   engine:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,7 +15,7 @@ jobs:
       - run: find testing/super-gario -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
       - run: node --test tools/super-gario.test.mjs
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
