@@ -37,3 +37,22 @@
 @media(min-width:650px){.handheld{width:500px;padding-left:17px;padding-right:17px}.screen-panel{padding:14px}.controls{padding-inline:20px}.dpad{width:150px}.action-buttons button{width:65px}.action-well{padding:12px}.bezel{padding:9px 11px}.top{font-size:12px}.screen-panel p{font-size:13px}}
 @media(max-height:620px){.controls{min-height:103px;padding-block:0}.dpad{width:106px}.action-buttons button{width:48px}.lower{min-height:37px}.wordmark{padding:0}.screen-panel{padding:7px}.opening h1{font-size:38px;margin:4px 0}.opening>p:not(.eyebrow){margin:4px 0 7px}.menu-list{gap:4px}.menu-list button{padding:5px;min-height:28px}.battle-scene{min-height:75px}.battle-side canvas{height:40px;width:34px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.item-icon{width:16px;height:28px;flex:none;object-fit:contain;image-rendering:pixelated}.list-row:has(.item-icon)>span:nth-child(2){flex:1}.battle-telegraph{margin:1px 0!important;font-weight:700}.display>canvas{filter:saturate(.72) contrast(.97)}
+
+/* Molded directional rocker: one continuous beveled cross in an inset circular well. */
+
+.dpad{--rock-x:0deg;--rock-y:0deg;--travel:0px;filter:none;isolation:isolate}
+.dpad:before{content:'';position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#a8a8a1 0%,#c2c1b8 58%,#dfddd2 78%,#f3efe3 100%);box-shadow:inset 2px 2px 5px #77776e52,inset -1px -1px 1px #fff8;z-index:-2}
+.dpad-body{clip-path:none;background:none;filter:drop-shadow(0 3px 1px #15171a99);transform:perspective(250px) rotateX(var(--rock-x)) rotateY(var(--rock-y)) translateY(var(--travel));transform-origin:center;transition:transform 50ms,filter 50ms}
+.dpad-body:before,.dpad-body:after{content:'';position:absolute;border-radius:7px;background:linear-gradient(145deg,#55565a,#3b3d41 28%,#303237 66%,#292b2e);box-shadow:inset 2px 2px 1px #74767b,inset -2px -3px 2px #242529}
+.dpad-body:before{inset:0 33.33%}.dpad-body:after{inset:33.33% 0;background:linear-gradient(145deg,#535458,#3b3d41 28%,#303237 66%,#292b2e)}
+.dpad .center{background:radial-gradient(circle,#303236 0 22%,#232528 23% 30%,#505157 31% 34%,#383a3e 35% 65%,#33353a 70%);border-radius:50%;box-shadow:inset 1px 1px 2px #181b20aa;align-self:center;justify-self:center;width:65%;height:65%;z-index:1;transform:translateY(var(--travel))}
+.dpad button{background:none!important;box-shadow:none!important;color:#222428;text-shadow:0 1px 0 #737579,0 -1px 0 #17181c;font-size:clamp(12px,3.8vw,18px);transform:translateY(var(--travel))!important;z-index:2}
+.dpad button.pressed,.dpad button:active{color:#191b1e;text-shadow:0 1px 0 #5e5f65;transform:translateY(calc(var(--travel) + 2px))!important}
+.dpad:has(.up.pressed){--rock-x:8deg;--travel:2px}.dpad:has(.down.pressed){--rock-x:-8deg;--travel:2px}.dpad:has(.left.pressed){--rock-y:-8deg;--travel:2px}.dpad:has(.right.pressed){--rock-y:8deg;--travel:2px}.dpad:has(button.pressed) .dpad-body{filter:drop-shadow(0 1px 1px #15171a88)}
+.action-well{background:linear-gradient(135deg,#aaa9a2 0%,#c6c3bb 58%,#eeebe0 100%);box-shadow:inset 2px 3px 6px #79786f44,inset -2px -1px 2px #fff9;padding:9px 10px}
+.action-buttons button{position:relative;background:radial-gradient(ellipse at 35% 24%,#945872 0%,#713450 43%,#5b2948 74%,#482035 96%);box-shadow:inset 1px 1px 2px #c0859d99,inset -1px -3px 2px #401b2b,0 5px 0 #3d2431,0 7px 5px #6d596055;text-shadow:0 1px 1px #482235;font-weight:800}
+.action-buttons button.pressed,.action-buttons button:active{transform:rotate(19deg) translateY(4px);background:radial-gradient(ellipse at 35% 24%,#87516a,#67304b 48%,#482237 95%);box-shadow:inset 1px 3px 4px #3b1d2f,0 1px 0 #452835,0 2px 2px #6d596044}
+.small-controls button{background:linear-gradient(145deg,#97999c,#72747c 47%,#575962);box-shadow:inset 1px 1px 1px #cac9ca99,inset -1px -2px 1px #464851,0 3px 1px #62626a66}
+.small-controls button.pressed,.small-controls button:active{transform:rotate(-20deg) translateY(2px);background:#64676e;box-shadow:inset 1px 2px 3px #393d44,0 1px #64666c}
+.party-sprites{display:flex;align-items:end;justify-content:center;gap:2px;width:100%;min-width:0}.party-sprites:has(canvas:nth-child(2)) canvas{width:min(42%,60px)!important;height:60px!important}.battle-scene .party-sprites canvas{object-fit:contain}

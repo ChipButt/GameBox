@@ -2282,7 +2282,8 @@
     ],
     "original_archive_sha256": "17cf4076f1adae65a4a4370cf377712c03a5b39573ee81ce1e9e8d9f9fd43b02",
     "original_files": [
-      "GB Tile Set Cemetery Files/GB_TileSet_Cemetery_16x16_Sheet.png"
+      "GB Tile Set Cemetery Files/GB_TileSet_Cemetery_16x16_Sheet.png",
+      "GB Tile Set Cemetery Files/GB_TileSet_Cemetery_Full_Sheet.png"
     ],
     "adaptation": "Unchanged source pixels cropped/exported; frame aggregation only if necessary. Source artwork share-alike terms retained; no recolouring."
   },
@@ -2327,7 +2328,9 @@
     ],
     "original_archive_sha256": "3f30ab8958e168ff3051e37064cc6a3fb0b8179e71696caa1f413ba2aecf1d9a",
     "original_files": [
-      "GB Military Base Files/GB_RPG_Military_Base_16x16 128x128 1.png"
+      "GB Military Base Files/GB_RPG_Military_Barracks_Sheet.png",
+      "GB Military Base Files/GB_RPG_Military_Base_16x16 128x128 1.png",
+      "GB Military Base Files/GB_RPG_Military_Base_Full_Sheet.png"
     ],
     "adaptation": "Unchanged source pixels cropped/exported; frame aggregation only if necessary. Source artwork share-alike terms retained; no recolouring."
   },
@@ -2374,6 +2377,7 @@
     "original_archive_sha256": "d77af16eee0d47f799fd0b75e6b099c8fc0eda183f4181407bcb702c7723aa33",
     "original_files": [
       "GB RPG Market Street Tile Set Files/GB_MStreet_Tile_Set_16x16.png",
+      "GB RPG Market Street Tile Set Files/GB_MStreet_Tile_Set_MockUp.png",
       "GB RPG Market Street Tile Set Files/GB_Telephone_SkipBin.png"
     ],
     "adaptation": "Unchanged source pixels cropped/exported; frame aggregation only if necessary. Source artwork share-alike terms retained; no recolouring."

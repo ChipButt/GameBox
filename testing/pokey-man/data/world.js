@@ -170,12 +170,12 @@ const ROOM_STYLES={
  I901:'lounge',I902:'arena',I903:'training',I904:'quiet',I905:'symbols',I906:'sanctuary'
 };
 const THEMES=['market','garden','stone','stone','cemetery','castle','market','castle','stone'];
-const INTERIOR_THEME={I103:'market',I106:'market',I203:'garden',I205:'garden',I303:'market',I406:'stone',I506:'castle',I605:'military',I606:'castle',I706:'garden',I805:'base',I906:'castle'};
+const INTERIOR_THEME={I406:'castle',I506:'castle',I601:'castle',I602:'castle',I603:'castle',I604:'castle',I605:'military',I606:'castle',I706:'garden',I801:'castle',I802:'castle',I803:'castle',I804:'castle',I805:'base',I901:'castle',I902:'castle',I903:'castle',I904:'castle',I905:'castle',I906:'castle'};
 const BLOCKED=new Set(['w','f','t','r','o','a','c','l','x']);
 const mid=(n)=>Math.floor(n/2);
 function paint(grid,x,y,w,h,t){for(let yy=Math.max(1,y);yy<Math.min(grid.length-1,y+h);yy++)for(let xx=Math.max(1,x);xx<Math.min(grid[0].length-1,x+w);xx++)grid[yy][xx]=t;}
 function line(grid,a,b,t='p'){let [x,y]=a;while(x!==b[0]){if(x>0&&x<grid[0].length-1&&y>0&&y<grid.length-1)grid[y][x]=t;x+=Math.sign(b[0]-x);}while(y!==b[1]){if(x>0&&x<grid[0].length-1&&y>0&&y<grid.length-1)grid[y][x]=t;y+=Math.sign(b[1]-y);}if(x>0&&y>0&&x<grid[0].length-1&&y<grid.length-1)grid[y][x]=t;}
-function room(grid,style,w,h){const mx=mid(w),my=mid(h),r=(x,y,ww,hh,t='w')=>paint(grid,x,y,ww,hh,t);
+function room(grid,style,w,h,zones=[]){const mx=mid(w),my=mid(h),r=(x,y,ww,hh,t='w')=>{paint(grid,x,y,ww,hh,t);zones.push([x,y,ww,hh,t]);};
  switch(style){
  case 'reception':r(2,3,mx-3,2,'c');r(w-5,3,2,4,'l');r(2,my+1,3,2,'o');break;
  case 'shop':r(2,2,w-4,1,'c');r(3,5,2,h-8,'c');r(w-5,5,2,h-8,'c');break;
@@ -196,10 +196,11 @@ function room(grid,style,w,h){const mx=mid(w),my=mid(h),r=(x,y,ww,hh,t='w')=>pai
  }}
 export const WORLD={};
 for(const data of Object.values(MAP_REGISTER)){
- const {id,width:w,height:h}=data, outdoor=id[0]==='O', theme=INTERIOR_THEME[id]||THEMES[Number(data.region.slice(-1))-1],grid=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>x===0||x===w-1||y===0||y===h-1?(outdoor?'x':'w'):(outdoor?'g':'p')));
- if(outdoor){for(const a of OUTDOOR[id])paint(grid,...a);for(const path of ROADS[id])for(let i=1;i<path.length;i++)line(grid,path[i-1],path[i]);} else room(grid,ROOM_STYLES[id],w,h);
- const spawn={x:mid(w),y:h-3};grid[spawn.y][spawn.x]='p';
- WORLD[id]={...data,theme,spawn,tiles:grid,portals:[],npcs:[],objects:[],kind:outdoor?'route':'interior'};
+ const {id,width:w,height:h}=data, outdoor=id[0]==='O', theme=outdoor?THEMES[Number(data.region.slice(-1))-1]:(INTERIOR_THEME[id]||'interior'),grid=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>x===0||x===w-1||y===0||y===h-1?(outdoor?'x':'w'):(outdoor?'g':'p')));
+ const authoredZones=[];if(outdoor){for(const a of OUTDOOR[id]){paint(grid,...a);authoredZones.push(a);}for(const path of ROADS[id])for(let i=1;i<path.length;i++)line(grid,path[i-1],path[i]);} else room(grid,ROOM_STYLES[id],w,h,authoredZones);
+ if(id==='O01')paint(grid,13,11,9,7,'p');
+ const spawn={x:mid(w),y:id==='O01'?15:h-3};grid[spawn.y][spawn.x]='p';
+ WORLD[id]={...data,theme,spawn,tiles:grid,authoredZones,sceneryZones:[],portals:[],npcs:[],objects:[],kind:outdoor?'route':'interior'};
 }
 const edge=(a,b,gate=null,label=null)=>link(a,b,gate,label);
 function freePosition(m,preferred=null,zone=null){let cand=[];for(let y=2;y<m.height-2;y++)for(let x=2;x<m.width-2;x++){if(zone&&!zone(x,y))continue;if(BLOCKED.has(m.tiles[y][x])||m.tiles[y][x]==='q'||m.portals.some(o=>o.x===x&&o.y===y)||m.npcs.some(o=>o.x===x&&o.y===y)||m.objects.some(o=>o.x===x&&o.y===y)||m.spawn.x===x&&m.spawn.y===y)continue;cand.push({x,y});}
@@ -315,9 +316,14 @@ export function getObjectiveMarker(s,map){const q=getActiveObjective(s);if(!q)re
 for(const m of Object.values(WORLD)){
   const style=ROOM_STYLES[m.id];
   if(style==='shop'||['I204','I303','I403','I603','I704','I901'].includes(m.id))place(m,'object','shop:'+m.id,'Supplies counter',{kind:'shop',dialogue:'Stock up on earned supplies and equipment.'},[mid(m.width),3]);
-  if(['inn','lounge'].includes(style)||['I204','I303','I603'].includes(m.id))place(m,'object','rest:'+m.id,'Rest and recover',{kind:'rest',dialogue:'Restore Stamina and Mojo, or choose the next daypart.'},[mid(m.width),4]);
+  if(['inn','lounge'].includes(style)||['I204','I303','I503','I603'].includes(m.id))place(m,'object','rest:'+m.id,'Rest and recover',{kind:'rest',dialogue:'Restore Stamina and Mojo, or choose the next daypart.'},[mid(m.width),4]);
   // The object overlay is native prop art; interaction is permitted from an adjacent tile.
   for(const o of m.objects)o.glyph=o.kind==='puzzle-node'?'s':o.kind==='shop'||o.kind==='rest'?'c':o.kind==='puzzle'?'l':'o';
 }
-for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.width-1);m.tiles[10][mid(m.width)]='q';m.spawn={x:mid(m.width),y:7};}m.tiles=m.tiles.map(r=>r.join(''));}
+for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.width-1);m.tiles[10][mid(m.width)]='q';m.spawn={x:mid(m.width),y:7};}m.sceneryZones=(m.authoredZones||[]).flatMap(([x,y,width,height,glyph])=>{
+   const kinds={w:m.kind==='interior'||['O20','O21','O22','O26','O27'].includes(m.id)?'wall':'building',r:'rock',t:'trees',f:'hedge',l:'landmark',c:'counter',o:'prop'};
+   const kind=kinds[glyph];if(!kind)return[];
+   const mask=Array.from({length:height},(_,dy)=>Array.from({length:width},(_,dx)=>m.tiles[y+dy]?.[x+dx]===glyph&&!m.objects.some(o=>o.x===x+dx&&o.y===y+dy)&&!m.npcs.some(o=>o.x===x+dx&&o.y===y+dy)&&!m.portals.some(o=>o.x===x+dx&&o.y===y+dy)?'1':'0').join(''));
+   return mask.some(row=>row.includes('1'))?[{x,y,width,height,glyph,kind,mask}]:[];
+ });delete m.authoredZones;m.tiles=m.tiles.map(r=>r.join(''));}
 

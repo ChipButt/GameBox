@@ -82,8 +82,8 @@ function beginInteraction(s,id,entity){
  }
  if(entity.id?.startsWith('helper')||entity.helperId){s.interaction={type:'helper',owner:id,entity};return}
  if(kind==='puzzle'||kind==='puzzle-node'||entity.puzzleId||obj?.type==='puzzle'&&obj.target===entity.id){s.interaction={type:'puzzle',owner:id,entity};return}
- if(kind==='shop'||/shop|vendor/i.test(entity.id)){s.interaction={type:'shop',owner:id,entity};return}
- if(kind==='rest'||/inn|hotel|rest/i.test(entity.id)){s.interaction={type:'rest',owner:id,entity};return}
+ if(kind==='shop'){s.interaction={type:'shop',owner:id,entity};return}
+ if(kind==='rest'){s.interaction={type:'rest',owner:id,entity};return}
  if(kind==='wildEntrance'||entity.id==='wildAdmission'||entity.id?.startsWith('wildQualify')){s.interaction={type:'wild',owner:id,entity};return}
  if(kind==='watchGate'||entity.id==='watchGate'||entity.id==='watchBell'){const res=event(s,{type:'interact',target:entity.id,map:m.id});s.interaction={type:'dialogue',owner:id,entity,message:res.accepted?entity.id==='watchBell'?'The Watchman’s Bell is yours.':'The watchman has opened the shortcut.':entity.dialogue||'“I’m off duty till I hear the proper bell.”'};return}
  let r=event(s,{type:'interact',target:entity.id,map:m.id});s.interaction={type:'dialogue',owner:id,entity,message:entity.dialogue||entity.label||r.message};

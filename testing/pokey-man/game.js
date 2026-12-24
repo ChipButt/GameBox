@@ -4,7 +4,7 @@ import {ITEMS,EQUIPMENT,heroStats,masteryForXP,rankForXP,MASTERY} from './engine
 import {legalActions,moveStats,COMBOS,effectiveness} from './engine/combat.js';
 import {makeState,applyAction,validateState,readSolo,saveSolo,interactions,availableShopItems,interactionFor} from './engine/game-state.js';
 import {PokeyNetwork} from './engine/network.js';
-import {paintWorld,drawPortrait,preloadArt,clearWorldCache} from './renderer.js';
+import {paintWorld,drawPortrait,drawIcon,preloadArt,clearWorldCache} from './renderer.js';
 const $=id=>document.getElementById(id),panel=$('screenPanel'),cv=$('gameCanvas'),display=$('display'),hud=$('worldHud'),toast=$('toast'),esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
 const {WORLD,getActiveObjective,getQuestJournal}=World;
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='main',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
@@ -13,20 +13,29 @@ const menu=(items)=>'<div class="menu-list">'+items.map(([txt,act,primary])=>btn
 const heading=(title,back='back')=>'<div class="section-bar"><h2>'+esc(title)+'</h2><button class="mini-button" data-act="'+back+'">Back</button></div>';
 const tiny=(txt)=>'<p class="fine">'+esc(txt)+'</p>';
 const stats=(h)=>heroStats(h);
+const heroLabel=id=>id==='GARIO'?'Gareth':'Luci';
 const myInteraction=()=>game?interactionFor(game,localId):null;
 const pct=(n,max)=>Math.round(Math.max(0,Math.min(1,n/Math.max(1,max)))*100);
 const meter=(n,max,blue=false)=>'<span class="meter'+(blue?' blue':'')+'"><i style="width:'+pct(n,max)+'%"></i></span>';
 function show(html,cls=''){panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');panel.innerHTML=html;panel.scrollTop=0;focus=0;bindPortraits();}
 let lastFxKey='';
-function bindPortraits(){for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south',cn.dataset.motion||'idle',2);
+function bindPortraits(){
+ for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
+ for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',2);
  if(game?.phase!=='battle'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const b=game.battle, ev=b.events?.at(-1), key=(game.battleKey||'')+':'+b.round+':'+b.events?.length;
- if(!ev||key===lastFxKey)return;lastFxKey=key;const src=panel.querySelector(ev.actorId==='enemy'?'.foe canvas':'.party canvas'),dst=panel.querySelector(ev.targetId==='enemy'?'.foe canvas':'.party canvas');
- let code=ev.animation||'A16',side=ev.actorId==='enemy'?-1:1,dx=side*10,frames=[{transform:'translateX(0)'},{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}];
- if(['A03','A05'].includes(code))frames=[{transform:'rotate(0)'},{transform:'translateX('+dx+'px) rotate('+side*13+'deg)'},{transform:'rotate(0)'}];
- if(['A07','A08','A12','A14','A18','A20'].includes(code))frames=[{transform:'translateY(0)'},{transform:'translateY(-4px)'},{transform:'translateY(0)'}];
- src?.animate(frames,{duration:450,easing:'ease-out'});
- if(ev.ok&&ev.damage&&dst)dst.animate([{filter:'brightness(1)'},{filter:'brightness(1.8)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:300,easing:'ease-out'});
+ const b=game.battle, events=b.events||[],key=(game.battleKey||'')+':'+b.round+':'+events.length;
+ if(!events.length||key===lastFxKey)return;lastFxKey=key;
+ let at=0;for(const ev of events.filter(e=>e.type==='technique').slice(0,5)){
+  setTimeout(()=>{if(lastFxKey!==key||game?.phase!=='battle')return;
+   const actor=panel.querySelector('canvas[data-actor="'+ev.actorId+'"]'),target=panel.querySelector('canvas[data-actor="'+ev.targetId+'"]'),code=ev.animation||'A16',dx=ev.actorId==='enemy'?-10:10;
+   if(actor){drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','attack',2,code);
+   let frames=[{transform:'translateX(0)'},{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}];
+   if(['A03','A05'].includes(code))frames=[{transform:'rotate(0)'},{transform:'translateX('+dx+'px) rotate('+(dx>0?13:-13)+'deg)'},{transform:'rotate(0)'}];
+   if(['A07','A08','A12','A14','A18','A20'].includes(code))frames=[{transform:'translateY(0)'},{transform:'translateY(-4px)'},{transform:'translateY(0)'}];
+   actor.animate(frames,{duration:240,easing:'ease-out'});setTimeout(()=>{if(lastFxKey===key)drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','idle')},180)}
+   if(ev.ok&&ev.damage&&target){drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','hurt',2);target.animate([{filter:'brightness(1)'},{filter:'brightness(1.65)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:230});setTimeout(()=>{if(lastFxKey===key)drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','idle')},200)}
+  },at);at+=230;
+ }
 }
 function toastMessage(text){if(!text||text===previousNotice)return;previousNotice=text;toast.textContent=text;toast.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>toast.hidden=true,2400)}
 function currentHero(){return game?.players?.[localId]?.hero}
@@ -51,12 +60,13 @@ function worldHUD(){if(!game){hud.hidden=true;$('objective').hidden=true;$('prom
  let x=interactions(game,localId)[0];if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;$('prompt').textContent='A  '+(x.name||x.label||'Interact')}
 }
 function menuOpening(){return '<div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p>'+menu([['Single Player','solo',true],['Multiplayer','multi'],['How to play','help'],['Credits','credits']])+'</div>'}
-function heroCards(){return '<div class="grid2">'+['GARIO','LUCI'].map(id=>{const taken=mode==='coop'&&networkStatus.peerHero===id;return '<button class="hero-card '+((mode==='coop'?networkStatus.hero:selected)===id?'selected':'')+'" data-act="hero:'+id+'" '+(taken?'disabled':'')+'><canvas data-sprite="'+id+'"></canvas><strong>'+id+(taken?' · Taken':'')+'</strong><small>'+ (id==='GARIO'?'Power & flexibility':'Quick rhythm & mojo')+'</small></button>'}).join('')+'</div>'}
+function heroCards(){return '<div class="grid2">'+['GARIO','LUCI'].map(id=>{const taken=mode==='coop'&&networkStatus.peerHero===id;return '<button class="hero-card '+((mode==='coop'?networkStatus.hero:selected)===id?'selected':'')+'" data-act="hero:'+id+'" '+(taken?'disabled':'')+'><canvas data-sprite="'+id+'"></canvas><strong>'+heroLabel(id).toUpperCase()+(taken?' · Taken':'')+'</strong><small>'+ (id==='GARIO'?'Power & flexibility':'Quick rhythm & mojo')+'</small></button>'}).join('')+'</div>'}
 function battleActor(a){return '<div class="battle-actor"><strong>'+esc(a.name)+'</strong><span>Lv'+a.level+' · '+esc(a.stance||'')+'</span>'+meter(a.stamina,a.maxStamina)+'<span>STA '+a.stamina+'/'+a.maxStamina+'</span>'+meter(a.mojo,a.maxMojo,true)+'<span>MOJO '+a.mojo+'/'+a.maxMojo+'</span></div>'}
 function renderBattle(){
  const b=game.battle;if(!b)return;let hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your technique.';
  const anim=b.events?.at(-1),enemyMotion=anim?.targetId==='enemy'&&anim?.damage?'hurt':anim?.actorId==='enemy'?'attack':'idle',heroMotion=anim?.actorId===localId?'attack':anim?.targetId===localId&&anim?.damage?'hurt':'idle';
- let scene='<div class="battle-scene"><div class="battle-side party">'+battleActor(hero)+'<canvas data-sprite="'+localId+'" data-dir="east" data-motion="'+heroMotion+'"></canvas>'+partners.map(x=>'<div class="fine">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div><div class="battle-side foe"><canvas data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="west" data-motion="'+enemyMotion+'"></canvas>'+battleActor(foe)+'</div></div>';
+ let actorArt=a=>a.helper?'H'+String(Number(game.helper?.id?.replace(/\D/g,'')||1)).padStart(2,'0'):a.id;
+ let scene='<div class="battle-scene"><div class="battle-side party">'+battleActor(hero)+'<div class="party-sprites"><canvas data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="east"></canvas>'+partners.map(x=>'<canvas data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="east" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div>'+partners.map(x=>'<div class="fine">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div><div class="battle-side foe"><canvas data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="west"></canvas>'+battleActor(foe)+'</div></div>';
  let html='<div class="battle-top"><span>'+esc(foe.name)+'</span><span>Round '+b.round+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene+(b.telegraph?'<p class="fine battle-telegraph">'+esc(b.telegraph)+'</p>':'')+'<div class="battle-log">'+esc(log)+'</div>';
  if(b.status!=='active'){html+='<h3>'+({won:'VICTORY',lost:'EXHAUSTED',fled:'WITHDREW'}[b.status])+'</h3>'+menu([['Continue','battleFinish',true]]);show(html,'battle');return}
  if(!hero||hero.stamina<=0){html+=tiny('Your partner is still fighting.');show(html,'battle');return}
@@ -73,7 +83,7 @@ function renderBattle(){
 function renderInteraction(i){let e=i.entity,type=i.type,name=e.name||e.label||'Interaction';let html='<div class="dialog-body">'+(e.encounterId?'<canvas class="speaker-portrait" data-sprite="'+(BY_ENCOUNTER[e.encounterId]?e.encounterId:'C089')+'"></canvas>':'')+'<div class="dialog-copy"><strong>'+esc(name)+'</strong><p>'+esc(i.message||e.dialogue||'')+'</p></div></div>';
  if(type==='npc'){
    let okay=World.encounterAvailable?.(e,game.quest,game.mapId)!==false;
-   if(!okay&&['C075','C076','C078'].includes(e.encounterId)&&game.quest.visit?.phase==='active'){let choices={C075:['courtesy','boasting','sneak'],C076:['2-1-3','1-2-3','3-1-2'],C078:['guard','charge','flee']}[e.encounterId];html+='<p>Qualify for the challenge. '+esc(e.encounterId==='C075'?'What earns respect?':e.encounterId==='C076'?'Set the lights: middle, first, last.':'How do you meet a fair challenge?')+'</p><div class="dialog-actions">'+choices.map(x=>btn(x,'qualify:'+e.encounterId+':'+x)).join('')+'</div>'}
+   if(!okay&&['C075','C076','C078'].includes(e.encounterId)){html+=tiny('Ask at reception to qualify for this time of day.')+'<div class="dialog-actions">'+btn('Leave','choice:close')+'</div>'}
    else html+='<div class="dialog-actions">'+(okay?btn('Challenge','choice:duel','',true):tiny('Not available yet.'))+btn('Leave','choice:close')+'</div>';
  }else if(type==='helper'){html+='<div class="dialog-actions">'+(mode==='solo'?btn('Recruit','choice:recruit','',true):'')+btn('Leave','choice:close')+'</div>'}
  else if(type==='puzzle'){
@@ -84,7 +94,7 @@ function renderInteraction(i){let e=i.entity,type=i.type,name=e.name||e.label||'
    }else html+='<div class="dialog-actions">'+btn('Continue','choice:close')+'</div>'
  }else if(type==='shop'){screen='shop';render();return}
  else if(type==='rest'){html+='<div class="dialog-actions">'+['morning','afternoon','dusk','evening','late evening','midnight'].map(x=>btn('Rest: '+x,'rest:'+x)).join('')+'</div>'+btn('Leave','choice:close')}
- else if(type==='wild'){html+=tiny('Private membership. 150 solo / 300 combined walking steps. No charge for re-entry.')+'<div class="dialog-actions">'+['morning','afternoon','evening'].map(x=>btn('Enter: '+x,'admit:'+x)).join('')+btn('End visit','choice:wildExit')+btn('Leave','choice:close')+'</div>'}
+ else if(type==='wild'){html+=tiny('Private membership. 150 solo / 300 combined walking steps. No charge for re-entry.');if(game.quest.visit?.phase==='active'){let day=game.quest.visit.daypart,cid={morning:'C075',afternoon:'C078',evening:'C076'}[day],prompt={C075:'What earns respect at a private club?',C076:'Set the lights: middle, first, last.',C078:'How do you meet a fair challenge?'}[cid],answers={C075:['Courtesy','Boasting','Sneak'],C076:['2-1-3','1-2-3','3-1-2'],C078:['Guard','Charge','Flee']}[cid];html+='<p>'+esc(prompt)+'</p><div class="dialog-actions">'+(answers||[]).map(x=>btn(x,'qualify:'+cid+':'+x.toLowerCase())).join('')+btn('End visit','choice:wildExit')+btn('Leave','choice:close')+'</div>'}else{html+='<div class="dialog-actions">'+['morning','afternoon','evening'].map(x=>btn('Enter: '+x,'admit:'+x)).join('')+btn('Leave','choice:close')+'</div>'}}
  else html+='<div class="dialog-actions">'+btn('Continue','choice:close','',true)+'</div>';
  show(html,'overlay')
 }
@@ -93,13 +103,13 @@ function inventoryPage(shop=false){
  html+='<div class="tabs">'+['Items','Equipment'].map(x=>'<button class="mini-button '+(invTab===x?'active':'')+'" data-act="invTab:'+x+'">'+x+'</button>').join('')+'</div><div class="scroll-list">';
  let data=invTab==='Items'?ITEMS:EQUIPMENT;for(let [id,v] of Object.entries(data)){if(shop){if(v.price===null||v.price===0)continue;if(!availableShopItems(game.mapId,game.quest).includes(id))continue;}else if(invTab==='Items'&&!h.inventory[id]||invTab==='Equipment'&&!h.ownedEquipment?.includes(id))continue;
  let qty=invTab==='Items'?h.inventory[id]||0:h.ownedEquipment?.includes(id)?1:0,detail=invTab==='Items'?Object.entries(v.effect).map(([k,v])=>k+' '+v).join(' · '):Object.entries(v.stats||{}).map(([k,v])=>k+' '+(v>0?'+':'')+v).join(' · ');let cmd=shop?'buy:'+id:invTab==='Items'?'use:'+id:'gear:'+id;
- html+='<button class="list-row" data-act="'+cmd+'" '+(shop&&h.coins<v.price?'disabled':'')+'><span><strong>'+esc(v.name)+'</strong><small>'+esc(detail)+'</small></span><span>'+ (shop?v.price+'c':invTab==='Items'?'×'+qty:Object.values(h.equipment).includes(id)?'Equipped':'Equip')+'</span></button>';
+ const glyph=['EQ01','EQ04','EQ05'].includes(id)?'sword':null;html+='<button class="list-row" data-act="'+cmd+'" '+(shop&&h.coins<v.price?'disabled':'')+'>'+(glyph?'<canvas class="item-icon" data-icon="'+glyph+'"></canvas>':'')+'<span><strong>'+esc(v.name)+'</strong><small>'+esc(detail)+'</small></span><span>'+ (shop?v.price+'c':invTab==='Items'?'×'+qty:Object.values(h.equipment).includes(id)?'Equipped':'Equip')+'</span></button>';
  }html+='</div>';show(html)
 }
 function bookPage(){
  const h=currentHero(),enc=CATALOGUE.filter(r=>h.seen?.[r.encounter_id]||isLearned(h,r)),learned=CATALOGUE.filter(r=>isLearned(h,r)),mastered=learned.filter(r=>masteryForXP(h.techniques[r.technique_id].txp)===5);let html=heading('Little Black Book','pause')+'<div class="rules-note">Met '+enc.length+'/100 · Learned '+learned.length+'/100 · Mastered '+mastered.length+'/100<br>Legendary '+enc.filter(r=>r.rarity==='Legendary').length+'/8 · Combinations '+(h.compatibility?.discovered?.length||0)+'/12</div>';
  html+='<div class="tabs">'+['All','Learned','Mastered','Combos'].map(x=>'<button class="mini-button '+(bookFilter===x?'active':'')+'" data-act="bookFilter:'+x+'">'+x+'</button>').join('')+'</div>';
- if(bookDetail){let r=BY_ENCOUNTER[bookDetail],t=h.techniques[r.technique_id],known=enc.includes(r),learn=isLearned(h,r);if(!known){html+=tiny('This person has not been encountered.');}else{let m=t?masteryForXP(t.txp):1;html+='<div class="dialog-body"><canvas class="speaker-portrait" data-sprite="'+r.encounter_id+'"></canvas><div><h3>'+esc(r.character.split(' — ')[0])+'</h3>'+tiny(r.rarity+' · '+r.discipline)+'<p>'+esc(r.technique)+'</p></div></div>'+tiny(r.discovery);if(learn)html+='<p>Mastery '+m+'/5 · '+t.txp+'/280 TXP</p>'+meter(t.txp,280)+'<p>P '+r['M'+m+'_power']+' · ACC '+r['M'+m+'_accuracy']+'% · Mojo '+r['M'+m+'_mojo']+'</p><p>'+esc(r.effect)+'</p>'+tiny(m===5?r.mastered_bonus:'Mastered bonus: '+r.mastered_bonus)+(r.advanced_variant?tiny('Variant: '+r.advanced_variant+(m===5?' unlocked':' · M5 required')):'');}
+ if(bookDetail){let r=BY_ENCOUNTER[bookDetail],t=h.techniques[r.technique_id],known=enc.includes(r),learn=isLearned(h,r);if(!known){html+=tiny('This person has not been encountered.');}else{let m=t?masteryForXP(t.txp):1;html+='<div class="dialog-body"><canvas class="speaker-portrait" data-sprite="'+r.encounter_id+'"></canvas><div><h3>'+esc(r.character.split(' — ')[0])+'</h3>'+tiny(r.rarity+' · '+r.discipline)+'<p>'+esc(r.technique)+'</p></div></div>'+tiny(r.discovery);if(learn)html+='<p>Mastery '+m+'/5 · '+t.txp+'/280 TXP</p>'+meter(t.txp,280)+'<p>P '+r['M'+m+'_power']+' · ACC '+r['M'+m+'_accuracy']+'% · Mojo '+r['M'+m+'_mojo']+'</p><p>'+esc(r.effect)+'</p>'+tiny(m===5?r.mastered_bonus:'Next M'+(m+1)+' at '+MASTERY[m]+' TXP: P'+r['M'+(m+1)+'_power']+' · ACC '+r['M'+(m+1)+'_accuracy']+'% · '+r['M'+(m+1)+'_mojo']+' Mojo. Mastered bonus: '+r.mastered_bonus)+(r.advanced_variant?tiny('Variant: '+r.advanced_variant+(m===5?' unlocked':' · M5 required')):'');}
  html+=btn('Back to list','bookList');show(html);return;}
  html+='<div class="scroll-list">';
  if(bookFilter==='Combos'){for(const c of COMBOS){let cid=c.id||c[0],known=h.compatibility?.discovered?.includes(cid);html+='<div class="list-row"><span>'+esc(known?(c.name||c[1]||cid):cid+' · Undiscovered')+'</span></div>'}}
@@ -115,8 +125,8 @@ function render(){
  if(!game){worldHUD();cv.style.visibility='hidden';
  switch(screen){case'main':show(menuOpening());break;
  case'solo':mode='solo';show(heading('Single player','main')+heroCards()+tiny(readSolo(selected)?'A saved adventure is available.':'Choose your hero.')+menu([[readSolo(selected)?'Continue adventure':'Start adventure','soloStart',true],...(readSolo(selected)?[['New adventure','newConfirm']]:[])]));break;
- case'newConfirm':show(heading('New adventure','solo')+tiny('Start over with '+selected+'? This replaces that hero’s solo save.')+menu([['Start new','newSolo',true],['Cancel','solo']]));break;
- case'multi':mode='coop';show(heading('Multiplayer','main')+menu([['Start Game','host',true],['Join Game','join'],['Resume Room','resumeNetwork']])+tiny('Two devices. One shared adventure.'));break;
+ case'newConfirm':show(heading('New adventure','solo')+tiny('Start over with '+heroLabel(selected)+'? This replaces that hero’s solo save.')+menu([['Start new','newSolo',true],['Cancel','solo']]));break;
+ case'multi':mode='coop';show(heading('Multiplayer','main')+menu([['Start Game','host',true],['Join Game','join'],['Resume Room','resumeNetwork']])+tiny('Two devices. One shared adventure.')+(networkError?'<p class="rules-note">'+esc(networkError)+'</p>':''));break;
  case'network':show(heading(intent==='host'?'Create a room':'Find a room','multi')+menu([['Local Network','mode:local',true],['Online','mode:online']])+tiny('Local uses direct same-network peer connections; internet is needed to discover the room.'));break;
  case'rooms':show(heading('Join a game','network')+'<div class="scroll-list">'+(rooms.length?rooms.map(r=>'<button class="list-row" data-act="joinRoom:'+esc(r.code||r.room||r.id)+'"><span>'+esc(r.name||'Room '+(r.code||''))+'</span>Join</button>').join(''):tiny('No available rooms found.'))+'</div>'+btn('Refresh','refreshRooms')+'<p class="fine">Or enter an invitation code:</p><input id="roomCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Room code">'+btn('Join by code','joinCode','',true)+(networkError?tiny(networkError):''));break;
  case'lobby':{let st=networkStatus;show(heading('Room '+(st.code||''),'leaveRoom')+heroCards()+tiny(st.message||networkError||'Waiting for your partner…')+tiny('Choose different characters. Both ready before starting.')+menu([...(st.role==='host'?[['Start adventure','networkStart',true]]:[]),['Copy invitation code','copyCode'],['Leave room','leaveRoom']]));const start=panel.querySelector('[data-act=networkStart]');if(start)start.disabled=!lo.ready;break}
@@ -141,9 +151,9 @@ const net=new PokeyNetwork({heroes:['GARIO','LUCI'],makeState:ids=>makeState(ids
 function onStateChanged(save=true){if(!game)return;const previousMap=lastMap;lastMap=game.mapId;if(previousMap!==lastMap){clearWorldCache();preloadArt(game);screen='world'}if(save&&game.mode==='solo')saveSolo(game);if(game.notice)toastMessage(game.notice);if(game.rev!==lastRev||game.phase==='battle'){lastRev=game.rev;render()}}
 function dispatch(action){if(!game||commandBusy)return;if(mode==='coop'){if(networkStatus.paused||!networkStatus.connected){toastMessage('Waiting for your partner…');return}net.action(action);return}const s=applyAction(game,action,localId);if(s!==game){game=s;onStateChanged()}}
 let manualItem=null;
-function startSolo(fresh=false){mode='solo';localId=selected;game=(!fresh&&readSolo(selected))||makeState([selected]);screen='world';lastRev=-1;onStateChanged();render()}
+function startSolo(fresh=false){mode='solo';localId=selected;game=(!fresh&&readSolo(selected))||makeState([selected]);for(const [id,p] of Object.entries(game.players))p.hero.name=heroLabel(id);screen='world';lastRev=-1;onStateChanged();render()}
 async function browseRooms(){screen='rooms';rooms=[];render();try{rooms=await net.list(networkMode);if(!Array.isArray(rooms))rooms=rooms?.rooms||[];networkError='';render()}catch(e){networkError=e.message;render()}}
-async function connect(kind,code){screen='loading';render();try{if(kind==='host')await net.create(networkMode);else if(kind==='restore'){if(!(await net.restore())){screen='multi';networkError='No room to resume.';render();toastMessage(networkError);return;}}else await net.join(String(code||'').toUpperCase(),networkMode);networkStatus=net.getStatus();if(!game){screen='lobby';render()}}catch(e){networkError=e.message;screen='multi';render();toastMessage(e.message)}}
+async function connect(kind,code){networkError='';screen='loading';render();try{if(kind==='host')await net.create(networkMode);else if(kind==='restore'){if(!(await net.restore())){screen='multi';networkError='No room to resume.';render();toastMessage(networkError);return;}}else await net.join(String(code||'').toUpperCase(),networkMode);networkStatus=net.getStatus();if(!game){screen='lobby';render()}}catch(e){networkError=e.message;screen='multi';render();toastMessage(e.message)}}
 function chooseAction(act,el){
  if(!act)return;const [key,val,extra]=act.split(':');let h=currentHero();
  if(['main','solo','multi','help','credits','network','pause','journal','book','techniques','inventory','stats','world','saveExit','newConfirm'].includes(act)){screen=act;if(act==='book')bookDetail=null;if(act==='solo')mode='solo';if(act==='world'&&myInteraction())dispatch({type:'choose',choiceId:'close'});render();return}
@@ -185,11 +195,19 @@ function press(k){if(k==='start'){if(game&&game.phase==='world'){screen=screen==
  if(k==='a'){if(game?.phase==='world'&&screen==='world'&&!myInteraction()){dispatch({type:'interact'});return}let b=controls();if(b.length)chooseAction(b[Math.min(focus,b.length-1)].dataset.act,b[Math.min(focus,b.length-1)]);return}
  if(['north','south','east','west'].includes(k)){if(game?.phase==='world'&&screen==='world'&&!myInteraction()){dispatch({type:'move',dir:k});return}focusMove(k==='north'||k==='west'?-1:1)}
 }
-for(const b of document.querySelectorAll('[data-control]')){const k=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('pressed');b.setPointerCapture?.(e.pointerId);press(k);if(['north','south','east','west'].includes(k)){clearInterval(moveTimer);moveTimer=setInterval(()=>press(k),145)}});let end=()=>{b.classList.remove('pressed');clearInterval(moveTimer);moveTimer=null};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end)}
+const heldPointers=new Map(),heldKeys=new Set();
+const directional=k=>['north','south','east','west'].includes(k);
+function buttonFor(k){return document.querySelector('[data-control="'+k+'"]')}
+function pressVisual(k,on){const b=buttonFor(k);if(b)b.classList.toggle('pressed',on)}
+function releasePointer(e){const item=heldPointers.get(e.pointerId);if(!item)return;if(item.timer)clearInterval(item.timer);heldPointers.delete(e.pointerId);if(![...heldPointers.values()].some(v=>v.k===item.k)&&!heldKeys.has(item.k))pressVisual(item.k,false)}
+for(const b of document.querySelectorAll('[data-control]')){const k=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();if(heldPointers.has(e.pointerId))return;pressVisual(k,true);b.setPointerCapture?.(e.pointerId);press(k);const timer=directional(k)?setInterval(()=>press(k),145):null;heldPointers.set(e.pointerId,{k,timer})});b.addEventListener('pointerup',releasePointer);b.addEventListener('pointercancel',releasePointer);b.addEventListener('lostpointercapture',releasePointer)}
 const keyMap={ArrowUp:'north',KeyW:'north',ArrowDown:'south',KeyS:'south',ArrowLeft:'west',KeyA:'west',ArrowRight:'east',KeyD:'east',Enter:'a',Space:'a',KeyZ:'a',Escape:'b',KeyX:'b',KeyP:'start',Tab:'select'};
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;let k=keyMap[e.code];if(!k)return;e.preventDefault();if(!e.repeat||['north','south','west','east'].includes(k))press(k)});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;let k=keyMap[e.code];if(!k)return;e.preventDefault();heldKeys.add(k);pressVisual(k,true);if(!e.repeat||directional(k))press(k)});
+document.addEventListener('keyup',e=>{let k=keyMap[e.code];if(!k)return;heldKeys.delete(k);if(![...heldPointers.values()].some(v=>v.k===k))pressVisual(k,false)});
+function clearHeld(){for(const v of heldPointers.values())if(v.timer)clearInterval(v.timer);heldPointers.clear();heldKeys.clear();document.querySelectorAll('[data-control].pressed').forEach(b=>b.classList.remove('pressed'))}
+window.addEventListener('blur',clearHeld);
 window.addEventListener('pagehide',()=>{if(mode==='coop')net.suspend();else if(game)saveSolo(game)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(moveTimer);if(game?.mode==='solo')saveSolo(game)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearHeld();if(game?.mode==='solo')saveSolo(game)}});
 document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea'))e.preventDefault()});
 function frame(now){if(game&&game.phase==='world')paintWorld(cv,game,localId,now);requestAnimationFrame(frame)}
 render();requestAnimationFrame(frame);
