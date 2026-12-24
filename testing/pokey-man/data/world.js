@@ -372,6 +372,19 @@ for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.
     if(candidates.length){const old={x:p.x,y:p.y};if(old.x!==candidates[0]||old.y!==y){m.tiles[old.y][old.x]='p';p.x=candidates[0];p.y=y;m.tiles[y][p.x]=p.gate?'q':'d';}}
    }
  }
+ // Percy's study: one composed room with its furniture anchored to actual walls.
+ if(m.id==='I105'){
+   for(let y=1;y<m.height-1;y++)for(let x=1;x<m.width-1;x++)if(['c','o','w','f','l','r','t'].includes(m.tiles[y][x]))m.tiles[y][x]='p';
+   const furniture=[[5,0,11,4,'w','wall','windowWall'],[1,1,4,2,'c','counter','counter'],[16,1,2,2,'c','counter','drawerDouble'],[13,4,4,2,'c','counter','counter'],[17,4,2,2,'c','counter','drawerDouble'],[1,5,2,2,'c','counter','drawerDouble'],[17,6,2,2,'c','counter','drawerDouble']];
+   const fixed=[m.spawn,...m.portals,...m.npcs,...m.objects,{x:8,y:5},{x:12,y:5},{x:10,y:5},{x:11,y:6}];
+   m.scenicIslands=[];m.sceneryZones=[];
+   for(const [x,y,width,height,glyph,kind,motif] of furniture){
+     if(fixed.some(o=>o.x>=x&&o.x<x+width&&o.y>=y&&o.y<y+height))throw Error('Study furniture overlaps an interaction: '+motif+' '+x+','+y);
+     for(let yy=y;yy<y+height;yy++)for(let xx=x;xx<x+width;xx++)m.tiles[yy][xx]=glyph;
+     const z={x,y,width,height,glyph,kind,motif,artTheme:'interior'};m.scenicIslands.push(z);m.sceneryZones.push({...z,mask:Array(height).fill('1'.repeat(width))});
+   }
+   for(const o of m.objects){o.glyph=null;if(o.id==='practice')o.visualIcon='trailMarker';else o.objectiveVisual='trailMarker';}
+ }
  delete m.authoredZones;m.tiles=m.tiles.map(r=>r.join(''));
 }
  // Rebind reciprocal destination coordinates once all interior entrance positions are final.

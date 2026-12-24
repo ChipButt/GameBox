@@ -1,5 +1,5 @@
 import {ART} from './data/art.js'
-import {WORLD,tileWalkable} from './data/world.js'
+import {WORLD,tileWalkable,getActiveObjective} from './data/world.js'
 const sourceCache=new Map();
 function image(src){if(!src)return null;const url=new URL(src,document.baseURI).href;if(!sourceCache.has(url)){const im=new Image();im.decoding='async';im.src=url;sourceCache.set(url,im)}return sourceCache.get(url)}
 const ready=im=>im&&im.complete&&im.naturalWidth>0;
@@ -38,7 +38,7 @@ function sceneryFor(m){if(sceneryCache.has(m.id))return sceneryCache.get(m.id);c
  // A native complete motif must fit every authored blocked cell in its footprint.
  // Deterministically anchor it to the world geometry; never cover roads, doors or NPCs.
  for(let zi=0;zi<(m.sceneryZones||[]).length;zi++){
-  const z=m.sceneryZones[zi],pool=z.artTheme?ART.scenery?.[z.artTheme]||nativeRefs:nativeRefs,available=(Array.isArray(pool)?pool:Object.values(pool)).filter(r=>r.id!=='tree'&&(z.motif?r.id===z.motif:zoneKindMatch(z.kind,r)));
+  const z=m.sceneryZones[zi],pool=z.artTheme&&z.artTheme!==m.theme?ART.scenery?.[z.artTheme]||nativeRefs:nativeRefs,available=(Array.isArray(pool)?pool:Object.values(pool)).filter(r=>r.id!=='tree'&&(z.motif?r.id===z.motif:zoneKindMatch(z.kind,r)));
   if(!available.length)continue;
   const used=z.mask.map(row=>row.split('').map(x=>x!=='1'));
   const fits=(r,x,y)=>{let w=r.footprintX||Math.ceil(r.w/16),h=r.footprintY||Math.ceil(r.h/16);if(x+w>z.width||y+h>z.height)return false;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(used[yy][xx])return false;return true};
@@ -91,7 +91,7 @@ export function paintWorld(canvas,s,localId,now=performance.now()){
  const base=nativeBackdrop(map);
  if(base)cx.drawImage(base,-camX+padX,-camY+padY);
  else{const x0=Math.max(0,Math.floor(camX/tile)),y0=Math.max(0,Math.floor(camY/tile)),x1=Math.min(map.width,x0+Math.ceil(viewW/tile)+2),y1=Math.min(map.height,y0+Math.ceil(viewH/tile)+2);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)terrainAt(cx,map,x,y,x*tile-camX+padX,y*tile-camY+padY)}
- for(const o of map.objects||[]){if(!o.glyph)continue;const ref=tileRef(map.theme,o.glyph);native(cx,ref,o.x*tile-camX+padX,o.y*tile-camY+padY,tile,tile,0)}
+ const objective=getActiveObjective(s.quest)?.step?.target;for(const o of map.objects||[]){const icon=o.visualIcon||((!s.tutorial||s.tutorial.stage==='complete')&&objective===o.id?o.objectiveVisual:null),ref=icon?ART.icons[icon]:o.glyph?tileRef(map.theme,o.glyph):null;if(!ref)continue;native(cx,ref,o.x*tile-camX+padX,o.y*tile-camY+padY,tile,tile,0)}
  const layers=entities.map(e=>({...e,depth:(e.y+1)*tile}));for(const o of sceneryFor(map)){if(o.x+o.ref.w<camX||o.y+o.ref.h<camY||o.x>camX+viewW||o.y>camY+viewH)continue;layers.push({motif:o,depth:o.y+o.ref.h-1,id:'motif:'+o.ref.id})}layers.sort((a,b)=>a.depth-b.depth||Number(!a.motif)-Number(!b.motif)||String(a.id).localeCompare(String(b.id)));
  for(const a of layers){if(a.motif){const o=a.motif;native(cx,o.ref,o.x-camX+padX,o.y-camY+padY,o.ref.w,o.ref.h,0);continue}const ref=spriteRef(a.id,a.dir,a.walking?'walk':'idle');if(!ref)continue;const w=ref.frameW||ref.w||24,h=ref.frameH||ref.h||32,x=Math.round(a.x*tile+tile/2-camX+padX-w/2),y=Math.round(a.y*tile+tile-camY+padY-h),frame=Math.floor(now/(a.walking?85:210))%Math.max(1,ref.frames||1);native(cx,ref,x,y,w,h,frame)}
  return entities.some(a=>a.walking)||!base;
