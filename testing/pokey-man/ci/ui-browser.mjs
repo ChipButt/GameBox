@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
 import {WORLD,tileWalkable,encounterAvailable} from '../data/world.js';
-const {chromium}=await import('playwright').catch(()=>import('/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'));
+const browserTypes=await import('playwright').catch(()=>import('/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs'));const browserName=process.env.POKEY_BROWSER==='webkit'?'webkit':'chromium';const chromium=browserTypes[browserName];
 const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),repo=path.resolve(base,'../..');
 const workerRoot=path.join(repo,'cloudflare'),workerPath=path.join(workerRoot,'gamebox.mjs');
 const suite=process.env.POKEY_UI_SUITE||'all',signalMode=process.env.POKEY_SIGNAL_MODE||'fixture';
@@ -65,10 +65,10 @@ const server=http.createServer(async(req,res)=>{
  }catch(e){console.error('fixture server',e);res.writeHead(500).end()}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+gamePrefix,shots=path.join(base,'artifacts','pokey-ui',signalMode+'-'+suite);fs.mkdirSync(shots,{recursive:true});
-const errors=[],browser=await chromium.launch({headless:true,...(process.env.POKEY_BROWSER_EXECUTABLE?{executablePath:process.env.POKEY_BROWSER_EXECUTABLE}:{}),args:['--no-sandbox']});
+const errors=[],browser=await chromium.launch({headless:true,...(process.env.POKEY_BROWSER_EXECUTABLE?{executablePath:process.env.POKEY_BROWSER_EXECUTABLE}:{}),args:browserName==='chromium'?['--no-sandbox']:[]});
 const wait=async(p,f,a,timeout=30000)=>p.waitForFunction(f,a,{timeout});
-const make=async(w=390,h=844,who=1,ip='203.0.113.20')=>{
- const c=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});await c.route('**/api/pokey-directory/**',r=>r.continue({headers:{...r.request().headers(),'x-fixture-actor':String(who),'x-fixture-network':ip}}));const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(url))errors.push('asset '+r.status()+' '+r.url())});await p.goto(url);await p.locator('[data-act="solo"]').waitFor();return{c,p,w,h}
+const make=async(w=390,h=844,who=1,ip='203.0.113.20',checkpoint=null)=>{
+ const c=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});await c.route('**/api/pokey-directory/**',r=>r.continue({headers:{...r.request().headers(),'x-fixture-actor':String(who),'x-fixture-network':ip}}));if(checkpoint)await c.addInitScript(({id,snapshot})=>{localStorage.setItem('pokey.man.v2.'+id,JSON.stringify(snapshot))},{id:Object.keys(checkpoint.players)[0],snapshot:checkpoint});const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&r.url().startsWith(url))errors.push('asset '+r.status()+' '+r.url())});await p.goto(url);await p.locator('[data-act="solo"]').waitFor();return{c,p,w,h}
 };
 const act=(p,a)=>p.locator('[data-act="'+a+'"]');
 const click=(p,a)=>act(p,a).click();
@@ -80,7 +80,7 @@ const worldReady=p=>p.locator('#worldHud').waitFor({state:'visible'});
 async function canvas(p){await wait(p,()=>{const c=document.getElementById('gameCanvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,colors=new Set(),pixel=(x,y)=>{const i=(y*c.width+x)*4;return d[i+3]?((d[i]<<16)|(d[i+1]<<8)|d[i+2]):-1};let horizontal=0,vertical=0;for(let y=0;y<c.height-4;y+=4)for(let x=0;x<c.width-4;x+=4){const v=pixel(x,y);if(v<0)continue;colors.add(v);if(pixel(x+4,y)!==v)horizontal++;if(pixel(x,y+4)!==v)vertical++}return colors.size>=3&&horizontal>=10&&vertical>=10},undefined,20000)}
 async function fit(f){const p=f.p;const b=await p.evaluate(()=>({width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,viewW:window.innerWidth,viewH:window.innerHeight,controls:[...document.querySelectorAll('[data-control]')].map(x=>{const r=x.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom}}),display:document.getElementById('display').getBoundingClientRect().height}));assert(b.width<=b.viewW+1&&b.height<=b.viewH+1,JSON.stringify(b));assert(b.controls.every(r=>r.l>=0&&r.t>=0&&r.r<=b.viewW+1&&r.b<=b.viewH+1),JSON.stringify(b));assert(b.display>=225,JSON.stringify(b))}
 async function solo(w,h,hero){
- const f=await make(w,h);try{const p=f.p;await fit(f);await shot(p,'menu-'+w);const dpad=await p.locator('[data-control="down"]').boundingBox();await p.mouse.move(dpad.x+dpad.width/2,dpad.y+dpad.height/2);await p.mouse.down();await p.locator('[data-control="down"].pressed').waitFor();await shot(p,'pressed-dpad-'+w);await p.mouse.up();await p.keyboard.press('ArrowUp');const ab=await p.locator('[data-control="a"]').boundingBox();await p.mouse.move(ab.x+ab.width/2,ab.y+ab.height/2);await p.mouse.down();await p.locator('[data-control="a"].pressed').waitFor();await act(p,'hero:'+hero).waitFor();await shot(p,'pressed-A-'+w);await p.mouse.up();await click(p,'hero:'+hero);await shot(p,'choose-'+hero+'-'+w);await click(p,'soloStart');await worldReady(p);await canvas(p);await fit(f);await shot(p,'world-'+hero+'-'+w);
+ const f=await make(w,h);try{const p=f.p;await fit(f);await shot(p,'menu-'+w);const dpad=await p.locator('[data-control="south"]').boundingBox();await p.mouse.move(dpad.x+dpad.width/2,dpad.y+dpad.height/2);await p.mouse.down();await p.locator('[data-control="south"].pressed').waitFor();await shot(p,'pressed-dpad-'+w);await p.mouse.up();for(let i=0;i<5;i++){if(await p.locator('[data-act="solo"].focus-mark').count())break;await p.keyboard.press('ArrowUp')}const ab=await p.locator('[data-control="a"]').boundingBox();await p.mouse.move(ab.x+ab.width/2,ab.y+ab.height/2);await p.mouse.down();await p.locator('[data-control="a"].pressed').waitFor();await act(p,'hero:'+hero).waitFor();assert(await p.locator('[data-act="hero:GARIO"]').textContent().then(t=>t.includes('GARETH')));await shot(p,'pressed-A-'+w);await p.mouse.up();await click(p,'hero:'+hero);await shot(p,'choose-'+hero+'-'+w);await click(p,'soloStart');await worldReady(p);await canvas(p);await fit(f);await shot(p,'world-'+hero+'-'+w);
  const before=await save(p,hero);await p.locator('[data-control="north"]').tap();await wait(p,({hero,rev})=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.rev>rev,{hero,rev:before.rev});const after=await save(p,hero);assert.equal(after.players[hero].y,before.players[hero].y-1);
  await p.keyboard.press('ArrowUp');await wait(p,({hero,rev})=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.rev>rev,{hero,rev:after.rev});
  await p.locator('[data-control="select"]').tap();await p.getByRole('heading',{name:'Quest Journal'}).waitFor();await shot(p,'journal-'+w);await p.keyboard.press('Escape');await p.getByRole('heading',{name:'Adventure menu'}).waitFor();await click(p,'book');await p.getByRole('heading',{name:'Little Black Book'}).waitFor();assert.equal(await p.locator('[data-act^="book:C"]').count(),100);await shot(p,'book-'+w);
@@ -142,9 +142,17 @@ async function coop(mode){
  console.log('UI_MULTIPLAYER_PASS',mode,signalMode,realWorker?'actual-worker':'direct-handler',route.length+' real movement inputs');
  }catch(e){await shot(h.p,'FAIL-host-'+mode).catch(()=>{});await shot(g.p,'FAIL-guest-'+mode).catch(()=>{});throw e}finally{await g.c.close();await h.c.close()}
 }
+async function campaignProofScreens(){
+ const dir=process.env.POKEY_PROOF_DIR;if(!dir||!fs.existsSync(dir))return;
+ const files=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).sort();
+ for(const file of files){const saved=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));if(saved.mode!=='solo'||saved.phase!=='world'||!WORLD[saved.mapId])continue;
+  const hero=Object.keys(saved.players)[0],f=await make(390,844,1,'203.0.113.20',saved);
+  try{await click(f.p,'solo');await click(f.p,'hero:'+hero);assert((await act(f.p,'soloStart').textContent()).includes('Continue'));await click(f.p,'soloStart');await worldReady(f.p);await canvas(f.p);await fit(f);const actual=await save(f.p,hero);assert.equal(actual.mapId,saved.mapId);assert.equal(actual.players[hero].x,saved.players[hero].x);assert.equal(actual.players[hero].y,saved.players[hero].y);await shot(f.p,'real-campaign-save-'+saved.mapId);console.log('UI_ACTUAL_CAMPAIGN_SAVE_PASS',saved.mapId,hero)}catch(e){await shot(f.p,'FAIL-campaign-save-'+saved.mapId).catch(()=>{});throw e}finally{await f.c.close()}
+ }
+}
 try{
  console.log('UI fixture',realWorker?'actual GameBox Worker and session cookies':'isolated direct handler',signalMode==='real'?'actual Trystero WebRTC':'explicit loopback-only signal adapter (NOT real WebRTC)');
- if(suite==='solo'||suite==='all'){await solo(320,660,'GARIO');await solo(390,844,'LUCI')}
+ if(suite==='solo'||suite==='all'){await solo(320,660,'GARIO');await solo(390,844,'LUCI');await campaignProofScreens()}
  if(suite==='local'||suite==='all')await coop('local');
  if(suite==='online'||suite==='all')await coop('online');
  assert.deepEqual(errors,[],'browser/page or asset errors');

@@ -49,7 +49,7 @@ export function interactions(s,id){
  if(Array.isArray(avail)&&avail.length){for(const e of avail){const a=e.entity||e.item||e;let kind=e.type||e.kind||a.kind||'';if(a.to||kind==='portal')kind='portal';else if(a.encounterId||kind==='npc')kind='npc';else kind='object';out.push({...a,_type:kind})}}
  else{for(const e of map.portals||[])if(distance(p,e)<=1)out.push({...e,_type:'portal'});for(const e of map.npcs||[])if(distance(p,e)<=1&&!e.hidden)out.push({...e,_type:'npc'});for(const e of map.objects||[])if(distance(p,e)<=1)out.push({...e,_type:'object'})}
  const o=getActiveObjective(s.quest)?.step;
- const score=e=>(e.id===o?.target||e.encounterId===o?.target?0:e._type==='object'?1:e._type==='npc'?2:3);
+ const route=World.getQuestRoute?.(s.quest,s.mapId,o?.map),next=route?.[0],d=dirs[p.dir]||[0,0];const score=e=>(e.id===o?.target||e.encounterId===o?.target?0:e._type==='portal'&&(e.id===next?.id||e.to===next?.to||distance(p,e)===0)?1:e.x===p.x+d[0]&&e.y===p.y+d[1]?2:e._type==='object'?3:e._type==='npc'?4:5);
  return out.sort((a,b)=>score(a)-score(b)||distance(p,a)-distance(p,b))
 }
 function distribute(s,before,res){let diff=(s.quest.coins||0)-before;
@@ -89,21 +89,44 @@ function beginInteraction(s,id,entity){
  let r=event(s,{type:'interact',target:entity.id,map:m.id});s.interaction={type:'dialogue',owner:id,entity,message:entity.dialogue||entity.label||r.message};
 }
 function setDay(s,day){if(['morning','afternoon','evening','dusk','late evening','midnight'].includes(day)){s.quest.daypart=day;tell(s,'It is now '+day+'.')}}
+// One campaign-wide CXP ledger mirrored on the eligible reserved seats. No arbitrary
+// client award amounts or receipt keys are accepted by applyAction.
+function sharedCompatibility(s,key,amount,combo){
+ const ids=list(s), heroes=ids.map(id=>getHero(s,id)), ledgers=heroes.map(h=>h.compatibility||{xp:0,discovered:[],receipts:{}});
+ const shared={xp:Math.max(...ledgers.map(c=>c.xp||0)),discovered:[...new Set(ledgers.flatMap(c=>c.discovered||[]))],receipts:Object.assign({},...ledgers.map(c=>c.receipts||{}))};
+ const updated=rewardCompatibility({...heroes[0],compatibility:shared},key,amount,combo).compatibility;
+ for(const id of ids)setHero(s,id,{...getHero(s,id),compatibility:clone(updated)});
+}
+export function applyBattleCompatibility(s,b,first){
+ const ids=list(s), participants=b.participation||{}, helper=b.actors.find(a=>a.helper), together=ids.length===2?ids.every(id=>participants[id]):!!(helper&&participants[ids[0]]&&participants[helper.id]);
+ for(const cb of new Set(b.discoveredCombos||[]))if(together)sharedCompatibility(s,'discovery:'+cb,6,cb);
+ const cid=b.encounterId,r=BY_ENCOUNTER[cid];if(!r||b.status!=='won'||!together)return;
+ const prior=ids.some(id=>{let c=getHero(s,id).compatibility?.receipts||{};return c['win:'+cid]||c['helperChallenge:'+cid]});
+ if(prior)return;
+ const high=Math.max(...ids.map(id=>b.actors.find(a=>a.id===id)?.level||getHero(s,id).level||1)),trivial=r.target_level<high-5;
+ if(first){sharedCompatibility(s,'win:'+cid,trivial?2:4);if(!trivial)for(const cb of [...new Set(b.discoveredCombos||[])].slice(0,2))sharedCompatibility(s,'firstWinCombo:'+cid+':'+cb,2);}
+ else sharedCompatibility(s,'helperChallenge:'+cid,2);
+}
+export function applyPuzzleCompatibility(s,pid){
+ const canonical=/^P(0[1-9]|1[0-4])(?:[ab])?$/.exec(pid);if(!canonical)return;
+ const ps=s.quest.puzzles?.[pid];if(!ps?.solved)return;
+ const ids=list(s), holds=ps.holds||{}, acted=new Set([...(ps.actors||[]),...Object.keys(holds)]);
+ const together=ids.length===2?ids.every(id=>acted.has(id)):acted.has(ids[0])&&acted.has('helper')&&!!s.helper;
+ if(together)sharedCompatibility(s,'puzzle:P'+canonical[1],6);
+}
 function resolveBattle(s){
  if(!s.battle)return;const required=s.battle.actors.filter(a=>a.side==='hero'&&a.stamina>0&&!a.helper);if(!required.every(a=>s.pending[a.id]))return;
  let acts=required.map(a=>s.pending[a.id]);let helper=s.battle.actors.find(a=>a.helper&&a.stamina>0);if(helper){const opts=legalActions(s.battle,helper.id);acts.push(s.pending.helper||opts.find(a=>a.type==='guard')||{actorId:'helper',type:'guard',targetId:'helper'})}
  s.battle=resolveRound(s.battle,acts);s.pending={};
  if(s.battle.status==='active')return;
- const b=s.battle,status=b.status,cid=b.encounterId;
+ const b=s.battle,status=b.status,cid=b.encounterId,first=list(s).every(id=>!getHero(s,id).encounterWins?.[cid]);
  for(const id of list(s)){
   let h=getHero(s,id),a=b.actors.find(x=>x.id===id);
   if(a)h={...h,stamina:a.stamina,mojo:a.mojo,inventory:a.inventory||h.inventory};
-  const first=!h.encounterWins?.[cid];
   h=awardVictory(h,cid,s.battleKey,{txp:b.pendingTXP?.[id]||{},chapter:getActiveObjective(s.quest)?.questId||'postgame',status});
-  if((s.mode==='coop'||helper)&&status==='won'&&first)h=rewardCompatibility(h,'win:'+cid,(BY_ENCOUNTER[cid]?.target_level||h.level)<h.level-5?2:4);
-  for(const cb of b.discoveredCombos||[])h=rewardCompatibility(h,'discovery:'+cb,6,cb);
   setHero(s,id,h);
  }
+ applyBattleCompatibility(s,b,first);
  if(status==='won'){
   const tid=BY_ENCOUNTER[cid]?.technique_id;if(tid&&!s.quest.learned.includes(tid))s.quest.learned.push(tid);
   event(s,{type:'duel',target:cid,map:s.mapId});
@@ -160,7 +183,7 @@ export function applyAction(state,action,id){
   else if(c==='wildQualify'&&i.type==='wild'&&s.mapId==='I706'&&(e.id==='wildAdmission'||e.id?.startsWith('wildQualify'))){if(World.qualifyWild(s.quest,action.encounterId,action.value))tell(s,'You are cleared for that challenge.');else tell(s,'Not quite. Ask the host again.');s.interaction=null;}
   else if(c==='wildExit'&&i.type==='wild'){World.closeWild(s.quest);s.visit=s.quest.visit;s.interaction=null;for(let q of Object.values(s.players)){q.x=s.quest.position.x;q.y=s.quest.position.y}} 
   else if(c==='puzzle'&&i.type==='puzzle'){
-   if(World.puzzleAction){let pid=e.puzzleId||e.id,puz=World.PUZZLES?.[pid],before=s.quest.coins||0;if(!puz){tell(s,'No active station.');return s;}let node=e.index!=null?e.id:action.node;if(action.kind==='helper'&&s.helper&&puz.requiresHelper){let target=puz.nodes.find(n=>n.id!==node);if(target)World.puzzleAction(s.quest,pid,{map:s.mapId,node:target.id,actor:'helper',kind:'hold'});}let r=World.puzzleAction(s.quest,pid,{map:s.mapId,node,actor:id,position:{x:p.x,y:p.y},kind:action.kind==='helper'?'hold':action.kind||'activate'});distribute(s,before,r||{});if(r?.solved){s.interaction=null;for(let pid2 of list(s))if(s.mode==='coop'||s.helper)setHero(s,pid2,rewardCompatibility(getHero(s,pid2),'puzzle:'+pid,6));}else if(r?.accepted)s.interaction=null;}
+   if(World.puzzleAction){let pid=e.puzzleId||e.id,puz=World.PUZZLES?.[pid],before=s.quest.coins||0;if(!puz){tell(s,'No active station.');return s;}let node=e.index!=null?e.id:action.node;if(action.kind==='helper'&&s.helper&&puz.requiresHelper){let target=puz.nodes.find(n=>n.id!==node);if(target)World.puzzleAction(s.quest,pid,{map:s.mapId,node:target.id,actor:'helper',kind:'hold'});}let isRead=action.kind==='helper-read'&&s.mode==='solo'&&!!s.helper&&!puz.requiresHelper;if(action.kind==='helper-read'&&!isRead){tell(s,'Recruit your local helper first.');return s;}let r=World.puzzleAction(s.quest,pid,{map:s.mapId,node,actor:isRead?'helper':id,position:{x:p.x,y:p.y},kind:isRead?'helper-read':action.kind==='helper'?'hold':action.kind||'activate'});distribute(s,before,r||{});if(r?.solved){s.interaction=null;applyPuzzleCompatibility(s,pid);}else if(r?.accepted)s.interaction=null;}
    else{tell(s,'This puzzle is not ready.');}
   }else if(c==='continue'){s.interaction=null}
   else return state;

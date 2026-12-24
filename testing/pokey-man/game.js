@@ -89,7 +89,7 @@ function renderInteraction(i){let e=i.entity,type=i.type,name=e.name||e.label||'
  else if(type==='puzzle'){
    const pid=e.puzzleId||e.id,p=World.PUZZLES?.[pid],progress=game.quest.puzzles?.[pid];
    if(p){html+='<p>'+esc(p.clue)+'</p><p class="fine">Stations completed: '+(progress?.progress||Object.keys(progress?.holds||{}).length||0)+' / '+p.nodes.length+'</p>';
-    if(e.index!=null)html+='<div class="dialog-actions">'+btn(p.requiresHelper?'Hold here':'Activate','puzzle:activate','',true)+(p.requiresHelper&&mode==='solo'&&game.helper?btn('Helper holds other','puzzle:helper'):'')+btn('Leave','choice:close')+'</div>';
+    if(e.index!=null)html+='<div class="dialog-actions">'+btn(p.requiresHelper?'Hold here':'Activate','puzzle:activate','',true)+(mode==='solo'&&game.helper?(p.requiresHelper?btn('Helper holds other','puzzle:helper'):btn('Ask helper to read clue','puzzle:helper-read')):'')+btn('Leave','choice:close')+'</div>';
     else html+=tiny('Walk to a marked station and press A. '+p.nodes.map(x=>x.name).join(' · '))+'<div class="dialog-actions">'+btn('Continue','choice:close','',true)+'</div>';
    }else html+='<div class="dialog-actions">'+btn('Continue','choice:close')+'</div>'
  }else if(type==='shop'){screen='shop';render();return}
@@ -148,7 +148,7 @@ function render(){
  screen='world';render()
 }
 const net=new PokeyNetwork({heroes:['GARIO','LUCI'],makeState:ids=>makeState(ids,'coop'),applyAction,validateState,onState:(s,info)=>{if(!s||!validateState(s))return;game=s;mode='coop';localId=String(info?.hero||net.getStatus().hero||localId).toUpperCase();if(screen==='lobby'||screen==='loading'||screen==='main')screen='world';onStateChanged(false)},onLobby:l=>{lo=l;networkStatus=net.getStatus();if(!game){screen='lobby';render()}},onStatus:st=>{networkStatus=st;if(game&&st.paused)toastMessage(st.message||'Partner disconnected. Reconnecting…');else if(!game&&['lobby','loading'].includes(screen))render()}});
-function onStateChanged(save=true){if(!game)return;const previousMap=lastMap;lastMap=game.mapId;if(previousMap!==lastMap){clearWorldCache();preloadArt(game);screen='world'}if(save&&game.mode==='solo')saveSolo(game);if(game.notice)toastMessage(game.notice);if(game.rev!==lastRev||game.phase==='battle'){lastRev=game.rev;render()}}
+function onStateChanged(save=true){if(!game)return;const previousMap=lastMap;lastMap=game.mapId;if(previousMap!==lastMap){clearWorldCache();preloadArt(game);screen='world'}if(save&&game.mode==='solo')saveSolo(game);if(game.phase==='battle')toast.hidden=true;else if(game.notice)toastMessage(game.notice);if(game.rev!==lastRev||game.phase==='battle'){lastRev=game.rev;render()}}
 function dispatch(action){if(!game||commandBusy)return;if(mode==='coop'){if(networkStatus.paused||!networkStatus.connected){toastMessage('Waiting for your partner…');return}net.action(action);return}const s=applyAction(game,action,localId);if(s!==game){game=s;onStateChanged()}}
 let manualItem=null;
 function startSolo(fresh=false){mode='solo';localId=selected;game=(!fresh&&readSolo(selected))||makeState([selected]);for(const [id,p] of Object.entries(game.players))p.hero.name=heroLabel(id);screen='world';lastRev=-1;onStateChanged();render()}

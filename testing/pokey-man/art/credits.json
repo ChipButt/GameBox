@@ -1871,7 +1871,15 @@
       "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 1/Walk/Walk_East_StripSheet.png",
       "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 1/Walk/Walk_North_StripSheet.png",
       "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 1/Walk/Walk_South_StripSheet.png",
-      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 1/Walk/Walk_West_StripSheet.png"
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 1/Walk/Walk_West_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Idle/Idle_East_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Idle/Idle_North_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Idle/Idle_South_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Idle/Idle_West_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Walk/Walk_East_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Walk/Walk_North_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Walk/Walk_South_StripSheet.png",
+      "GB ME Knights 2X characters FREE/#11 M Edwards/TYPE 2/Walk/Walk_West_StripSheet.png"
     ],
     "adaptation": "Unchanged source pixels cropped/exported; frame aggregation only if necessary. Source artwork share-alike terms retained; no recolouring."
   },

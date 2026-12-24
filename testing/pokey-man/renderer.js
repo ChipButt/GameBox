@@ -55,7 +55,7 @@ export function paintWorld(canvas,s,localId,now=performance.now()){
  const maxX=Math.max(0,map.width*tile-viewW),maxY=Math.max(0,map.height*tile-viewH),camX=Math.round(Math.max(0,Math.min(maxX,px*tile+8-viewW/2))),camY=Math.round(Math.max(0,Math.min(maxY,py*tile+8-viewH/2+8)));
  const padX=map.width*tile<viewW?Math.floor((viewW-map.width*tile)/2):0,padY=map.height*tile<viewH?Math.floor((viewH-map.height*tile)/2):0;
  const x0=Math.max(0,Math.floor(camX/tile)),y0=Math.max(0,Math.floor(camY/tile)),x1=Math.min(map.width,x0+Math.ceil(viewW/tile)+2),y1=Math.min(map.height,y0+Math.ceil(viewH/tile)+2);
- for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const glyph=map.tiles[y]?.[x],ref=tileRef(map.theme,glyph,x,y);native(cx,ref,x*tile-camX+padX,y*tile-camY+padY,tile,tile,0)}
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const glyph=map.tiles[y]?.[x];let ref=tileRef(map.theme,glyph,x,y);if(map.id==='O01'&&glyph==='g')ref={src:'art/atlases/pokey-art-01.png',x:1301,y:1675,w:16,h:16};if(map.id==='O01'&&glyph==='p')ref=tileRef('market','g',x,y);native(cx,ref,x*tile-camX+padX,y*tile-camY+padY,tile,tile,0)}
  for(const a of sceneryFor(map)){if(a.x+a.ref.w<camX||a.y+a.ref.h<camY||a.x>camX+viewW||a.y>camY+viewH)continue;native(cx,a.ref,a.x-camX+padX,a.y-camY+padY,a.ref.w,a.ref.h,0)}
  for(const o of map.objects||[]){if(!o.glyph)continue;const ref=tileRef(map.theme,o.glyph);native(cx,ref,o.x*tile-camX+padX,o.y*tile-camY+padY,tile,tile,0)}
  // NPC/hero art is entirely native; no fallback silhouettes or overhead name labels.

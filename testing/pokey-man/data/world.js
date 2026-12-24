@@ -1,5 +1,6 @@
 import { MAP_REGISTER, ENCOUNTER_PLACEMENT } from "./world-register.js";
 export { MAP_REGISTER, ENCOUNTER_PLACEMENT };
+import {questDialogue,npcDialogue} from "./story.js";
 const id=(prefix,n)=>prefix+String(n).padStart(2,'0');
 const step=(map,type,target,label)=>({map,type,target,label});
 const I=(m,t,l)=>step(m,'interact',t,l), D=(m,t,l)=>step(m,'duel',t,l), P=(m,t,l)=>step(m,'puzzle',t,l), V=(m,l)=>step(m,'enter',m,l), A=(m,t,l)=>step(m,'action',t,l);
@@ -73,7 +74,7 @@ for(let n=0;n<mains.length;n++){const [title,requires,steps,reward]=mains[n];QUE
 for(let n=0;n<sides.length;n++){const [title,requires,steps,reward]=sides[n];QUESTS[id('SQ',n+1)]={id:id('SQ',n+1),title,main:false,requires:requires.split('+'),steps,reward};}
 export const BADGES={E01:'Silver Tongue',E02:'Perfect Pair',E03:'Staying Power',E04:'Iron Grip',E05:'Light Touch',E06:'Finesse',E07:'Clever Cunning',E08:'Full Monty'};
 export const HELPERS=['Penny Page','Fern Leaf','Patience Vale','Rocky Rhodes','Vera Vale','Dotty Index','Connie Keyes','Stan D. Firm','Kit Climbor'].map((name,i)=>({id:'helper'+(i+1),name,region:'R0'+(i+1),home:['I105','I203','I305','I405','I504','I604','I703','I804','I901'][i]}));
-export function makeQuestState(){return {completed:[],flags:{},badges:[],objectiveProgress:{},learned:[],daypart:'morning',coins:0,items:{},puzzles:{},visit:null,position:{map:'O01',x:17,y:24},helper:null};}
+export function makeQuestState(){return {completed:[],flags:{},badges:[],objectiveProgress:{},learned:[],daypart:'morning',coins:0,items:{},puzzles:{},visit:null,position:{map:'O01',x:17,y:15},helper:null};}
 export function hasRequirement(s,r){return !r||s.completed?.includes(r)||s.badges?.includes(r)||s.learned?.includes(r)||!!s.flags?.[r]||(r==='all8'&&s.badges?.length===8);}
 export function questAvailable(q,s){return q.requires.every(r=>hasRequirement(s,r))&&!s.completed.includes(q.id);}
 export function getActiveObjective(s){const q=Object.values(QUESTS).find(q=>q.main&&questAvailable(q,s));if(!q)return null;const index=s.objectiveProgress[q.id]||0;return {questId:q.id,title:q.title,step:q.steps[index],index,total:q.steps.length};}
@@ -94,7 +95,7 @@ export function questEvent(s,e){const done=[];let accepted=false;for(const q of 
 // Authored routes. Every rectangle is solid terrain; sparse path branches remain walkable.
 // [x,y,w,h,glyph] uses native tile coordinates. No externally generated art.
 const OUTDOOR={
- O01:[[3,3,8,6,'w'],[23,3,7,7,'w'],[3,18,7,5,'w'],[24,19,7,5,'w'],[11,3,3,4,'t'],[20,9,3,2,'t']],
+ O01:[[8,7,8,3,'w'],[19,5,6,7,'w'],[3,20,8,3,'w'],[25,20,6,7,'w'],[11,3,2,4,'t'],[23,1,2,4,'t'],[12,15,2,4,'t'],[21,15,2,4,'t'],[4,11,3,3,'f'],[28,11,3,3,'f']],
  O02:[[2,3,8,5,'w'],[19,3,8,5,'w'],[3,13,5,5,'w'],[18,15,9,4,'w'],[10,8,2,4,'c'],[17,9,2,4,'c']],
  O03:[[4,4,12,6,'t'],[20,3,12,4,'t'],[3,15,12,6,'t'],[21,17,15,4,'t'],[26,9,3,7,'f'],[13,11,4,3,'r']],
  O04:[[3,3,10,6,'t'],[21,3,9,8,'w'],[3,18,10,7,'w'],[23,20,8,6,'t'],[14,6,5,2,'f'],[15,17,5,2,'f']],
@@ -127,7 +128,7 @@ const OUTDOOR={
 };
 // Individual road spines, courtyards and branching passages (tile-grid bends).
 const ROADS={
- O01:[[[17,26],[17,14],[8,14],[8,9]],[[17,14],[27,14],[27,11]],[[17,14],[17,2]]],
+ O01:[[[17,26],[17,14],[9,14],[9,10]],[[17,14],[20,14],[20,12]],[[20,14],[29,14]],[[17,14],[17,2]]],
  O02:[[[1,11],[11,11],[11,8],[16,8],[16,12],[28,12]],[[15,20],[15,12],[12,12],[12,2]]],
  O03:[[[1,12],[18,12],[18,3],[37,3]],[[18,12],[18,20],[38,20]],[[18,12],[17,12],[17,22]]],
  O04:[[[1,15],[14,15],[14,10],[29,10],[29,1]],[[14,15],[18,15],[18,26],[32,26]],[[14,15],[7,15],[7,10]]],
@@ -198,7 +199,7 @@ export const WORLD={};
 for(const data of Object.values(MAP_REGISTER)){
  const {id,width:w,height:h}=data, outdoor=id[0]==='O', theme=outdoor?THEMES[Number(data.region.slice(-1))-1]:(INTERIOR_THEME[id]||'interior'),grid=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>x===0||x===w-1||y===0||y===h-1?(outdoor?'x':'w'):(outdoor?'g':'p')));
  const authoredZones=[];if(outdoor){for(const a of OUTDOOR[id]){paint(grid,...a);authoredZones.push(a);}for(const path of ROADS[id])for(let i=1;i<path.length;i++)line(grid,path[i-1],path[i]);} else room(grid,ROOM_STYLES[id],w,h,authoredZones);
- if(id==='O01')paint(grid,13,11,9,7,'p');
+ if(id==='O01')paint(grid,15,12,5,6,'p');
  const spawn={x:mid(w),y:id==='O01'?15:h-3};grid[spawn.y][spawn.x]='p';
  WORLD[id]={...data,theme,spawn,tiles:grid,authoredZones,sceneryZones:[],portals:[],npcs:[],objects:[],kind:outdoor?'route':'interior'};
 }
@@ -209,7 +210,7 @@ function link(a,b,gate,label){
  const A=WORLD[a],B=WORLD[b];if(!A||!B)throw Error('Bad map '+a+' '+b);
  const anchor=m=>[[mid(m.width),1],[m.width-2,mid(m.height)],[1,mid(m.height)],[mid(m.width),m.height-2],[m.width-5,2],[4,2],[m.width-6,m.height-3],[4,m.height-3]][m.portals.length%8];
  const doorPosition=(m,other)=>{
-   const preferred=anchor(m), zone=m.id==='I706'?(_,y)=>y<9:null;
+   const preferred=m.id==='O01'&&other.id==='I101'?[20,12]:m.id==='O01'&&other.id==='I104'?[9,10]:anchor(m), zone=m.id==='I706'?(_,y)=>y<9:null;
    const child=other.parent===m.id;const candidates=[];
    for(let y=1;y<m.height-1;y++)for(let x=1;x<m.width-1;x++){
      if(zone&&!zone(x,y)||BLOCKED.has(m.tiles[y][x])||m.tiles[y][x]==='q'||m.portals.some(p=>p.x===x&&p.y===y)||m.spawn.x===x&&m.spawn.y===y) continue;
@@ -238,13 +239,13 @@ const wildIds=new Set(['C075','C076','C078']);
 for(const e of ENCOUNTER_PLACEMENT){
  const questDuel=Object.values(QUESTS).flatMap(q=>q.steps).find(s=>s.type==='duel'&&s.target===e.encounter_id);const mId=questDuel?.map||e.map_ids.match(/[OI]\d{2,3}/g)?.[0];if(!mId||!WORLD[mId])throw Error(e.encounter_id+' missing '+mId);
  const m=WORLD[mId],rare=e.rarity,member=wildIds.has(e.encounter_id),i=Number(e.encounter_id.slice(1)),x=3+(i*7)%(m.width-6),y=3+(i*11)%(m.height-6);
- place(m,'npc',e.encounter_id,short(e.character),{encounterId:e.encounter_id,art:e.native_art_slot,rarity:rare,dialogue:e.discovery,member,challengeRule:e.discovery},member?[6+(i%3)*12,20+(i%2)*6]:[x,y],m.id==='I706'?member?(_,yy)=>yy>11:(_,yy)=>yy<10:null);
+ place(m,'npc',e.encounter_id,short(e.character),{encounterId:e.encounter_id,art:e.native_art_slot,rarity:rare,dialogue:npcDialogue(m.id,e.encounter_id),member,challengeRule:e.discovery},member?[6+(i%3)*12,20+(i%2)*6]:[x,y],m.id==='I706'?member?(_,yy)=>yy>11:(_,yy)=>yy<10:null);
 }
-for(const [map,ids] of Object.entries({I106:['RandySassy'],I406:['C013','C014','gang04','RandySassy'],I705:['C013','C014'],I306:['gang03'],I506:['gang05'],I605:['gang06']}))for(const id of ids){if(id==='RandySassy')continue;const e=ENCOUNTER_PLACEMENT.find(e=>e.encounter_id===id);place(WORLD[map],'npc',id,e?short(e.character):'Gang Banger Commander',{encounterId:id,art:e?.native_art_slot||'P30/V01',dialogue:'The Gang Bangers are blocking the way. Challenge this commander to recover the evidence.',rematch:!!e},[mid(WORLD[map].width)+2,mid(WORLD[map].height)]);}
+for(const [map,ids] of Object.entries({I106:['RandySassy'],I406:['C013','C014','gang04','RandySassy'],I705:['C013','C014'],I306:['gang03'],I506:['gang05'],I605:['gang06']}))for(const id of ids){if(id==='RandySassy')continue;const e=ENCOUNTER_PLACEMENT.find(e=>e.encounter_id===id);place(WORLD[map],'npc',id,e?short(e.character):'Gang Banger Commander',{encounterId:id,art:e?.native_art_slot||'P30/V01',dialogue:npcDialogue(map,id),challengeRule:e?.discovery||'Advance the current story to challenge this commander.',rematch:!!e},[mid(WORLD[map].width)+2,mid(WORLD[map].height)]);}
 for(const h of HELPERS)place(WORLD[h.home],'npc',h.id,h.name,{helperId:h.id,spriteId:'H'+String(Number(h.region.slice(-1))).padStart(2,'0'),dialogue:'I know these local routes. Ask me to help with the area puzzles.'},[3,3]);
 for(const q of Object.values(QUESTS))for(const st of q.steps){if(st.type!=='interact'&&st.type!=='puzzle')continue;const m=WORLD[st.map];if(!m)continue;if(m.objects.some(o=>o.id===st.target))continue;const n=m.objects.length,x=3+(n*5)%Math.max(1,m.width-6),y=3+(n*7)%Math.max(1,m.height-6);
- place(m,'object',st.target,st.label,{questId:q.id,kind:st.type,dialogue:st.label},[x,y],m.id==='I706'?(_,yy)=>yy<10:null);}
-for(const [map,id,name,text] of [['I803','watchBell','Watchman’s Bell','The gate officer will issue the bell once all eight badges and evidence are submitted.'],['O10','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['O27','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['I706','wildAdmission','The Wild Side reception','Ask for an invitation and choose your visit daypart.'],['O01','intro','Welcome to Little Thrustwick','Find Percy Poke in his study along Market Lane.']])place(WORLD[map],'object',id,name,{kind:'interact',dialogue:text},[mid(WORLD[map].width),4],map==='I706'?(_,y)=>y<10:null);
+ place(m,'object',st.target,st.label,{questId:q.id,kind:st.type,dialogue:questDialogue(st.map,st.target,st.label)},[x,y],m.id==='I706'?(_,yy)=>yy<10:null);}
+for(const [map,id,name,text] of [['I803','watchBell','Watchman’s Bell','The gate officer will issue the bell once all eight badges and evidence are submitted.'],['O10','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['O27','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['I706','wildAdmission','The Wild Side reception','Ask for an invitation and choose your visit daypart.'],['O01','intro','Welcome to Little Thrustwick','Find Percy Poke in his study along Market Lane.']])place(WORLD[map],'object',id,name,{kind:'interact',dialogue:questDialogue(map,id,text)},[mid(WORLD[map].width),4],map==='I706'?(_,y)=>y<10:null);
  export function getInteractions(map,x,y,s){const m=typeof map==='string'?WORLD[map]:map;return [...m.portals.map(p=>({...p,kind:'portal',name:p.label,locked:!canEnter(p,s)})),...m.npcs,...m.objects].filter(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<=1);}
 export function encounterAvailable(enc,s,map){const n=enc.encounterId||enc.id;
  if(wildIds.has(n))return map==='I706'&&(s.visit?.phase==='active'||s.visit?.phase==='pendingBattle'&&s.visit.pendingEncounter===n)&&s.visit.daypart===({C075:'morning',C076:'evening',C078:'afternoon'}[n])&&s.flags['wildQualified:'+n];
@@ -290,20 +291,27 @@ export function resetPuzzle(s,pid){if(!PUZZLES[pid])return false;delete s.puzzle
 export function puzzleAction(s,pid,event={}){
  const p=PUZZLES[pid];if(!p||!isActivePuzzle(s,p)||event.map!==p.map)return {accepted:false,message:'This puzzle is not active.'};
  const n=p.nodes.find(n=>n.id===event.node||n.index===event.node);if(!n)return {accepted:false,message:'Choose a marked station.'};
- const actor=String(event.actor||'solo'),isHelper=actor==='helper';
+ const actor=String(event.actor||'solo'),isHelper=actor==='helper',holdFamily=['plate','relay'].includes(p.family);
  if(isHelper&&(!s.helper||HELPERS.find(h=>h.id===s.helper)?.region!==WORLD[p.map].region))return {accepted:false,message:'Recruit the local helper first.'};
- if(!isHelper&&(!event.position||Math.abs(event.position.x-n.x)+Math.abs(event.position.y-n.y)>1))return {accepted:false,message:'Move next to the marked station.'};
+ if((!isHelper||!holdFamily)&&(!event.position||Math.abs(event.position.x-n.x)+Math.abs(event.position.y-n.y)>1))return {accepted:false,message:'Move next to the marked station.'};
  const ps=s.puzzles[pid]??=( {progress:0,holds:{},solved:false,actors:[]} );
  if(event.kind==='reset'){resetPuzzle(s,pid);return {accepted:true,message:'Reset.'};}
  if(ps.solved)return {accepted:false,message:'Already solved.'};
- if(['plate','relay'].includes(p.family)){
+ if(isHelper&&!holdFamily){
+   if(event.kind!=='helper-read')return {accepted:false,message:'The helper can read this station, not activate it for you.'};
+   if(p.order[ps.progress]!==n.index)return {accepted:false,message:'The helper checks the clue: a different station is next.'};
+   if(!ps.actors.includes('helper'))ps.actors.push('helper');
+   ps.helperRead={index:n.index,progress:ps.progress};
+   return {accepted:true,message:'Your helper confirms '+n.name+'. Activate the station yourself to proceed.'};
+ }
+ if(holdFamily){
   if(event.kind==='release'){delete ps.holds[actor];return {accepted:true,message:'Released.'};}
   if(event.kind!=='hold'&&event.kind!=='activate')return {accepted:false,message:'Hold or activate a station.'};
   ps.holds[actor]=n.index;
   // Separate people/helper are required, not a double tap by one actor.
   if(new Set(Object.values(ps.holds)).size<2||Object.keys(ps.holds).length<2)return {accepted:true,message:'One station is ready; activate the other.'};
  }else{
-  if(p.order[ps.progress]!==n.index){ps.progress=0;ps.actors=[];return {accepted:true,message:'Not that order. Read the clue and try again.'};}
+  if(p.order[ps.progress]!==n.index){ps.progress=0;ps.actors=[];delete ps.helperRead;return {accepted:true,message:'Not that order. Read the clue and try again.'};}
   ps.progress++;if(!ps.actors.includes(actor))ps.actors.push(actor);if(ps.progress<p.order.length)return {accepted:true,message:'Correct. Next station.'};
  }
  ps.solved=true;const completed=questEvent(s,{type:'puzzle',target:pid,map:p.map});return {accepted:true,solved:true,...completed,message:'Puzzle solved.'};

@@ -21,9 +21,7 @@ jobs:
       - run: find testing/pokey-man -name '*.js' -o -name '*.mjs' | xargs -r -n 1 node --check
       - run: npm test
         working-directory: testing/pokey-man
-      - run: node tests/world-playthrough.mjs GARIO && node tests/world-playthrough.mjs LUCI && node tests/world-playthrough.mjs GARIO LUCI
-        working-directory: testing/pokey-man
-      - run: POKEY_COMPLETION=1 node tests/world-playthrough.mjs LUCI
+      - run: node tests/world-playthrough.mjs GARIO && node tests/world-playthrough.mjs LUCI && node tests/world-playthrough.mjs GARIO LUCI && POKEY_COMPLETION=1 node tests/world-playthrough.mjs LUCI
         working-directory: testing/pokey-man
   browser-fixture:
     runs-on: ubuntu-24.04
@@ -37,11 +35,14 @@ jobs:
         working-directory: testing/pokey-man
       - run: npx playwright install --with-deps chromium
         working-directory: testing/pokey-man
+      - run: POKEY_PROOF_DIR=/tmp/pokey-proof-saves node tests/world-playthrough.mjs GARIO
+        working-directory: testing/pokey-man
       - run: node ci/ui-browser.mjs
         working-directory: testing/pokey-man
         env:
           POKEY_UI_SUITE: all
           POKEY_SIGNAL_MODE: fixture
+          POKEY_PROOF_DIR: /tmp/pokey-proof-saves
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,3 +75,27 @@ jobs:
           name: pokey-ui-webrtc-${{ matrix.mode }}
           path: testing/pokey-man/artifacts/pokey-ui/**
 
+
+  browser-webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+        working-directory: testing/pokey-man
+      - run: npx playwright install --with-deps webkit
+        working-directory: testing/pokey-man
+      - run: node ci/ui-browser.mjs
+        working-directory: testing/pokey-man
+        env:
+          POKEY_BROWSER: webkit
+          POKEY_UI_SUITE: solo
+          POKEY_SIGNAL_MODE: fixture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pokey-ui-webkit
+          path: testing/pokey-man/artifacts/pokey-ui/**

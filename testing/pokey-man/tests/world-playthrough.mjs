@@ -1,3 +1,5 @@
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {WORLD,QUESTS,PUZZLES,HELPERS,ENCOUNTER_PLACEMENT,hasRequirement,questAvailable,getActiveObjective,getQuestRoute,tileWalkable} from '../data/world.js';
 import {makeState,applyAction} from '../engine/game-state.js';
 import {legalActions,moveStats,effectiveness} from '../engine/combat.js';
@@ -5,7 +7,16 @@ import {BY_TECHNIQUE} from '../data/catalogue.js';
 import {heroStats} from '../engine/progression.js';
 const ids=process.argv.slice(2).length?process.argv.slice(2):['GARIO'];let s=makeState(ids),moves=0,duels=0;
 const main=ids[0],fail=(msg)=>{throw Error(msg+' | '+s.mapId+' '+JSON.stringify(getActiveObjective(s.quest))+' '+s.notice);};
-const act=(a,id=main)=>{let prev=s;s=applyAction(s,a,id);if(!s)fail('No state');return prev!==s;};
+const proofDir=process.env.POKEY_PROOF_DIR,proofMaps=new Set(['O01','O04','O08','O12','O16','O19','O23','O26','O28','I105']),proofScore=new Map();
+if(proofDir)mkdirSync(proofDir,{recursive:true});
+function proofSave(){
+ if(!proofDir||!proofMaps.has(s.mapId)||s.phase!=='world'||s.interaction)return;
+ const m=WORLD[s.mapId],p=s.players[main],score=-Math.abs(p.x-Math.floor(m.width/2))-Math.abs(p.y-Math.floor(m.height/2));
+ if(proofScore.has(s.mapId)&&proofScore.get(s.mapId)>=score)return;
+ proofScore.set(s.mapId,score);writeFileSync(join(proofDir,s.mapId+'-'+ids.join('-')+'.json'),JSON.stringify(s));
+}
+proofSave();
+const act=(a,id=main)=>{let prev=s;s=applyAction(s,a,id);if(!s)fail('No state');if(a.type==='move'||prev.mapId!==s.mapId)proofSave();return prev!==s;};
 const d=[['north',0,-1],['south',0,1],['west',-1,0],['east',1,0]],dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 function path(id,target,near=1){let m=WORLD[s.mapId],from=s.players[id],queue=[{x:from.x,y:from.y,path:[]}],seen=new Set();while(queue.length){let q=queue.shift(),k=q.x+','+q.y;if(seen.has(k))continue;seen.add(k);if(dist(q,target)<=near)return q.path;for(const [dir,dx,dy] of d){let x=q.x+dx,y=q.y+dy;if(tileWalkable(m,x,y,s.quest)&&!seen.has(x+','+y))queue.push({x,y,path:[...q.path,dir]});}}fail('No tile route '+target.id);}
 function walk(target,id=main,near=1,follow=true){let route=path(id,target,near),other=ids.find(x=>x!==id);for(const dir of route){let prev={...s.players[id]};if(other&&follow&&dist(s.players[id],s.players[other])>=5)walk(prev,other,1,false);act({type:'move',dir},id);if(s.players[id].x===prev.x&&s.players[id].y===prev.y)fail('Blocked real move '+dir);moves++;}if(other&&follow&&dist(s.players[id],s.players[other])>2)walk(s.players[id],other,1,false);}
