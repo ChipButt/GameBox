@@ -4,6 +4,7 @@ on:
     branches:
       - 'candidate/super-gario-gameplay-20261224'
       - 'candidate/super-gario-directory-20261224'
+      - 'candidate/super-gario-authored-worlds-20261224'
   workflow_dispatch:
 jobs:
   engine:
@@ -19,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [solo, directory]
+        suite: [solo-Gario, solo-Luci, directory]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:

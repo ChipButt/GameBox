@@ -5,7 +5,7 @@ const validToken=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
 export const makeToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 export class Authority{
  constructor(saved){this.host=null;this.guest=null;this.guestToken=null;this.peer=null;this.lastSeen=0;this.seq=-1;this.game=null;
-  if(saved&&names.includes(saved.host)){this.host=saved.host;this.guest=names.includes(saved.guest)&&saved.guest!==saved.host?saved.guest:null;this.guestToken=validToken(saved.guestToken)?saved.guestToken:null;if(saved.game&&saved.game.mode==='coop'&&Array.isArray(saved.game.players)&&saved.game.players.length===2){this.game=saved.game;clearInputs(this.game)}}}
+  if(saved&&names.includes(saved.host)){this.host=saved.host;this.guest=names.includes(saved.guest)&&saved.guest!==saved.host?saved.guest:null;this.guestToken=validToken(saved.guestToken)?saved.guestToken:null;if(saved.game?.v===2&&saved.game.mode==='coop'&&Array.isArray(saved.game.players)&&saved.game.players.length===2){this.game=saved.game;clearInputs(this.game)}}}
  reserve(peer,token,now){if(typeof peer!=='string'||!validToken(token))return false;if(this.guestToken&&this.guestToken!==token)return false;if(this.peer&&this.peer!==peer&&now-this.lastSeen<2500)return false;
   if(this.peer!==peer){this.peer=peer;this.seq=-1;if(this.game)setInput(this.game,1,blankInput())}
   this.guestToken=token;this.lastSeen=now;return true}
