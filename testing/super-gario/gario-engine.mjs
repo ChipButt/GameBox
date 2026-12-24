@@ -55,7 +55,7 @@ export function makeGame(mode='solo',characters=['Gario']){
 }
 function resetStage(g){
  g.levelData=levelSpec(g.level,g.mode);const y=g.levelData.floors[0].y;
- g.players=g.characters.map((name,i)=>({name,x:30+i*27,y:y-24,vy:0,ground:true,coyote:5,face:1,hp:3,inv:0,checkpoint:30+i*27,checkpointY:y}));
+ g.players=g.characters.map((name,i)=>({name,x:30+i*27,y:y-24,vy:0,ground:true,coyote:5,face:1,moving:false,hp:3,inv:0,checkpoint:30+i*27,checkpointY:y}));
  g.lastInputs=g.players.map(blankInput);g.inputs=g.players.map(blankInput);g.jumpQueue=g.players.map(()=>0);g.actionQueue=g.players.map(()=>false);g.cam=0;g.phase='story';g.stageScore=g.score;
 }
 export function command(g,cmd){
@@ -72,7 +72,7 @@ export function setInput(g,slot,value){
  if(input.action&&!g.inputs[slot].action)g.actionQueue[slot]=true;
  g.inputs[slot]=input;return true;
 }
-export function clearInputs(g){for(let i=0;i<g.inputs.length;i++){g.inputs[i]=blankInput();g.jumpQueue[i]=0;g.actionQueue[i]=false}}
+export function clearInputs(g){for(let i=0;i<g.inputs.length;i++){g.inputs[i]=blankInput();g.jumpQueue[i]=0;g.actionQueue[i]=false;if(g.players?.[i])g.players[i].moving=false}}
 const onPlate=(p,x,y)=>p.ground&&Math.abs(p.y+24-y)<1&&Math.abs(p.x+8-x)<14;
 function nearestSafe(d,f,x){
  let q=clamp(x,f.x+10,f.x+f.w-18);for(const h of d.hazards)if(h.y===f.y&&q+24>h.x&&q-8<h.x+h.w)q=clamp(h.x-24,f.x+10,f.x+f.w-18);return q;
@@ -86,7 +86,7 @@ function hurt(g,p,fall=false){
   const safe=floors.find(f=>partner.x>=f.x&&partner.x<f.x+f.w)||floors.filter(f=>f.x<=partner.x).at(-1)||floors[0];
   checkpoint=nearestSafe(d,safe,partner.x-32);cy=safe.y;
  }
- p.x=checkpoint;p.y=cy-24;p.vy=0;p.ground=true;p.coyote=5;
+ p.moving=false;p.x=checkpoint;p.y=cy-24;p.vy=0;p.ground=true;p.coyote=5;
 }
 function updateChallenge(g,actions=[]){
  const ch=g.levelData.challenge;if(!ch||ch.open)return;
@@ -109,6 +109,7 @@ export function step(g){
    if(!allowed&&oldX<=ch.gate-16&&p.x>ch.gate-16)p.x=ch.gate-16;
    if(!allowed&&oldX>ch.gate-16&&oldX<ch.gate+12)p.x=ch.gate-16;
   }
+  p.moving=Math.abs(p.x-oldX)>.1;
   if(g.jumpQueue[i]>0&&(p.ground||p.coyote>0)){p.vy=-9.8;p.ground=false;p.coyote=0;g.jumpQueue[i]=0}
   else g.jumpQueue[i]=Math.max(0,g.jumpQueue[i]-1);g.actionQueue[i]=false;p.vy=Math.min(15,p.vy+.45);p.y+=p.vy;p.ground=false;
   for(const c of d.ceilings)if(p.vy<0&&overlap(p.x,16,c.x,c.x+c.w)&&prevTop>=c.y+c.h&&p.y<c.y+c.h){p.y=c.y+c.h;p.vy=0;break}
@@ -136,13 +137,13 @@ export function step(g){
 }
 export function snapshot(g){
  return {v:2,mode:g.mode,level:g.level,phase:g.phase,tick:g.tick,score:g.score,cam:g.cam,endingTick:g.endingTick,
-  players:g.players.map(p=>({name:p.name,x:p.x,y:p.y,face:p.face,hp:p.hp,inv:p.inv,ground:p.ground})),
+  players:g.players.map(p=>({name:p.name,x:p.x,y:p.y,face:p.face,hp:p.hp,inv:p.inv,ground:p.ground,moving:!!p.moving})),
   coins:g.levelData.coins.map(c=>c.on),foes:g.levelData.foes.map(e=>({x:e.x,on:e.on,hits:e.hits})),challenge:g.levelData.challenge?{open:g.levelData.challenge.open,hold:g.levelData.challenge.hold}:null};
 }
 export function validateSnapshot(s,mode){
  if(!s||s.v!==2||s.mode!==mode||!['story','play','stage-complete','lost','finale'].includes(s.phase)||!Number.isInteger(s.level)||s.level<0||s.level>14||!Number.isSafeInteger(s.tick)||s.tick<0||!Number.isSafeInteger(s.score)||s.score<0||!Number.isFinite(s.cam)||s.cam<0||!Number.isFinite(s.endingTick))return false;
  const d=levelSpec(s.level,mode);if(s.cam>d.world-VIEW+1||!Array.isArray(s.players)||s.players.length!==(mode==='coop'?2:1)||new Set(s.players.map(p=>p.name)).size!==s.players.length)return false;
- if(s.players.some(p=>!CHARACTERS.includes(p.name)||!Number.isFinite(p.x)||p.x<0||p.x>d.world||!Number.isFinite(p.y)||p.y<0-500||p.y>GROUND+100||!Number.isInteger(p.hp)||p.hp<0||p.hp>3||![-1,1].includes(p.face)||typeof p.ground!=='boolean'||!Number.isFinite(p.inv)))return false;
+ if(s.players.some(p=>!CHARACTERS.includes(p.name)||!Number.isFinite(p.x)||p.x<0||p.x>d.world||!Number.isFinite(p.y)||p.y<0-500||p.y>GROUND+100||!Number.isInteger(p.hp)||p.hp<0||p.hp>3||![-1,1].includes(p.face)||typeof p.ground!=='boolean'||(p.moving!==undefined&&typeof p.moving!=='boolean')||!Number.isFinite(p.inv)))return false;
  return Array.isArray(s.coins)&&s.coins.length===d.coins.length&&s.coins.every(x=>typeof x==='boolean')&&Array.isArray(s.foes)&&s.foes.length===d.foes.length&&s.foes.every(e=>e&&Number.isFinite(e.x)&&e.x>=0&&e.x<=d.world&&typeof e.on==='boolean'&&Number.isInteger(e.hits))&&(d.challenge?typeof s.challenge?.open==='boolean'&&Number.isFinite(s.challenge.hold):s.challenge===null);
 }
 export function hint(s){

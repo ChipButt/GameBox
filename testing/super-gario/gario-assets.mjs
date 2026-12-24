@@ -137,7 +137,26 @@ const chickenSprite=[
 '..DD.DWWWWYYD...','..DFDDWWWWDD....','..DWWWWWWWD.....','..DWWLLLLWD.....','...DWWLLWWD.....','....DDWWWDD.....','.....DWWW D.....'.replace(' ',''),
 '......DDD.......','......Y.Y.......','.....YY.YY......','.....DD.DD......'];
 function sprite(g,rows,pal,x,y,face=1,anim=0,scale=1){g.save();g.translate(Math.round(x),Math.round(y));g.scale(face*scale,scale);for(let r=0;r<rows.length;r++){const row=rows[r];for(let c=0;c<row.length;c++){const color=pal[row[c]];if(!color)continue;const shift=r>=rows.length-4&&anim?(c<row.length/2?-(anim%2):anim%2):0;box(g,c-8+shift,r-rows.length,1,1,color)}}g.restore()}
-function hero(g,p,tick){const x=p.x+8,y=p.y+24,walk=p.ground?Math.floor(tick/8)%2:0;g.save();g.translate(Math.round(x),Math.round(y));g.scale(p.face,1);const rows=p.name==='Gario'?heroBase:heroLuci,pal=heroPal[p.name];for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){const color=pal[rows[r][c]];if(!color)continue;let ox=0,oy=0;if(r>=20&&walk)ox=c<8?-1:1;if(!p.ground&&r>=18){oy=c<8?1:-1;ox=c<8?-1:1}box(g,c-8+ox,r-24+oy,1,1,color)}g.restore()}
+// Four-frame profile gait: neutral, opposite-foot strides, neutral. This follows
+// the creator's 16px east/west walk-cycle reference without reusing its character.
+// Contact feet are deliberately separate, and idle avatars stay still.
+const gaitLegs=[
+ ['....DTTTTTD.....','....DTTTTTD.....','....DTTDTTD.....','....DTTDTTD.....','....DTTDTTD.....','....DBBDBBD.....','...DBBBDBBBD....','...DDDDDDDDD....'],
+ ['....DTTTTTD.....','...DTTTTTTD.....','...DTTDDTTTD....','..DTTD..DTTD....','..DTD....DTTD...','..DBD.....DBBD..','.DBBD.....DBBBD.','.DDDD.....DDDDD.'],
+ ['....DTTTTTD.....','....DTTTTTD.....','....DTTDTTD.....','....DTTDTTD.....','....DTTDTTD.....','....DBBDBBD.....','...DBBBDBBBD....','...DDDDDDDDD....'],
+ ['....DTTTTTD.....','....DTTTTTD.....','...DTTDDTTTD....','..DTTD..DTTD....','..DTTD...DTD....','..DBBD...DBD....','.DBBBD...DBBD...','.DDDDD...DDDD...'],
+ ['....DTTTTTD.....','...DTTTTTTD.....','..DTTDDTTD......','..DTTD.DTD......','...DBD.DBD......','...DBBDD........','....DDDD........','................']
+];
+function hero(g,p,tick){
+ const x=p.x+8,y=p.y+24,frame=!p.ground?4:p.moving?Math.floor(tick/5)%4:0;
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(p.face,1);
+ const rows=p.name==='Gario'?heroBase:heroLuci,pal=heroPal[p.name],stride=frame===1||frame===3;
+ for(let r=0;r<16;r++)for(let c=0;c<rows[r].length;c++){const color=pal[rows[r][c]];if(!color)continue;
+  const bob=stride&&r<10?1:0;box(g,c-8,r-24+bob,1,1,color)}
+ if(stride){const arm=frame===1?3:-3;box(g,arm-1,-14,4,5,pal.D);box(g,arm,-13,2,3,pal.A);box(g,arm+(frame===1?1:-1),-11,3,2,pal.D);box(g,arm+(frame===1?1:0),-11,2,1,pal.S)}
+ for(let r=0;r<8;r++)for(let c=0;c<16;c++){const color=pal[gaitLegs[frame][r][c]];if(color)box(g,c-8,r-8,1,1,color)}
+ g.restore()
+}
 function enemy(g,f,x,y,tick,p){const boss=f.kind==='guard';if(f.kind==='chicken')sprite(g,chickenSprite,{D:'#303740',R:'#b85e5b',W:'#f5dfbd',K:'#28313a',Y:'#e8ab5e',L:'#cfb28e',F:'#b88c65'},x,y+16,Math.sin(tick/(f.speed||30)+f.base)>0?1:-1,Math.floor(tick/8)%2);
  else {const palette={D:'#32363e',F:boss?'#826b8d':'#c4875b',K:'#24363b',L:boss?'#b39bbb':'#efc397',B:'#88624f'};sprite(g,catSprite,palette,x,y+16,Math.sin(tick/(f.speed||30)+f.base)>0?1:-1,Math.floor(tick/9)%2,boss?1.22:1);if(boss){box(g,x-10,y-10,20,4,'#e8b959');for(const dx of [-10,-2,6])box(g,x+dx,y-14,4,6,'#e8b959');box(g,x-5,y-9,2,2,'#fff2a5');box(g,x+4,y-9,2,2,'#dc7e5a')}}
 }
