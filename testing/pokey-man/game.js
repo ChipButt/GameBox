@@ -199,6 +199,7 @@ function renderTutorial(){
 
 }
 function render(){
+ if(game)display.dataset.stateRevision=String(game.rev);else delete display.dataset.stateRevision;
  if(!game){worldHUD();cv.style.visibility='hidden';
  switch(screen){case'main':show(menuOpening());break;
  case'solo':mode='solo';show(heading('Single player','main')+heroCards()+tiny(readSolo(selected)?'A saved adventure is available.':'Choose your hero.')+menu([[readSolo(selected)?'Continue adventure':'Start adventure','soloStart',true],...(readSolo(selected)?[['New adventure','newConfirm']]:[])]));break;
