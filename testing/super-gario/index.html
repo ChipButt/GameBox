@@ -12,12 +12,12 @@
         <div class="character-picker" hidden aria-label="Choose your character"><button type="button" id="characterGario" aria-pressed="true">GARIO</button><button type="button" id="characterLuci" aria-pressed="false">LUCI</button></div>
         <div class="menu-actions" id="mainMenu"><button type="button" id="soloBtn" class="primary">Single Player</button><button type="button" id="multiBtn">Multiplayer</button></div>
         <div class="menu-actions" id="multiMenu" hidden><button type="button" id="hostBtn" class="primary">Start Game</button><button type="button" id="findBtn">Join Game</button></div>
-        <div class="menu-actions" id="networkMenu" hidden><button type="button" id="localBtn" class="primary">Local Network</button><button type="button" id="onlineBtn">Online</button><small>Local: same network, internet needed for discovery. Online: different networks supported where direct connection is possible.</small></div>
+        <div class="menu-actions" id="networkMenu" hidden><button type="button" id="localBtn" class="primary">Local Network</button><button type="button" id="onlineBtn">Online</button><small>Local: same network, internet needed for discovery.</small></div>
         <div class="menu-actions" id="soloMenu" hidden><button type="button" id="soloStart" class="primary">Start adventure</button></div>
         <div class="menu-actions room-browser" id="roomBrowser" hidden><div id="roomList" role="group" aria-label="Available games"></div><small id="roomListStatus" aria-live="polite">Finding games…</small><button type="button" id="refreshRooms">Refresh games</button><details class="how"><summary>Join by room code</summary><div class="join"><input id="joinCode" inputmode="text" maxlength="8" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button type="button" id="joinBtn">Join</button></div></details></div>
         <div class="room-code-wrap"><div id="shareCode" class="room-code" aria-live="polite"></div><button type="button" id="copyCode" hidden>Copy code</button></div>
         <div class="room-actions"><button type="button" id="startBtn" hidden>Start game</button><button type="button" id="leaveBtn" hidden>Leave room</button><button type="button" id="lobbyBack" hidden>Back</button></div>
-        <details class="how"><summary>How to play</summary><p>Use ◀ and ▶ to move, JUMP to leap and ACT to interact. Keyboard: arrows or A/D, Space to jump, E to act. Collect gems, leap gaps, stomp enemies and unlock the gates. Co-op: work together and reach each flag with both heroes.</p><small>Original pixel artwork; terrain texture: CC0 Mini Gameboy Platformer Pack.</small></details>
+        <details class="how"><summary>How to play</summary><p>Explore with the direction pad. A interacts and confirms battle moves; B guards. Keyboard: arrows or WASD; Space/A and E/B. Work together to cross the river.</p><small>Terrain: CC0 Puny World · Roosters: CC0 Shade · Heroes: original 16px walking sprites</small></details>
       </div>
       <div id="gameHint" class="game-hint" aria-live="polite"></div><div id="gameStatus" class="game-status" role="status" aria-live="polite"></div>
     </div>
@@ -25,8 +25,8 @@
   </section>
   <div class="wordmark"><strong>CHIP IN<span>POCKET SYSTEM</span></strong><em>SUPER GARIO</em></div>
   <div id="gameControls" class="controls" aria-label="Game controls">
-    <div class="directions" role="group" aria-label="Movement"><button type="button" data-k="ArrowLeft" aria-label="Move left"><span>◀</span></button><i aria-hidden="true"></i><button type="button" data-k="ArrowRight" aria-label="Move right"><span>▶</span></button></div>
-    <div class="actions"><div><button type="button" data-k="KeyE" aria-label="Interact">B</button><span>ACT</span></div><div><button type="button" data-k="Space" aria-label="Jump">A</button><span>JUMP</span></div></div>
+    <div class="directions rpg-pad" role="group" aria-label="Movement"><button type="button" data-k="ArrowUp" aria-label="Move up"><span>▲</span></button><button type="button" data-k="ArrowLeft" aria-label="Move left"><span>◀</span></button><i aria-hidden="true"></i><button type="button" data-k="ArrowRight" aria-label="Move right"><span>▶</span></button><button type="button" data-k="ArrowDown" aria-label="Move down"><span>▼</span></button></div>
+    <div class="actions"><div><button type="button" data-k="KeyE" aria-label="Guard or back">B</button><span>GUARD</span></div><div><button type="button" data-k="Space" aria-label="Interact or confirm">A</button><span>ACT</span></div></div>
   </div>
   <footer class="lower"><div class="start-group"><button type="button" id="restart">START</button></div><div aria-hidden="true" class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div></footer>
 </main>

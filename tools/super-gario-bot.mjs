@@ -1,33 +1,23 @@
-// Deterministic keyboard-input pilot for CI: no direct player mutations.
-export function drive(g,p,target){
- const d=g.levelData,cx=p.x+8,near=Math.abs(target-cx)<2,dir=near?0:Math.sign(target-cx),feet=p.y+24,over=(x,a)=>x+13>a.x&&x-5<a.x+a.w;
- let move=dir,jump=false;
- const platform=d.plats.filter(a=>Math.abs(a.y-feet)<1&&over(cx,a)).sort((a,b)=>a.y-b.y)[0];
- if(p.ground&&move){
-  const edge=move>0?platform?.x+platform?.w-cx:cx-platform?.x;
-  const goalOnPlatform=platform&&target>=platform.x+3&&target<=platform.x+platform.w-3;
-  const foes=d.foes.some(a=>a.on&&Math.abs(a.y+16-feet)<3&&move*(a.x-cx)>4&&move*(a.x-cx)<38);
-  const hazards=d.hazards?.some(a=>Math.abs(a.y-feet)<3&&move*((move>0?a.x:a.x+a.w)-cx)>4&&move*((move>0?a.x:a.x+a.w)-cx)<38);
-  jump=!!((!goalOnPlatform&&edge<23)||foes||hazards);
- }
- if(!p.ground&&move){
-  // Estimate the remaining ballistic flight for each platform and pick a reachable horizontal point.
-  // Applies to higher terraces, lower landings, floating steps and ordinary ground.
-  const candidates=[];
-  for(const a of d.plats){let y=feet,v=p.vy,t=0;
-   while(t<55){const old=y;v=Math.min(15,v+.45);y+=v;t++;if(v>=0&&old<=a.y+0.01&&y>=a.y)break;if(v>=0&&old>a.y+0.01){t=99;break}}
-   if(t>55)continue;
-   const l=a.x+4,r=a.x+a.w-4;const max=2.9*t;
-   const lo=Math.max(l,cx-max),hi=Math.min(r,cx+max);if(lo>hi)continue;
-   let x=Math.max(lo,Math.min(hi,target));
-   if(move*(x-cx)<-7&&Math.abs(target-cx)>10)continue;
-   const forward=move*(x-cx);
-   const threatening=d.hazards?.some(h=>h.y===a.y&&x+10>h.x&&x-10<h.x+h.w);
-   if(threatening)continue;
-   candidates.push({a,x,t,score:Math.abs(x-target)+t*.03});
-  }
-  candidates.sort((a,b)=>a.score-b.score);
-  const best=candidates[0];if(best&&Math.abs(best.x-cx)<2.3)move=0;
- }
- return {left:move<0,right:move>0,jump:!!jump,action:false};
+import {AT,TILE,MAP_W,MAP_H,canWalk} from '../testing/super-gario/gario-engine.mjs';
+const blank=()=>({left:false,right:false,up:false,down:false,attack:false,action:false});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),cell=(x,y)=>[Math.floor(x/TILE),Math.floor(y/TILE)];
+function nearest(g,target){let [tx,ty]=cell(target.x,target.y);if(canWalk(g,tx*TILE+8,ty*TILE+8))return[tx,ty];let found=null;for(let r=1;r<=3&&!found;r++)for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++)if(canWalk(g,x*TILE+8,y*TILE+8)&&(!found||Math.hypot(x-tx,y-ty)<Math.hypot(found[0]-tx,found[1]-ty)))found=[x,y];return found||[tx,ty]}
+function move(g,p,target){const a=blank(),[sx,sy]=cell(p.x,p.y),[tx,ty]=nearest(g,target),key=(x,y)=>y*MAP_W+x;
+ const start=key(sx,sy),end=key(tx,ty),prev=new Map([[start,-1]]),q=[start];
+ for(let i=0;i<q.length&&!prev.has(end);i++){const id=q[i],x=id%MAP_W,y=Math.floor(id/MAP_W);for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){const xx=x+dx,yy=y+dy,k=key(xx,yy);if(xx<0||yy<0||xx>=MAP_W||yy>=MAP_H||prev.has(k)||!canWalk(g,xx*TILE+8,yy*TILE+8))continue;prev.set(k,id);q.push(k)}}
+ let next=end;if(!prev.has(end))return a;while(prev.get(next)!==-1&&prev.get(next)!==start)next=prev.get(next);const x=next%MAP_W*16+8,y=Math.floor(next/MAP_W)*16+8;
+ let dx=x-p.x,dy=y-p.y;if(start===end){dx=target.x-p.x;dy=target.y-p.y}
+ // Centre the axis before crossing adjacent tile boundaries; prevents corner clipping.
+ if(Math.abs(dx)>2&&Math.abs(dy)>2){if(Math.abs(dx)>Math.abs(dy)){a.up=dy<0;a.down=dy>0}else{a.left=dx<0;a.right=dx>0}}
+ else if(Math.abs(dx)>2){a.right=dx>0;a.left=dx<0}else if(Math.abs(dy)>2){a.down=dy>0;a.up=dy<0}
+ return a;
+}
+export function drive(g,p,i=0){
+ const a=blank(),ch=g.challenge,b=g.battle;
+ if(b){if(b.resolveAt||b.choices[i]!==null)return a;const desired=p.hp<=5&&p.potions>0?2:g.mode==='coop'&&b.target===i?1:0;if(b.cursors[i]!==desired){if(g.tick%2===0)a.right=true}else if(g.tick%2===0)a.attack=true;return a}
+ let t,act=false;if(!ch.bridgeOpen){if(g.mode==='coop'){t=i===0?AT.plateA:AT.plateB}else if(!ch.crank){t=AT.crank;act=true}else{t=AT.switch;act=true}}
+ else if(!ch.scout)t=g.foes[0];else if(!ch.warden)t=g.foes[1];else{t=AT.goal;act=g.mode==='solo'||g.players.every(q=>dist(q,AT.goal)<35)}
+ if(!t)return a;if(act&&dist(p,t)<17){a.attack=g.tick%2===0;return a}
+ if(g.mode==='coop'&&!ch.bridgeOpen&&dist(p,t)<5)return a;
+ return move(g,p,t);
 }

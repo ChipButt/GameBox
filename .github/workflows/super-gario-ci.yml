@@ -5,6 +5,7 @@ on:
       - 'candidate/super-gario-gameplay-20261224'
       - 'candidate/super-gario-directory-20261224'
       - 'candidate/super-gario-authored-worlds-20261224'
+      - 'candidate/super-gario-topdown-rpg-20261224'
   workflow_dispatch:
 jobs:
   engine:
