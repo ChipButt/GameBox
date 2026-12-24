@@ -1,0 +1,20 @@
+name: Super Gario shell layout proof
+on:
+  push:
+    branches: [candidate/super-gario-ui-20261224]
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/super-gario-ui.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: super-gario-layout
+          path: gario-ui-*.png
