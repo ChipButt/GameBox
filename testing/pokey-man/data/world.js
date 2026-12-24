@@ -1,6 +1,7 @@
 import { MAP_REGISTER, ENCOUNTER_PLACEMENT } from "./world-register.js";
 export { MAP_REGISTER, ENCOUNTER_PLACEMENT };
 import {questDialogue,npcDialogue} from "./story.js";
+import {SCENIC_ISLANDS} from "./scenery-plan.js";
 const id=(prefix,n)=>prefix+String(n).padStart(2,'0');
 const step=(map,type,target,label)=>({map,type,target,label});
 const I=(m,t,l)=>step(m,'interact',t,l), D=(m,t,l)=>step(m,'duel',t,l), P=(m,t,l)=>step(m,'puzzle',t,l), V=(m,l)=>step(m,'enter',m,l), A=(m,t,l)=>step(m,'action',t,l);
@@ -328,10 +329,77 @@ for(const m of Object.values(WORLD)){
   // The object overlay is native prop art; interaction is permitted from an adjacent tile.
   for(const o of m.objects)o.glyph=o.kind==='puzzle-node'?'s':o.kind==='shop'||o.kind==='rest'?'c':o.kind==='puzzle'?'l':'o';
 }
-for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.width-1);m.tiles[10][mid(m.width)]='q';m.spawn={x:mid(m.width),y:7};}m.sceneryZones=(m.authoredZones||[]).flatMap(([x,y,width,height,glyph])=>{
+for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.width-1);m.tiles[10][mid(m.width)]='q';m.spawn={x:mid(m.width),y:7};}// Add curated native complete motifs only after every original coordinate is fixed.
+ m.scenicIslands=(SCENIC_ISLANDS[m.id]||[]).filter(z=>{
+   for(let dy=0;dy<z.height;dy++)for(let dx=0;dx<z.width;dx++) {
+    const x=z.x+dx,y=z.y+dy,t=m.tiles[y]?.[x];
+    if(t!==(m.kind==='route'?'g':'p')||[m.spawn,...m.portals,...m.npcs,...m.objects].some(c=>Math.abs(c.x-x)+Math.abs(c.y-y)<=1))return false;
+   }
+   for(let dy=0;dy<z.height;dy++)for(let dx=0;dx<z.width;dx++)m.tiles[z.y+dy][z.x+dx]=z.glyph;
+   return true;
+ });
+ // Wider village promenades and junctions. Only exchange walkable grass for walkable path; no collision change.
+ const wideMaps=new Set(['O04','O08','O12','O16','O19','O23','O26','O28','O29']);
+ if(wideMaps.has(m.id)){
+   const path=m.tiles.map(r=>r.slice()),cy=Math.floor(m.height/2);
+   for(let y=2;y<m.height-2;y++)for(let x=2;x<m.width-2;x++)if(path[y][x]==='p'&&Math.abs(y-cy)<=6){
+     const horizontal=path[y][x-1]==='p'||path[y][x+1]==='p';
+     const vertical=path[y-1][x]==='p'||path[y+1][x]==='p';
+     const edges=horizontal?[[x,y-1],[x,y+1]]:vertical?[[x-1,y],[x+1,y]]:[];
+     for(const [xx,yy] of edges)if(m.tiles[yy][xx]==='g')m.tiles[yy][xx]='p';
+   }
+ }
+ m.sceneryZones=(m.authoredZones||[]).flatMap(([x,y,width,height,glyph])=>{
    const kinds={w:m.kind==='interior'||['O20','O21','O22','O26','O27'].includes(m.id)?'wall':'building',r:'rock',t:'trees',f:'hedge',l:'landmark',c:'counter',o:'prop'};
-   const kind=kinds[glyph];if(!kind)return[];
+   let kind=kinds[glyph];if(!kind)return[];
+   let artTheme=m.theme;
+   if(kind==='building'&&m.theme==='stone'){artTheme=m.id==='O29'||m.id==='O30'?'castle':'market';if(artTheme==='castle')kind='wall';}
+   if(kind==='building'&&m.theme==='cemetery'){artTheme=m.id==='O18'?'castle':'market';if(artTheme==='castle')kind='wall';}
+   if(kind==='rock'&&m.theme!=='stone')artTheme='stone';
+   if(kind==='hedge'&&m.theme==='stone')artTheme='garden';
+   if(kind==='landmark'&&m.theme==='garden')artTheme='castle';
+   if(kind==='landmark'&&m.theme==='stone'&&m.id!=='O28')artTheme='castle';
    const mask=Array.from({length:height},(_,dy)=>Array.from({length:width},(_,dx)=>m.tiles[y+dy]?.[x+dx]===glyph&&!m.objects.some(o=>o.x===x+dx&&o.y===y+dy)&&!m.npcs.some(o=>o.x===x+dx&&o.y===y+dy)&&!m.portals.some(o=>o.x===x+dx&&o.y===y+dy)?'1':'0').join(''));
-   return mask.some(row=>row.includes('1'))?[{x,y,width,height,glyph,kind,mask}]:[];
- });delete m.authoredZones;m.tiles=m.tiles.map(r=>r.join(''));}
+   return mask.some(row=>row.includes('1'))?[{x,y,width,height,glyph,kind,mask,artTheme}]:[];
+ });m.sceneryZones.push(...m.scenicIslands.map(z=>({...z,mask:Array(z.height).fill('1'.repeat(z.width))})));
+ // The entrance of a building lies on its lower wall. I706 has a public
+ // reception bounded by the private-garden fence, so use the bottom of that public room.
+ if(m.kind==='interior'&&m.parent){
+   const p=m.portals.find(p=>p.to===m.parent),y=m.id==='I706'?9:m.height-2,critical=[m.spawn,...m.npcs,...m.objects,...m.portals.filter(o=>o!==p)];
+   if(p){const candidates=[];
+    for(let x=2;x<m.width-2;x++)if(!BLOCKED.has(m.tiles[y][x])&&!BLOCKED.has(m.tiles[y-1][x])&&!critical.some(o=>o.x===x&&o.y===y)&&!m.npcs.some(o=>o.x===x&&o.y===y-1))candidates.push(x);
+    candidates.sort((a,b)=>Math.abs(a-mid(m.width))-Math.abs(b-mid(m.width))||a-b);
+    if(candidates.length){const old={x:p.x,y:p.y};if(old.x!==candidates[0]||old.y!==y){m.tiles[old.y][old.x]='p';p.x=candidates[0];p.y=y;m.tiles[y][p.x]=p.gate?'q':'d';}}
+   }
+ }
+ delete m.authoredZones;m.tiles=m.tiles.map(r=>r.join(''));
+}
+ // Rebind reciprocal destination coordinates once all interior entrance positions are final.
+ for(const m of Object.values(WORLD))for(const p of m.portals){
+   const dest=WORLD[p.to],back=dest.portals.find(o=>o.to===m.id);
+   if(!back)continue;p.xTo=back.x;p.yTo=back.y;
+   p.arrivalDir=dest.parent===m.id?'north':m.parent===dest.id?'south':back.x<=1?'east':back.x>=dest.width-2?'west':back.y<=1?'south':back.y>=dest.height-2?'north':(back.y>=Math.floor(dest.height/2)?'north':'south');
+ }
+ export function npcOccupant(map,x,y,activeHelper){const m=typeof map==='string'?WORLD[map]:map;return m?.npcs.find(n=>!n.hidden&&!n.gone&&(!n.helperId||n.helperId!==activeHelper)&&n.x===x&&n.y===y)||null;}
 
+
+// Old saves can be recovered only inside a newly placed scenic island, never through a story gate.
+export function recoverWalkablePosition(map,x,y,state,{partner,all=false}={}){
+ const m=typeof map==='string'?WORLD[map]:map;if(!m||!Number.isInteger(x)||!Number.isInteger(y))return null;
+ if(tileWalkable(m,x,y,state))return all?[{x,y}]:{x,y};
+ const island=m.scenicIslands?.find(z=>x>=z.x&&y>=z.y&&x<z.x+z.width&&y<z.y+z.height);
+ if(!island)return null;
+ const candidates=[],frontier=[],seen=new Set();
+ for(let yy=Math.max(1,island.y-1);yy<=Math.min(m.height-2,island.y+island.height);yy++)for(let xx=Math.max(1,island.x-1);xx<=Math.min(m.width-2,island.x+island.width);xx++){
+   if(tileWalkable(m,xx,yy,state)){frontier.push({x:xx,y:yy,depth:0});seen.add(xx+','+yy);}
+ }
+ // Expand a few legal steps around adjacent scenic islands so a restored pair
+ // on opposite sides can keep the shared camera tether, without crossing locked terrain.
+ for(let i=0;i<frontier.length;i++){
+   const p=frontier[i];if(!partner||Math.abs(p.x-partner.x)+Math.abs(p.y-partner.y)<=7)candidates.push({x:p.x,y:p.y});
+   if(p.depth>=((all||partner)?24:0))continue;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=x+','+y;if(!seen.has(k)&&tileWalkable(m,x,y,state)){seen.add(k);frontier.push({x,y,depth:p.depth+1});}}
+ }
+ candidates.sort((a,b)=>Math.abs(a.x-x)+Math.abs(a.y-y)-Math.abs(b.x-x)-Math.abs(b.y-y)||a.y-b.y||a.x-b.x);
+ return all?candidates:(candidates[0]||null);
+}

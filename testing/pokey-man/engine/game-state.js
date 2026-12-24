@@ -1,4 +1,5 @@
 import * as World from '../data/world.js';
+import {beginTutorial,tutorialAction,isTutorialActive} from './tutorial.js';
 import {CATALOGUE,BY_ENCOUNTER,BY_TECHNIQUE} from '../data/catalogue.js';
 import {createHero,heroStats,awardVictory,awardQuest,rewardCompatibility,useItem,buyItem,equip,ITEMS,EQUIPMENT,masteryForXP} from './progression.js';
 import {createBattle,resolveRound,legalActions,moveStats,COMBOS} from './combat.js';
@@ -12,34 +13,82 @@ const grant=(h,itemId)=>{if(ITEMS[itemId]){h.inventory[itemId]=Math.min(ITEMS[it
 export function availableShopItems(mapId,s){const r=Number(WORLD[mapId]?.region?.slice(1)||1),min={CON01:1,CON02:1,CON03:2,CON04:2,CON05:4,CON06:4,CON07:6,CON08:4,CON09:5,CON10:7,CON11:3,CON12:8,CON13:9,CON14:2,CON15:2,CON16:3,CON17:4,CON18:4,EQ02:3,EQ03:4,EQ04:6,EQ05:8,EQ07:3,EQ08:4,EQ09:6,EQ10:7,EQ12:1,EQ13:2,EQ14:5,EQ15:5,EQ16:6,EQ17:7,EQ18:8,EQ21:3};return Object.keys(min).filter(id=>r>=min[id]);}
 const echoes=[['T007','T003','T009'],['T024','T022','T007'],['T028','T006','T027'],['T039','T025','T003'],['T047','T053','T060'],['T064','T022','T060'],['T073','T079','T024'],['T089','T095','T047'],['T097','T096','T095']];
 const SLOT_KEY='pokey.man.v2';
-export function makeState(ids=['GARIO'],mode=ids.length===2?'coop':'solo'){
+export function makeState(ids=['GARIO'],mode=ids.length===2?'coop':'solo',options={}){
  const q=makeQuestState(),m=WORLD.O01,pos=m.spawn,players={};
  for(let i=0;i<ids.length;i++){let hero=createHero(ids[i]);hero.seen={};players[hero.id]={x:pos.x+i,y:pos.y,dir:'north',hero}}
- return {schema:2,rev:1,mode,mapId:'O01',players,quest:q,phase:'world',battle:null,pending:{},travel:null,interaction:null,interactions:{},notice:'A Book Worth Keeping',visit:null,helper:null,lastCheckpoint:'O01',battleCount:0,startedAt:Date.now()};
+ const base={schema:2,rev:1,mode,mapId:'O01',players,quest:q,phase:'world',battle:null,pending:{},travel:null,interaction:null,interactions:{},notice:'A Book Worth Keeping',visit:null,helper:null,lastCheckpoint:'O01',battleCount:0,startedAt:Date.now()};return options.tutorial?beginTutorial(base):base;
 }
 export function validateState(s){return s&&s.schema===2&&WORLD[s.mapId]&&typeof s.rev==='number'&&['solo','coop'].includes(s.mode)&&['world','battle','ending'].includes(s.phase)&&s.quest&&s.players&&Object.keys(s.players).length>=1&&Object.keys(s.players).length<=2&&Object.entries(s.players).every(([id,p])=>['GARIO','LUCI'].includes(id)&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<WORLD[s.mapId].width&&p.y>=0&&p.y<WORLD[s.mapId].height&&p.hero?.id===id);
 }
 export function interactionFor(s,id){return s.interactions?.[id]||(!s.interactions&&s.interaction?.owner===id?s.interaction:null);}
 export function saveSolo(s){if(s.mode!=='solo')return;try{let id=list(s)[0];localStorage.setItem(SLOT_KEY+'.'+id,JSON.stringify(s))}catch{}}
-export function readSolo(id){try{let r=JSON.parse(localStorage.getItem(SLOT_KEY+'.'+id));return validateState(r)&&r.mode==='solo'?r:null}catch{return null}}
+// Authoritative actor occupancy; interaction remains possible from a neighbour.
+export function actorBlocked(s,id,x,y,{helper=true}={}){
+ const m=WORLD[s.mapId];if(!m)return true;
+ if(World.npcOccupant(m,x,y,s.helper?.id))return true;
+ if(Object.entries(s.players).some(([pid,p])=>pid!==id&&p.x===x&&p.y===y))return true;
+ return !!(helper&&s.helper?.mapId===s.mapId&&s.helper.x===x&&s.helper.y===y);
+}
+function nearSlots(m,x,y,state,{exclude=[],maxDepth=6}={}){
+ const out=[],queue=[{x,y,d:0}],seen=new Set([x+','+y]);
+ for(let i=0;i<queue.length;i++){
+   const p=queue[i];if(tileWalkable(m,p.x,p.y,state.quest)&&!World.npcOccupant(m,p.x,p.y,state.helper?.id)&&!exclude.some(q=>q.x===p.x&&q.y===p.y))out.push({x:p.x,y:p.y});
+   if(p.d>=maxDepth)continue;for(const [dx,dy]of Object.values(dirs)){let xx=p.x+dx,yy=p.y+dy,k=xx+','+yy;if(tileWalkable(m,xx,yy,state.quest)&&!seen.has(k)){seen.add(k);queue.push({x:xx,y:yy,d:p.d+1});}}
+ }
+ return out;
+}
+// Recover only old positions that now overlap complete scenery or a solid actor.
+export function recoverState(state){
+ if(!validateState(state))return state;
+ const m=WORLD[state.mapId],entries=Object.entries(state.players),same=entries.length===2&&entries[0][1].x===entries[1][1].x&&entries[0][1].y===entries[1][1].y;
+ const occupied=entries.map(([_,p])=>same||!!World.npcOccupant(m,p.x,p.y,state.helper?.id));
+ const scenic=entries.map(([_,p])=>!tileWalkable(m,p.x,p.y,state.quest)&&m.scenicIslands?.some(z=>p.x>=z.x&&p.x<z.x+z.width&&p.y>=z.y&&p.y<z.y+z.height));
+ const helperOverlap=state.helper?.mapId===m.id&&entries.some(([_,p])=>p.x===state.helper.x&&p.y===state.helper.y);
+ if(!occupied.some(Boolean)&&!scenic.some(Boolean)&&!helperOverlap)return state;
+ const choices=entries.map(([_,p],i)=>{
+   if(scenic[i]){const spots=World.recoverWalkablePosition(m,p.x,p.y,state.quest,{all:true})||[];return spots.filter(q=>!World.npcOccupant(m,q.x,q.y,state.helper?.id));}
+   if(occupied[i])return nearSlots(m,p.x,p.y,state);
+   return [{x:p.x,y:p.y}];
+ });
+ if(choices.some(a=>!a.length))return state;
+ let best=null,score=Infinity;for(const a of choices[0])for(const b of choices[1]||[null]){
+   if(b&&(a.x===b.x&&a.y===b.y||Math.abs(a.x-b.x)+Math.abs(a.y-b.y)>7))continue;
+   let d=Math.abs(a.x-entries[0][1].x)+Math.abs(a.y-entries[0][1].y)+(b?Math.abs(b.x-entries[1][1].x)+Math.abs(b.y-entries[1][1].y):0);
+   if(d<score){best=b?[a,b]:[a];score=d;}
+ }
+ if(!best)return state;
+ const next=clone(state);entries.forEach(([id],i)=>Object.assign(next.players[id],best[i]));
+ if(next.helper&&next.helper.mapId===m.id){let spot=nearSlots(m,next.helper.x,next.helper.y,next,{exclude:Object.values(next.players)})[0];if(spot)Object.assign(next.helper,spot);}
+ return next;
+}
+export function readSolo(id){try{let r=JSON.parse(localStorage.getItem(SLOT_KEY+'.'+id));return validateState(r)&&r.mode==='solo'?recoverState(r):null}catch{return null}}
 function tell(s,msg){s.notice=msg||''}
 function getHero(s,id){return s.players[id]?.hero}
 function setHero(s,id,h){if(s.players[id])s.players[id].hero=h}
 function checkpointHeal(s){for(const id of list(s)){let h=getHero(s,id),st=heroStats(h);h.stamina=st.maxStamina;h.mojo=st.maxMojo}}
+function placePartyAt(s,m,anchor,dir='north'){
+ const spots=nearSlots(m,anchor.x,anchor.y,s,{maxDepth:7});
+ if(spots.length<list(s).length)return false;
+ const chosen=[spots[0]];
+ if(list(s).length>1){const p=spots.find(q=>Math.abs(q.x-spots[0].x)+Math.abs(q.y-spots[0].y)===1)||spots[1];chosen.push(p);}
+ for(let i=0;i<list(s).length;i++)Object.assign(s.players[list(s)[i]],{...chosen[i],dir});
+ if(s.helper&&s.helper.region===m.region){const h=nearSlots(m,anchor.x,anchor.y,s,{exclude:chosen,maxDepth:7})[0];if(h)Object.assign(s.helper,{...h,dir,mapId:m.id});}
+ return true;
+}
 function changeMap(s,id,portal){
- let m=WORLD[portal.to],sp={x:portal.xTo??m.spawn.x,y:portal.yTo??m.spawn.y};
- if(!m)return false;
+ const m=WORLD[portal.to];if(!m)return false;
+ const dir=portal.arrivalDir||'north',edge={x:portal.xTo??m.spawn.x,y:portal.yTo??m.spawn.y},delta=dirs[dir]||[0,-1];
+ let sp=portal.arrivalDir?{x:edge.x+delta[0],y:edge.y+delta[1]}:edge;
+ if(!tileWalkable(m,sp.x,sp.y,s.quest)||World.npcOccupant(m,sp.x,sp.y,s.helper?.id))sp=edge;
  if(!tileWalkable(m,sp.x,sp.y,s.quest))sp=m.spawn;
  if(s.mapId==='I706'&&m.id!=='I706'&&s.quest.visit?.phase!=='closed'){World.closeWild(s.quest);s.visit=s.quest.visit;}
  for(const id of list(s))World.releasePuzzleHolds?.(s.quest,id);
  World.releasePuzzleHolds?.(s.quest,'helper');
- const ids=list(s);s.mapId=m.id;
- for(let i=0;i<ids.length;i++){let p=s.players[ids[i]];p.x=sp.x;p.y=sp.y;p.dir='south';if(i&&tileWalkable(m,sp.x+1,sp.y,s.quest))p.x=sp.x+1}
- s.travel=null;s.interaction=null;s.interactions={};
- if(s.helper&&s.helper.region!==m.region){s.helper=null;s.quest.helper=null;}else if(s.helper){s.helper.x=sp.x;s.helper.y=sp.y;s.helper.mapId=m.id}
+ if(s.helper&&s.helper.region!==m.region){s.helper=null;s.quest.helper=null;}
+ if(!placePartyAt(s,m,sp,dir))return false;
+ s.mapId=m.id;s.travel=null;s.interaction=null;s.interactions={};
  if(m.id==='O01'||m.id.startsWith('I'))s.lastCheckpoint=m.id;
- event(s,{type:'enter',target:m.id,map:m.id});tell(s,m.name);
- return true;
+ event(s,{type:'enter',target:m.id,map:m.id});tell(s,m.name);return true;
 }
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export function interactions(s,id){
@@ -135,27 +184,29 @@ function resolveBattle(s){
  if(status==='lost'){checkpointHeal(s)}
 }
 function finishEncounter(s){const b=s.battle;if(!b)return;s.battle=null;s.phase='world';s.pending={};s.interaction=null;s.interactions={};
- if(s.mapId==='I706'&&(s.quest.visit?.phase==='pendingBattle'||(s.quest.visit?.phase==='active'&&b.status!=='won'))){World.closeWild(s.quest);s.visit=s.quest.visit;for(const p of Object.values(s.players)){p.x=s.quest.position.x;p.y=s.quest.position.y;}tell(s,b.status==='won'?'Challenge won. Your visit has ended.':'You returned safely to reception.');return;}
+ if(s.mapId==='I706'&&(s.quest.visit?.phase==='pendingBattle'||(s.quest.visit?.phase==='active'&&b.status!=='won'))){World.closeWild(s.quest);s.visit=s.quest.visit;placePartyAt(s,WORLD[s.mapId],s.quest.position,'north');tell(s,b.status==='won'?'Challenge won. Your visit has ended.':'You returned safely to reception.');return;}
  if(b.status==='lost'){let m=WORLD[s.lastCheckpoint]||WORLD.O01;changeMap(s,list(s)[0],{to:m.id,xTo:m.spawn.x,yTo:m.spawn.y});tell(s,'You rested at the previous checkpoint. Try again.')}
  else if(b.status==='won')tell(s,BY_ENCOUNTER[b.encounterId]?'You won! '+BY_ENCOUNTER[b.encounterId].technique+' is in your Book.':'Challenge won.');
  else tell(s,'You withdrew safely.');
 }
 export function applyAction(state,action,id){
  if(!validateState(state)||!action||!state.players[id])return state;
+ state=recoverState(state);
+ if(isTutorialActive(state))return tutorialAction(state,action,id,{makeFresh:(ids,mode)=>makeState(ids,mode)});
  const s=clone(state),p=s.players[id],h=p.hero;let changed=true;s.interactions??=(s.interaction?.owner?{[s.interaction.owner]:s.interaction}:{});s.interaction=s.interactions[id]||null;
  if(action.type==='move'){
   if(s.phase!=='world'||s.interaction?.owner===id)return state;
   const d=dirs[action.dir];if(!d)return state;
   let x=p.x+d[0],y=p.y+d[1],map=WORLD[s.mapId];p.dir=action.dir;
-  const other=list(s).find(v=>v!==id);
-  if(tileWalkable(map,x,y,s.quest)&&(!other||distance({x,y},s.players[other])<=7)){
+  const other=list(s).find(v=>v!==id),helperHeld=Object.values(s.quest.puzzles||{}).some(v=>!v.solved&&v.holds?.helper!=null);
+  if(tileWalkable(map,x,y,s.quest)&&!actorBlocked(s,id,x,y,{helper:helperHeld})&&(!other||distance({x,y},s.players[other])<=7)){
    const old={x:p.x,y:p.y};World.releasePuzzleHolds?.(s.quest,id);p.x=x;p.y=y;
    if(s.helper){const held=Object.entries(s.quest.puzzles||{}).find(([k,v])=>!v.solved&&v.holds?.helper!=null);const node=held&&World.PUZZLES[held[0]]?.nodes[held[1].holds.helper];if(node){s.helper.x=node.x;s.helper.y=node.y;}else{s.helper.x=old.x;s.helper.y=old.y;}s.helper.dir=p.dir;s.helper.mapId=s.mapId}
    if(s.quest.visit?.phase==='active'&&s.mapId==='I706'){
      const enterGarden=World.isWildGarden(map,x,y),leftGarden=World.isWildGarden(map,old.x,old.y)&&!enterGarden;
      if(enterGarden){const last=s.quest.visit.remaining===1,eligible=last&&map.npcs.find(n=>n.member&&distance(n,{x,y})<=1&&World.encounterAvailable(n,s.quest,map.id));World.wildStep(s.quest,id,s.rev,old,{x,y},{battle:!!eligible});s.visit=s.quest.visit;
        if(eligible&&s.visit.phase==='pendingBattle'){s.visit.pendingEncounter=eligible.id;s.quest.visit=s.visit;encounter(s,id,eligible);}
-       else if(!s.visit.remaining){const ent=s.quest.position||map.spawn;for(let q of Object.values(s.players)){q.x=ent.x;q.y=ent.y;}tell(s,'That’s your last step. Come back whenever you like.');}
+       else if(!s.visit.remaining){const ent=s.quest.position||map.spawn;placePartyAt(s,map,ent,'north');tell(s,'That’s your last step. Come back whenever you like.');}
      }else if(leftGarden&&list(s).every(pid=>!World.isWildGarden(map,s.players[pid].x,s.players[pid].y))){World.closeWild(s.quest);s.visit=s.quest.visit;tell(s,'Thanks for visiting The Wild Side.');}
    }
   }
@@ -168,7 +219,7 @@ export function applyAction(state,action,id){
   const i=s.interaction,e=i.entity,c=action.choiceId;
   if(c==='close'||c==='cancel')s.interaction=null;
   else if(c==='duel'&&i.type==='npc'){encounter(s,id,e)}
-  else if(c==='recruit'&&i.type==='helper'&&s.mode==='solo'){s.helper={id:e.id,name:e.name,region:WORLD[s.mapId].region,mapId:s.mapId,x:p.x,y:p.y,dir:p.dir};World.recruitHelper?.(s.quest,e.id,s.mapId);s.interaction=null;tell(s,e.name+' joined for this district.')}
+  else if(c==='recruit'&&i.type==='helper'&&s.mode==='solo'){s.helper={id:e.id,name:e.name,region:WORLD[s.mapId].region,mapId:s.mapId,x:e.x,y:e.y,dir:p.dir};World.recruitHelper?.(s.quest,e.id,s.mapId);s.interaction=null;tell(s,e.name+' joined for this district.')}
   else if(c==='dismiss'){s.helper=null;s.quest.helper=null;s.interaction=null}
   else if(c==='rest'&&i.type==='rest'){checkpointHeal(s);if(action.daypart)setDay(s,action.daypart);s.interaction=null;tell(s,'Stamina and Mojo restored.')}
   else if(c==='admit'&&i.type==='wild'){
@@ -181,7 +232,7 @@ export function applyAction(state,action,id){
    else{s.wildAdmissionRequest=null;s.visit=s.quest.visit;setDay(s,day);s.interaction=null;s.interactions={};tell(s,'Welcome to The Wild Side. Your visit begins.');}
   }
   else if(c==='wildQualify'&&i.type==='wild'&&s.mapId==='I706'&&(e.id==='wildAdmission'||e.id?.startsWith('wildQualify'))){if(World.qualifyWild(s.quest,action.encounterId,action.value))tell(s,'You are cleared for that challenge.');else tell(s,'Not quite. Ask the host again.');s.interaction=null;}
-  else if(c==='wildExit'&&i.type==='wild'){World.closeWild(s.quest);s.visit=s.quest.visit;s.interaction=null;for(let q of Object.values(s.players)){q.x=s.quest.position.x;q.y=s.quest.position.y}} 
+  else if(c==='wildExit'&&i.type==='wild'){World.closeWild(s.quest);s.visit=s.quest.visit;s.interaction=null;placePartyAt(s,WORLD[s.mapId],s.quest.position,'north')} 
   else if(c==='puzzle'&&i.type==='puzzle'){
    if(World.puzzleAction){let pid=e.puzzleId||e.id,puz=World.PUZZLES?.[pid],before=s.quest.coins||0;if(!puz){tell(s,'No active station.');return s;}let node=e.index!=null?e.id:action.node;if(action.kind==='helper'&&s.helper&&puz.requiresHelper){let target=puz.nodes.find(n=>n.id!==node);if(target)World.puzzleAction(s.quest,pid,{map:s.mapId,node:target.id,actor:'helper',kind:'hold'});}let isRead=action.kind==='helper-read'&&s.mode==='solo'&&!!s.helper&&!puz.requiresHelper;if(action.kind==='helper-read'&&!isRead){tell(s,'Recruit your local helper first.');return s;}let r=World.puzzleAction(s.quest,pid,{map:s.mapId,node,actor:isRead?'helper':id,position:{x:p.x,y:p.y},kind:isRead?'helper-read':action.kind==='helper'?'hold':action.kind||'activate'});distribute(s,before,r||{});if(r?.solved){s.interaction=null;applyPuzzleCompatibility(s,pid);}else if(r?.accepted)s.interaction=null;}
    else{tell(s,'This puzzle is not ready.');}

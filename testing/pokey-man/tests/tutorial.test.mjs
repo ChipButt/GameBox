@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeState} from '../engine/game-state.js';
+import {beginTutorial,tutorialAction,isTutorialActive,tutorialPrompt} from '../engine/tutorial.js';
+import {WORLD,tileWalkable} from '../data/world.js';
+import {legalActions} from '../engine/combat.js';
+const fixture=(ids=['GARIO'])=>beginTutorial(makeState(ids,ids.length===2?'coop':'solo'));
+const send=(s,id,type,extra={})=>tutorialAction(s,{type,...extra},id);
+function nearMentor(s,id){
+  // Both authored seat starts are on row 5; approach the teacher's adjacent north/east floor.
+  const p=s.players[id];
+  if(p.x<10){s=send(s,id,'move',{dir:'east'});s=send(s,id,'move',{dir:'east'});} else {s=send(s,id,'move',{dir:'west'});s=send(s,id,'move',{dir:'south'});}
+  assert.ok(s.tutorial.seats[id].moved);
+  return send(s,id,'interact',{target:'C001'});
+}
+function actionFor(s,id,wanted){
+ return legalActions(s.battle,id).find(x=>wanted==='guard'?x.type==='guard':x.type==='technique'&&x.techniqueId==='T001'&&x.targetId==='enemy');
+}
+for(const members of [['GARIO'],['LUCI'],['GARIO','LUCI']])test('fresh guided lesson '+members.join('+'),()=>{
+ const initial=makeState(members,members.length===2?'coop':'solo'), base=structuredClone(initial.players);let s=beginTutorial(initial);
+ assert.equal(s.mapId,'I105');assert.ok(isTutorialActive(s));assert.equal(s.tutorial.stage,'intro');
+ for(const id of members)assert.ok(tileWalkable(WORLD.I105,s.players[id].x,s.players[id].y,s.quest));
+ assert.strictEqual(send(s,members[0],'interact',{target:'C001'}),s);
+ assert.strictEqual(send(s,members[0],'move',{dir:'east'}),s);
+ for(const id of members)s=send(s,id,'tutorialContinue');
+ assert.equal(s.tutorial.stage,'approach');
+ assert.strictEqual(send(s,members[0],'tutorialContinue'),s);
+ assert.strictEqual(send(s,members[0],'interact',{target:'I105>O02'}),s);
+ for(const id of members)s=nearMentor(s,id);
+ assert.equal(s.tutorial.stage,'inventory');assert.equal(tutorialPrompt(s,members[0]).required,'use:CON01');
+ assert.strictEqual(send(s,members[0],'use',{itemId:'CON02'}),s);
+ for(const id of members)s=send(s,id,'use',{itemId:'CON01'});
+ assert.equal(s.tutorial.stage,'battleGuard');assert.equal(s.phase,'battle');assert.ok(s.battle.practice);
+ for(const id of members){assert.ok(s.tutorial.seats[id].usedItem);assert.equal(s.players[id].hero.inventory.CON01,2);}
+ const earlyAttack=actionFor(s,members[0],'attack');assert.strictEqual(send(s,members[0],'battle',{action:earlyAttack}),s);
+ for(const id of members){s=send(s,id,'battle',{action:actionFor(s,id,'guard')});}
+ assert.equal(s.tutorial.stage,'battleAttack');assert.equal(s.battle.round,2);
+ for(const id of members)s=send(s,id,'battle',{action:actionFor(s,id,'attack')});
+ assert.ok(['battlePractice','battleResult'].includes(s.tutorial.stage));
+ // Serialized state is sufficient to resume real battle exactly.
+ s=JSON.parse(JSON.stringify(s));
+ let bound=0;
+ while(s.tutorial.stage==='battlePractice'&&bound++<20){
+  for(const id of members){if(s.tutorial.stage!=='battlePractice')break;if(s.battle.actors.find(a=>a.id===id).stamina<=0)continue;const a=actionFor(s,id,'attack')||actionFor(s,id,'guard');s=send(s,id,'battle',{action:a});}
+ }
+ assert.equal(s.tutorial.stage,'battleResult');assert.ok(['won','lost'].includes(s.battle.status));assert.ok(members.every(id=>s.tutorial.seats[id].attacked&&s.tutorial.seats[id].guarded));
+ assert.equal(s.quest.objectiveProgress.MQ00||0,0,'Practice cannot advance the actual quest');
+ for(const id of members)s=send(s,id,'battleFinish');
+ assert.equal(s.tutorial.stage,'finish');assert.equal(s.phase,'world');
+ for(const id of members)s=send(s,id,'tutorialContinue');
+ assert.equal(s.mapId,'O01');assert.equal(s.tutorial.stage,'complete');assert.ok(!isTutorialActive(s));
+ for(const id of members){assert.deepEqual(s.players[id].hero.inventory,base[id].hero.inventory);assert.equal(s.players[id].hero.stamina,base[id].hero.stamina);assert.equal(s.players[id].hero.xp,0);assert.equal(s.players[id].hero.coins,50);assert.deepEqual(s.players[id].hero.encounterWins,{});}
+});
+test('saved existing state unaffected by default, tutorial actor validation and co-op synchronized pending',()=>{
+ const raw=makeState(['GARIO','LUCI'],'coop');
+ assert.equal(isTutorialActive(raw),false);
+ let s=beginTutorial(raw);assert.strictEqual(beginTutorial(s),s);
+ assert.strictEqual(send(s,'BAD','move',{dir:'east'}),s);
+ s=send(s,'GARIO','tutorialContinue');assert.equal(s.tutorial.stage,'intro');s=send(s,'LUCI','tutorialContinue');assert.equal(s.tutorial.stage,'approach');
+ s=nearMentor(s,'GARIO');assert.equal(s.tutorial.stage,'approach');assert.ok(tutorialPrompt(s,'GARIO').waiting);
+ s=nearMentor(s,'LUCI');s=send(s,'GARIO','use',{itemId:'CON01'});assert.equal(s.tutorial.stage,'inventory');s=send(s,'LUCI','use',{itemId:'CON01'});
+ const g=actionFor(s,'GARIO','guard');s=send(s,'GARIO','battle',{action:g});assert.equal(s.battle.round,1);assert.strictEqual(send(s,'GARIO','battle',{action:g}),s);
+ assert.strictEqual(send(s,'LUCI','battle',{action:g}),s);s=send(s,'LUCI','battle',{action:actionFor(s,'LUCI','guard')});assert.equal(s.battle.round,2);
+});

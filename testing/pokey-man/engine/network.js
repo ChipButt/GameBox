@@ -50,7 +50,7 @@ function viewFor(state,heroId){
 function normalizeAction(a,hero){
  if(!isObj(a)||typeof a.type!=='string'||a.type.length>32||!bounded(a,MAX_ACTION))return null;
  let b;try{b=clone(a)}catch{return null}
- const allowed=new Set(['move','interact','choose','battle','equip','buy','use','rest','heal','shop','item','continue','confirm','cancel','switch','travel','reward','dismiss','next','battleFinish','stance','dismissHelper']);
+ const allowed=new Set(['move','interact','choose','battle','equip','buy','use','rest','heal','shop','item','continue','confirm','cancel','switch','travel','reward','dismiss','next','battleFinish','stance','dismissHelper','tutorialContinue']);
  if(!allowed.has(b.type))return null;
  for(const k of ['hero','heroId','seat','playerId','actorId']){
   if(b[k]!==undefined&&b[k]!==hero)return null;
@@ -66,9 +66,9 @@ function normalizeAction(a,hero){
  return b;
 }
 export class PokeyNetwork{
- constructor({heroes=['GARIO','LUCI'],makeState,applyAction,validateState,onState=()=>{},onLobby=()=>{},onStatus=()=>{},connect=openPokeyRoom,request=directory,storage=globalThis.sessionStorage,now=()=>Date.now(),autoTick=true}={}){
+ constructor({heroes=['GARIO','LUCI'],makeState,applyAction,validateState,recoverState=s=>s,onState=()=>{},onLobby=()=>{},onStatus=()=>{},connect=openPokeyRoom,request=directory,storage=globalThis.sessionStorage,now=()=>Date.now(),autoTick=true}={}){
   if(!Array.isArray(heroes)||heroes.length!==2||new Set(heroes).size!==2||heroes.some(h=>typeof h!=='string'||!h||h.length>32)||typeof makeState!=='function'||typeof applyAction!=='function'||typeof validateState!=='function')throw Error('PokeyNetwork requires two hero IDs and engine callbacks.');
-  Object.assign(this,{heroes:[...heroes],makeState,applyAction,validateState,onState,onLobby,onStatus,connect,request,storage,now,autoTick});
+  Object.assign(this,{heroes:[...heroes],makeState,applyAction,validateState,recoverState,onState,onLobby,onStatus,connect,request,storage,now,autoTick});
   this.epoch=0;this.transportEpoch=0;this.timer=null;this.transport=null;this._reset();
  }
  _reset(){
@@ -97,7 +97,7 @@ export class PokeyNetwork{
   if(this.role!=='idle')await this.close();const epoch=++this.epoch;
   this.role=role;this.mode=mode;this.code=code;this.key=saved?.key||random();this.peerProof=await proof(this.key);if(epoch!==this.epoch)return false;
   this.phase='waiting';this.message=role==='host'?'Creating a private room…':'Joining private room…';
-  if(saved){this.secret=saved.secret||'';this.remoteVerify=saved.remoteVerify||'';this.started=saved.started===true;this.phase=this.started?'playing':'waiting';this.hostHero=this.heroes.includes(saved.hostHero)?saved.hostHero:null;this.guestHero=this.heroes.includes(saved.guestHero)&&saved.guestHero!==this.hostHero?saved.guestHero:null;this.revision=Number.isSafeInteger(saved.revision)&&saved.revision>=0?saved.revision:0;this.lastGuestSeq=Number.isSafeInteger(saved.lastGuestSeq)?saved.lastGuestSeq:-1;this.nextSeq=Number.isSafeInteger(saved.nextSeq)&&saved.nextSeq>=0?saved.nextSeq:0;if(role==='host'&&this.started){if(!this._valid(saved.full)||!this.hostHero||!this.guestHero){this._reset();this._forget();throw Error('The saved host game is invalid. Start a new room.')}this.full=clone(saved.full)}}
+  if(saved){this.secret=saved.secret||'';this.remoteVerify=saved.remoteVerify||'';this.started=saved.started===true;this.phase=this.started?'playing':'waiting';this.hostHero=this.heroes.includes(saved.hostHero)?saved.hostHero:null;this.guestHero=this.heroes.includes(saved.guestHero)&&saved.guestHero!==this.hostHero?saved.guestHero:null;this.revision=Number.isSafeInteger(saved.revision)&&saved.revision>=0?saved.revision:0;this.lastGuestSeq=Number.isSafeInteger(saved.lastGuestSeq)?saved.lastGuestSeq:-1;this.nextSeq=Number.isSafeInteger(saved.nextSeq)&&saved.nextSeq>=0?saved.nextSeq:0;if(role==='host'&&this.started){if(!this._valid(saved.full)||!this.hostHero||!this.guestHero){this._reset();this._forget();throw Error('The saved host game is invalid. Start a new room.')}this.full=this.recoverState(clone(saved.full));if(!this._valid(this.full)){this._reset();this._forget();throw Error('The restored host game is invalid. Start a new room.')}}}
   this._status();
   try{
    if(this.started){if(!HEX.test(this.secret)||!HASH.test(this.remoteVerify))throw Error('Private session cannot be restored.');await this._openSignal(this.secret,this.remoteVerify,epoch)}
