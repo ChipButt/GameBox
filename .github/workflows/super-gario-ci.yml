@@ -16,6 +16,10 @@ jobs:
       - run: find testing/super-gario -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
       - run: node --test tools/super-gario.test.mjs cloudflare/gario-directory.test.mjs
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [solo, directory]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -26,10 +30,12 @@ jobs:
       - run: npm install --prefix tools/gario-ci --no-save playwright@1.58.2
       - run: npx --prefix tools/gario-ci playwright install chromium
       - run: node tools/gario-ci/browser.mjs
+        env:
+          GARIO_TEST: ${{ matrix.suite }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: super-gario-browser
+          name: super-gario-browser-${{ matrix.suite }}
           path: artifacts/super-gario
       - name: Screenshot fallback
         if: always()
