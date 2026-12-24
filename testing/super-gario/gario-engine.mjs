@@ -9,7 +9,11 @@ const cells=Array.from({length:MAP_H},(_,y)=>Array.from({length:MAP_W},(_,x)=>(x
 const rect=(x,y,w,h,type)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>=0&&i<MAP_W&&j>=0&&j<MAP_H)cells[j][i]=type};
 const woods=[[1,1,14,3],[1,4,4,5],[10,4,6,3],[1,17,5,8],[8,21,9,4],[12,17,3,4],[21,1,16,4],[21,5,5,3],[21,16,7,9],[31,16,6,9],[30,5,7,2],[34,9,3,6]];
 for(const a of woods)rect(...a,'forest');
-rect(16,1,3,24,'water');rect(19,1,1,24,'shore');
+// Authored river meanders through the woodland, retaining a single legal crossing.
+for(let y=1;y<MAP_H-1;y++){const left=y<=5?15:y>=15&&y<=21?17:16;rect(left,y,3,1,'water');rect(left+3,y,1,1,'shore')}
+rect(7,3,2,2,'grass');rect(12,4,2,1,'grass');rect(4,8,1,1,'grass');rect(1,17,1,2,'grass');rect(8,22,1,2,'grass');rect(15,20,2,2,'grass');rect(21,5,2,1,'grass');rect(24,4,1,1,'grass');rect(23,17,2,1,'grass');rect(31,16,2,1,'grass');rect(35,21,2,1,'grass');
+// Reassert the river after landscaping; no walkable gap around the bridge.
+for(let y=1;y<MAP_H-1;y++){const left=y<=5?15:y>=15&&y<=21?17:16;rect(left,y,3,1,'water');rect(left+3,y,1,1,'shore')}
 rect(3,11,13,3,'path');rect(3,9,3,2,'path');rect(7,7,3,5,'path');rect(8,5,3,2,'path');
 rect(20,11,17,3,'path');rect(30,7,3,5,'path');
 rect(6,15,3,6,'path');rect(6,19,6,2,'path');rect(13,9,3,8,'path');

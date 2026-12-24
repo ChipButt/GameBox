@@ -13,14 +13,14 @@ const HSH=(x,y)=>((Math.imul(x+17,73856093)^Math.imul(y+3,19349663))>>>0);
 const kind=(x,y)=>MAP[y]?.[x]||'forest',road=k=>['path','gate','bridge'].includes(k);
 function tile(g,c,r,x,y,w=16,h=16){const im=imgs.terrain;if(im?.complete&&im.naturalWidth)g.drawImage(im,c*16,r*16,16,16,Math.round(x),Math.round(y),w,h);else box(g,x,y,w,h,'#819e52')}
 function grass(g,x,y,dx,dy){const n=HSH(x,y)%11;tile(g,n<6?0:n%3,n<6?0:Math.floor(n/3)%3,dx,dy)}
-function pathArt(g,x,y,dx,dy){const n=road(kind(x,y-1)),s=road(kind(x,y+1)),l=road(kind(x-1,y)),r=road(kind(x+1,y));tile(g,!l&&r?4:l&&!r?6:5,!n&&s?0:n&&!s?2:1,dx,dy)}
-function water(g,x,y,dx,dy,tick,pond=false){let f=Math.floor(tick/14)%4;if(pond){const top=kind(x,y-1)!=='pond',bt=kind(x,y+1)!=='pond',l=kind(x-1,y)!=='pond',r=kind(x+1,y)!=='pond';tile(g,l?7:r?9:8,(top?10:bt?12:11)+f*3,dx,dy)}else{tile(g,x===16?7:x===18?9:8,11+f*3,dx,dy)}}
+function pathArt(g,x,y,dx,dy){const n=road(kind(x,y-1)),s=road(kind(x,y+1)),l=road(kind(x-1,y)),r=road(kind(x+1,y));tile(g,!l&&r?10:l&&!r?12:11,!n&&s?0:n&&!s?2:1,dx,dy)}
+function water(g,x,y,dx,dy,tick,pond=false){let f=Math.floor(tick/14)%4;if(pond){const top=kind(x,y-1)!=='pond',bt=kind(x,y+1)!=='pond',l=kind(x-1,y)!=='pond',r=kind(x+1,y)!=='pond';tile(g,l?7:r?9:8,(top?10:bt?12:11)+f*3,dx,dy)}else{tile(g,kind(x-1,y)!=='water'&&kind(x-1,y)!=='bridge'?7:kind(x+1,y)!=='water'&&kind(x+1,y)!=='bridge'?9:8,11+f*3,dx,dy)}}
 function forest(g,x,y,dx,dy){grass(g,x,y,dx,dy);const n=kind(x,y-1)==='forest',s=kind(x,y+1)==='forest',l=kind(x-1,y)==='forest',r=kind(x+1,y)==='forest';if(!n&&!s&&!l&&!r){tile(g,8,7+HSH(x,y)%3,dx,dy);return}tile(g,(!l&&r?0:l&&!r?2:1)+((HSH(x>>3,y>>3)%2)*3),!n&&s?7:n&&!s?9:8,dx,dy)}
 function woodBridge(g,x,y,dx,dy,open,tick){if(!open){water(g,Math.min(18,x),y,dx,dy,tick);if(x===16||x===19){tile(g,22,26+(y%2),dx,dy);box(g,dx+1,dy+3,14,2,col.ink)}return}tile(g,x===16?22:x===19?24:23,y===11?26:y===13?28:27,dx,dy)}
 function worldTile(g,x,y,dx,dy,s){const k=kind(x,y),tick=s.tick;if(k==='water'){water(g,x,y,dx,dy,tick);return}if(k==='pond'){water(g,x,y,dx,dy,tick,true);return}
  if(k==='forest'){forest(g,x,y,dx,dy);return}if(k==='bridge'){woodBridge(g,x,y,dx,dy,s.challenge.bridgeOpen,tick);return}if(k==='gate'){if(s.challenge.scout)pathArt(g,x,y,dx,dy);else{grass(g,x,y,dx,dy);tile(g,10+(x%2),26+(y%3),dx,dy)}return}
  if(k==='path'){pathArt(g,x,y,dx,dy);return}grass(g,x,y,dx,dy);
- if(k==='shore')tile(g,10,11+3*(Math.floor(tick/14)%4),dx,dy);
+ if(k==='shore')grass(g,x,y,dx,dy);
  if(k==='rocks')tile(g,x%2,26,dx,dy);
  if(k==='building'){const l=kind(x-1,y)!=='building',r=kind(x+1,y)!=='building',top=kind(x,y-1)!=='building';if(x>=31)tile(g,10+(l?0:r?2:1),top?26:27,dx,dy);else tile(g,l?4:5,top?26:27,dx,dy)}
 }
@@ -37,7 +37,7 @@ function landmark(g,s,x,y,overview=false){const q=(a)=>({x:a.x-x,y:a.y-y}),ch=s.
  tile(g,5,31,gd.x-8,gd.y-10);
  if(s.mode==='coop'){rune(g,a.x,a.y,ch.bridgeOpen||s.players.some(p=>Math.hypot(p.x-AT.plateA.x,p.y-AT.plateA.y)<10));rune(g,b.x,b.y,ch.bridgeOpen||s.players.some(p=>Math.hypot(p.x-AT.plateB.x,p.y-AT.plateB.y)<10));if(overview){label(g,'RUNE I',a.x,a.y-10);label(g,'RUNE II',b.x,b.y-10)}}
  else{tile(g,6,30,sw.x-8,sw.y-10);if(!ch.bridgeOpen)arrow(g,sw.x,sw.y-10)}
- box(g,goal.x-9,goal.y-12,18,18,col.deep);box(g,goal.x-7,goal.y-10,14,14,ch.warden?'#83bf89':'#b08e61');box(g,goal.x-3,goal.y-7,6,9,col.light);box(g,goal.x-5,goal.y-4,10,3,col.light);
+ tile(g,11,ch.warden?28:27,goal.x-8,goal.y-13);if(ch.warden)arrow(g,goal.x,goal.y-14,'#dcf3aa');
  if(s.mode==='solo'&&!ch.rescued){const cap=q(AT.captured);actor(g,s.players[0].name==='Gario'?'Luci':'Gario','S',false,s.tick,cap.x,cap.y);if(!ch.warden){box(g,cap.x-10,cap.y-15,20,2,col.deep);for(let i=-8;i<=8;i+=4)box(g,cap.x+i,cap.y-14,2,18,col.deep)}}
  if(overview){label(g,'VILLAGE GUIDE',gd.x,gd.y-13);label(g,s.mode==='solo'?'BRIDGE CRANK':'SUPPLY CACHE',cr.x,cr.y-12);label(g,'TONIC CACHE',he.x,he.y-12);label(g,'MOUNTAIN PASS',goal.x,goal.y-16)}
 }
@@ -50,7 +50,7 @@ function scene(g,s,camX,camY,width=VIEW,height=VIEW_H,overview=false){
  const subjects=[...s.foes.filter(f=>f.on).map(f=>({...f,enemy:true})),...s.players].sort((a,b)=>a.y-b.y);
  for(const p of subjects){const x=p.x-camX,y=p.y-camY;if(x<-30||y<-30||x>width+30||y>height+30)continue;
   if(p.enemy){bird(g,'rooster',s.tick,x,y,p.kind==='warden'?1.2:1);if(overview)label(g,p.kind==='warden'?'WARDEN':'SCOUT',x,y-20,col.gold)}
-  else{actor(g,p.name,p.face,p.moving,s.tick,x,y);box(g,x-9,y+7,18,2,col.deep);box(g,x-9,y+7,18*p.hp/p.maxHp,2,p.name==='Gario'?'#c9e79d':'#e6a8b7');label(g,p.name,x,y-14,p.name==='Gario'?'#b4e6a7':'#f0bacb')}
+  else{actor(g,p.name,p.face,p.moving,s.tick,x,y);box(g,x-9,y+7,18,2,col.deep);box(g,x-9,y+7,18*p.hp/p.maxHp,2,p.name==='Gario'?'#c9e79d':'#e6a8b7');label(g,p.name==='Gario'?'G':'L',x,y-13,p.name==='Gario'?'#b4e6a7':'#f0bacb')}
  }
 }
 function card(g,x,y,w,h){box(g,x+3,y+3,w,h,col.deep);box(g,x,y,w,h,col.panel);box(g,x,y,w,2,col.edge);box(g,x,y+h-2,w,2,col.edge);box(g,x,y,2,h,col.edge);box(g,x+w-2,y,2,h,col.edge)}

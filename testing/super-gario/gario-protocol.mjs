@@ -12,7 +12,7 @@ export class Authority{
  choose(slot,c){if(this.game||!names.includes(c))return false;const other=slot===0?this.guest:this.host;if(c===other)return false;if(slot===0)this.host=c;else if(slot===1&&this.guestToken)this.guest=c;else return false;return true}
  ready(now){return !!(this.host&&this.guest&&this.host!==this.guest&&this.connected(now))}
  connected(now){return !!(this.peer&&now-this.lastSeen<2500)}
- start(now){if(!this.ready(now)&&!this.game)return false;if(this.game){if(!this.connected(now))return false;return command(this.game,'start')}this.game=makeGame('coop',[this.host,this.guest]);return command(this.game,'start')}
+ start(now){if(!this.ready(now)&&!this.game)return false;if(this.game){if(!this.connected(now))return false;return command(this.game,'start')}this.game=makeGame('coop',[this.host,this.guest]);return true}
  receive(peer,m,now){if(peer!==this.peer||!m||typeof m!=='object')return false;
   if(m.t==='beat'){this.lastSeen=now;return true}
   if(m.t==='choose'){this.lastSeen=now;return this.choose(1,m.character)}

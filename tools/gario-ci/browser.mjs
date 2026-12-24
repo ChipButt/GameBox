@@ -23,7 +23,7 @@ try{
   const room=await startRoom(host.page,'online');await browse(guest.page,'online');await guest.page.locator('button[data-room="'+room+'"]').waitFor({timeout:15000});await guest.page.screenshot({path:artifact+'rpg-online-directory.png'});await guest.page.locator('button[data-room="'+room+'"]').click();
   await waitData(guest.page,'connected','true',65000);await waitData(host.page,'connected','true',10000);
   await guest.page.waitForFunction(()=>document.querySelector('#characterGario').disabled);await guest.page.locator('#characterLuci').click();await host.page.waitForFunction(()=>!document.querySelector('#startBtn').disabled);
-  await host.page.locator('#startBtn').click();await waitData(host.page,'phase','play');await waitData(guest.page,'phase','play');await assetsAndMap(host.page,'rpg-coop-map');
+  await host.page.locator('#startBtn').click();await waitData(host.page,'phase','story');await waitData(guest.page,'phase','story');await host.page.screenshot({path:artifact+'rpg-coop-story.png'});await host.page.locator('#restart').click();await waitData(host.page,'phase','play');await waitData(guest.page,'phase','play');await assetsAndMap(host.page,'rpg-coop-map');
   const before=await snap(host.page);await host.page.keyboard.down('ArrowRight');await guest.page.keyboard.down('ArrowRight');await new Promise(r=>setTimeout(r,350));await host.page.keyboard.up('ArrowRight');await guest.page.keyboard.up('ArrowRight');
   await host.page.waitForFunction(b=>JSON.parse(document.querySelector('#garioCanvas').dataset.snapshot).players.every((p,i)=>p.x>b.players[i].x+8),before);
   await guest.page.waitForFunction(b=>JSON.parse(document.querySelector('#garioCanvas').dataset.snapshot).players.every((p,i)=>p.x>b.players[i].x+8),before);

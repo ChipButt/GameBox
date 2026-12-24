@@ -201,7 +201,7 @@ function frame(now){
   else if(s.phase==='stage-complete')message('Stage complete! '+(role==='guest'?'Waiting for host.':'Press START.'));
   else if(s.phase==='lost')message('Try again. '+(role==='guest'?'Waiting for host.':'Press START.'));
   else if(s.phase==='finale')message('Mission complete!');
-  else message(role==='guest'?'Waiting for host to start the stage.':'Press START for stage '+(s.level+1));
+  else message(role==='guest'?'Waiting for host to start the stage.':'Press START to begin.');
  }else if(role==='idle')drawGame(canvas,null);
  if(!s)acc=0;
  requestAnimationFrame(frame)
