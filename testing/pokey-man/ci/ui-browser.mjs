@@ -112,7 +112,7 @@ async function reachDialogueAction(p,target){
  throw Error('Could not reach real dialogue action '+target);
 }
 async function dialogueLayout(p){
- const b=await p.evaluate(()=>{const d=document.querySelector('#display').getBoundingClientRect(),p=document.querySelector('.dialogue-box').getBoundingClientRect(),c=document.querySelector('#gameCanvas').getBoundingClientRect();return {ratio:p.height/d.height,top:p.top-d.top,bottom:d.bottom-p.bottom,screen:d.height,canvas:c.height,text:document.querySelector('.dialogue-text')?.getAttribute('aria-label')}});assert(b.ratio<=.49&&b.top>=b.screen*.5&&b.bottom<12,'dialogue only occupies lower portion of screen');assert(b.canvas>=b.screen-2,'native world remains visible');assert(b.text?.length>0,'accessible page text present');await canvas(p);return b;
+ const b=await p.evaluate(()=>{const d=document.querySelector('#display').getBoundingClientRect(),p=document.querySelector('.dialogue-box').getBoundingClientRect(),c=document.querySelector('#gameCanvas').getBoundingClientRect();return {ratio:p.height/d.height,top:p.top-d.top,bottom:d.bottom-p.bottom,screen:d.height,canvas:c.height,canvasVisible:getComputedStyle(document.querySelector('#gameCanvas')).visibility==='visible',text:document.querySelector('.dialogue-text')?.getAttribute('aria-label')}});assert(b.ratio<=.49&&b.top>=b.screen*.5&&b.bottom<12,'dialogue only occupies lower portion of screen');assert(b.canvasVisible&&b.canvas>=b.screen*.97,'native world remains visible inside bezel border');assert(b.text?.length>0,'accessible page text present');await canvas(p);return b;
 }
 async function completeSoloMentor(p,hero,w){
  const stage=async()=> (await save(p,hero))?.tutorial?.stage;
