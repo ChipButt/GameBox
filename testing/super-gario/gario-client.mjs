@@ -83,7 +83,7 @@ function menuTo(next){menu=next;scanEpoch++;scanBusy=false;updateLobby();
  if(next==='multi')message('Start a game or join one.');
  if(next==='network')message('Choose how to connect.');
  if(next==='solo')message('Choose your character.');
- if(next==='rooms'){message(networkMode==='local'?'Local Network · same network':'Online · waiting rooms');scanRooms(true)}
+ if(next==='rooms'){$('roomList').replaceChildren();delete $('roomList').dataset.rooms;$('roomListStatus').textContent='Finding games…';message(networkMode==='local'?'Local Network · same network':'Online · waiting rooms');scanRooms(true)}
 }
 async function scanRooms(force=false){
  if(role!=='idle'||menu!=='rooms'||scanBusy)return;const now=Date.now();if(!force&&now-lastList<3500)return;lastList=now;scanBusy=true;const epoch=scanEpoch;
@@ -190,7 +190,7 @@ function frame(now){
   if(wall-lastHostAt>3000){connected=false;if(joinAccepted)message('Waiting for host to reconnect…')}
   acc=0
  }else acc=0;
- if((role==='host'&&!authority?.peer||role==='guest'&&!joinAccepted)&&wall-lastHostAt>12000)showManual();
+ if(signal&&(role==='host'&&!authority?.peer||role==='guest'&&!joinAccepted)&&wall-lastHostAt>12000){showManual();if(networkMode==='local'&&!connected&&wall-lastHostAt<12500)message('Local connection slow. Try Online if your network blocks devices.')}
  const s=role==='solo'&&solo?snapshot(solo):role==='host'&&authority?.game?snapshot(authority.game):role==='guest'?renderGuest(now):null;
  if(s){drawGame(canvas,s);canvas.dataset.phase=s.phase;canvas.dataset.level=String(s.level);canvas.dataset.camera=String(Math.round(s.cam));canvas.dataset.foes=JSON.stringify(s.foes);canvas.dataset.challenge=JSON.stringify(s.challenge);canvas.dataset.players=JSON.stringify(s.players.map(p=>({name:p.name,x:p.x,y:p.y,hp:p.hp,ground:p.ground,vy:(role==='solo'?solo?.players.find(q=>q.name===p.name)?.vy:role==='host'?authority?.game?.players.find(q=>q.name===p.name)?.vy:null)??0})));
   const h=hint(s);if(hintBox.textContent!==h)hintBox.textContent=h;
