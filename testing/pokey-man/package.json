@@ -1,0 +1,1 @@
+{"name":"pokey-man-testing","private":true,"type":"module","scripts":{"test":"node --test tests/combat.test.js tests/world.test.mjs tests/network.test.mjs tests/world-integration.test.mjs"}}

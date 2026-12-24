@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#23252e"><meta name="apple-mobile-web-app-capable" content="yes"><title>Pokey Man | GameBox</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="handheld" aria-label="Pokey Man handheld game">
+<header class="top"><a href="../../#testing-collection" aria-label="Back to GameBox">‹ GameBox</a><span class="pocket-brand">CHIP IN <i>POCKET</i></span><span class="power"><i></i> POWER</span></header>
+<section class="bezel"><div class="bezel-line"><span>DOT MATRIX</span><i></i><span>STEREO</span></div><div class="display" id="display">
+<canvas id="gameCanvas" width="240" height="280" aria-label="Pokey Man game world"></canvas>
+<div id="worldHud" class="world-hud" hidden><div class="area-strip"><span id="areaName">Little Thrustwick</span><span id="worldClock">Morning</span></div><div class="hud-stats" id="hudStats"></div></div>
+<div class="objective" id="objective" hidden></div><div id="prompt" class="interact-prompt" hidden></div>
+<div id="screenPanel" class="screen-panel"><div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p><div class="loader">Loading the region…</div></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</div><div class="lcd"><b>LCD</b><i></i><i></i><i></i></div></section>
+<div class="wordmark"><strong>CHIP IN <small>POCKET SYSTEM</small></strong><span>POKEY MAN</span></div>
+<div class="controls">
+<div class="dpad" role="group" aria-label="Direction controls">
+<div class="dpad-body"></div><button type="button" data-control="north" class="up" aria-label="Up">▲</button><button type="button" data-control="west" class="left" aria-label="Left">◀</button><span class="center"></span><button type="button" data-control="east" class="right" aria-label="Right">▶</button><button type="button" data-control="south" class="down" aria-label="Down">▼</button>
+</div>
+<div class="action-well"><div class="action-buttons"><button type="button" data-control="b" aria-label="B Back">B</button><button type="button" data-control="a" aria-label="A Confirm">A</button></div></div>
+</div>
+<footer class="lower"><div class="small-controls"><div><button type="button" data-control="select" aria-label="Select"></button><span>SELECT</span></div><div><button type="button" data-control="start" aria-label="Start"></button><span>START</span></div></div><div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></footer>
+</main>
+<script type="module" src="game.js"></script>
+</body></html>
