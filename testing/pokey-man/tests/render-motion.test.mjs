@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sampleMotion,clearWorldCache} from '../renderer.js';
+const hero=(x,y,id='GARIO')=>({id,x,y,dir:'north',player:true});
+test('native actor interpolates every pixel update smoothly, not tile snap',()=>{clearWorldCache();const a=sampleMotion(hero(5,7),'O01',0);assert.equal(a.y,7);const start=sampleMotion(hero(5,6),'O01',10);assert.equal(start.y,7);const samples=[40,70,100,130].map(t=>sampleMotion(hero(5,6),'O01',t));assert(samples.every(s=>s.walking&&s.y>6&&s.y<7));assert(samples.every((s,i)=>i===0||s.y<samples[i-1].y));assert.equal(sampleMotion(hero(5,6),'O01',155).y,6)});
+test('new held-direction steps start from the actual previous visual position',()=>{clearWorldCache();sampleMotion(hero(5,7),'O01',0);sampleMotion(hero(5,6),'O01',10);const before=sampleMotion(hero(5,6),'O01',100),next=sampleMotion(hero(5,5),'O01',100);assert.equal(next.y,before.y);assert(sampleMotion(hero(5,5),'O01',170).y<next.y);assert.equal(sampleMotion(hero(5,5),'O01',245).y,5)});
+test('actual map transition and long position correction snap intentionally, two seat motions independent',()=>{clearWorldCache();sampleMotion(hero(2,2),'O01',0);sampleMotion(hero(3,2,'LUCI'),'O01',0);const b=sampleMotion(hero(3,1,'LUCI'),'O01',10);assert.equal(b.y,2);assert.equal(sampleMotion(hero(2,2),'O01',80).y,2);assert.equal(sampleMotion(hero(2,8),'O01',100).y,8);assert.equal(sampleMotion(hero(9,5),'I105',101).x,9)});

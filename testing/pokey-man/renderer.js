@@ -58,7 +58,7 @@ function sceneryFor(m){if(sceneryCache.has(m.id))return sceneryCache.get(m.id);c
  sceneryCache.set(m.id,result);return result;
 }
 const moving=new Map();let baseLayer=null;
-function sampleMotion(a,mapKey,now){
+export function sampleMotion(a,mapKey,now){
  let old=moving.get(a.id);
  const sample=(p)=>{const f=Math.max(0,Math.min(1,(now-p.t)/p.duration));return {x:p.fromX+(p.x-p.fromX)*f,y:p.fromY+(p.y-p.fromY)*f,walking:f<1&&(p.x!==p.fromX||p.y!==p.fromY)}};
  if(!old||old.map!==mapKey){old={map:mapKey,x:a.x,y:a.y,fromX:a.x,fromY:a.y,t:now,duration:145};moving.set(a.id,old)}
