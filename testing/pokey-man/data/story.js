@@ -1,14 +1,14 @@
 // Original dialogue for Pokey Man. Names and encounter IDs are the canonical game register.
 // Production placement/rarity text belongs in challengeRule, not spoken dialogue.
 export const QUEST_DIALOGUE={
- 'I105:mentor':"Percy Poke: Welcome to Little Thrustwick! A good reputation takes more than a handsome pose. Here is your Little Black Book: every challenger has a signature worth learning. We start with a simple sword lesson. No cheating, no showing off. Well... a little showing off.",
+ 'I105:mentor':"Swinger Sam: Good to see you back. Little Thrustwick is home, but the eight establishments take you far beyond it. Your Book records every signature you earn. Let's begin your first proper lesson here, before you follow the missing-manual trail.",
  'O02:witness1':"The market trader lowered her voice. 'The invitations vanished after the stall was knocked over. I saw a ledger being carried towards the backroom. Ask the clerk about the missing entry.'",
  'O02:witness2':"A tailor straightened his cuffs. 'Whoever took it wanted to look properly official. Their receipt was terribly convincing until I noticed it was signed twice.'",
  'I101:witness3':"Clive checks the booking ledger. 'One invitation, three conflicting entries! The genuine record carries the clerk's own mark. Match the paper trail and I can book you in.'",
  'I106:stall':"A broken stall lies across the boards. The packing slip lists teaching manuals, not ordinary market goods. A torn invitation bears the same ledger mark.",
  'I106:RandySassy':"I'm Randy!\nAnd I'm Sassy!\nAnd we're the Gang Bangers!\nRandy: I was told to leave a mark!\nSassy: Not your NAME in the ledger, you absolute plum. Come on!",
  'I106:ledger':"Among the scattered papers is Randy's signed ledger. It points to an orchard delivery of stolen teaching manuals. There's a list of eight establishments beside it.",
- 'I105:report':"Percy: This is more than petty theft. Someone wants to control how everyone learns. Take your Silver Tongue Badge to Tanglewood. The gardens' instructors may know where these manuals went.",
+ 'I105:report':"Sam: This is more than petty theft. Someone wants to control how everyone learns. Take your Silver Tongue Badge to Tanglewood. The gardens' instructors may know where these manuals went.",
  'O04:guide':"Fern Leaf: Welcome to Tanglewood. The Pairing Parlour teaches timing and trust; nobody gets through the old garden locks by showing off alone. I can lend a hand if you're travelling on your own.",
  'I205:manuals':"Inside the orchard crates are missing manuals and a suspicious stack of counterfeit lesson tickets. One manual is open to the page on teamwork. Apparently nobody here read it.",
  'I205:specialistList':"Sassy: Fine. Here's your list. The next shipment goes through Stamina Strand. Randy: They said it would be a lasting business! Sassy: At this rate it'll last till Tuesday.",
@@ -30,7 +30,7 @@ export const QUEST_DIALOGUE={
  'I803:gateAuthority':"The gate officer studies the evidence and counts your eight badges. 'You have earned your place at the summit. The competition will stay open to every legitimate challenger. Good luck up there.'",
  'I901:registration':"The registrar looks up from the bracket. 'Eight badges, signed evidence and a fine reputation. Welcome to the Elite Foreplay. Four masters await. Rest between matches, change your loadout, and have a proper go.'",
  'O30:epilogue':"The summit is quiet at last. The Grand Missionary's monopoly is over, and the region's instructors are free to teach again. Gario and Luci watch the lights of Double Entendre below. All that travelling, all those ridiculous names... and what a view. The champions' journey is over, but the Little Black Book still has stories left to find.",
- 'O01:intro':"Welcome to Little Thrustwick, the smallest town with the biggest ambitions. Follow Market Lane to Percy Poke's study and learn your first signature."
+ 'O01:intro':"Welcome home to Little Thrustwick. Follow Market Lane to Swinger Sam’s study. He’ll help you record your first signature and find out what’s been happening around town."
 };
 export const CHALLENGE_DIALOGUE={
  C001:"A sword is only as clever as the hand holding it. Show me a clean Pokey Slap, then we'll talk about the tricks worth learning.",

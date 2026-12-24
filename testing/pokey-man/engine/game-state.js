@@ -37,9 +37,21 @@ function nearSlots(m,x,y,state,{exclude=[],maxDepth=6}={}){
  }
  return out;
 }
+// Migrate only saved UI text tied to the renamed C001 mentor; player-selected names stay unchanged.
+const OLD_MENTOR=/\b(?:Duelist )?Percy(?: Poke)?\b/gi;
+function migrateMentorText(text){return typeof text==='string'?text.replace(OLD_MENTOR,match=>/Poke/i.test(match)?'Swinger Sam':'Sam'):text;}
+export function migrateMentorState(state){
+ if(!state||typeof state!=='object')return state;
+ const rename=value=>{if(typeof value==='string')return migrateMentorText(value);if(Array.isArray(value))return value.map(rename);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,rename(v)]));return value;};
+ const patch={};
+ for(const key of ['notice','interaction','interactions','travel'])if(state[key]!=null){const next=rename(state[key]);if(JSON.stringify(next)!==JSON.stringify(state[key]))patch[key]=next;}
+ if(state.battle){const b=state.battle,actors=b.actors?.map(a=>b.encounterId==='C001'&&a.side==='enemy'?{...a,name:migrateMentorText(a.name)}:a),logs=rename(b.log);if(JSON.stringify(actors)!==JSON.stringify(b.actors)||JSON.stringify(logs)!==JSON.stringify(b.log))patch.battle={...b,actors,log:logs};}
+ return Object.keys(patch).length?{...state,...patch}:state;
+}
 // Recover only old positions that now overlap complete scenery or a solid actor.
 export function recoverState(state){
  if(!validateState(state))return state;
+ state=migrateMentorState(state);
  const m=WORLD[state.mapId],entries=Object.entries(state.players),same=entries.length===2&&entries[0][1].x===entries[1][1].x&&entries[0][1].y===entries[1][1].y;
  const occupied=entries.map(([_,p])=>same||!!World.npcOccupant(m,p.x,p.y,state.helper?.id));
  const scenic=entries.map(([_,p])=>!tileWalkable(m,p.x,p.y,state.quest)&&m.scenicIslands?.some(z=>p.x>=z.x&&p.x<z.x+z.width&&p.y>=z.y&&p.y<z.y+z.height));

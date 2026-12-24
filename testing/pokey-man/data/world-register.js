@@ -309,7 +309,7 @@ export const MAP_REGISTER = {
  "I105": {
   "id": "I105",
   "region": "R01",
-  "name": "Percy Poke's Study",
+  "name": "Swinger Sam's Study",
   "width": 20,
   "height": 14,
   "parent": "O02",
@@ -751,10 +751,10 @@ export const MAP_REGISTER = {
 export const ENCOUNTER_PLACEMENT = [
  {
   "encounter_id": "C001",
-  "character": "Duelist Percy Poke — patient sword tutor",
+  "character": "Swinger Sam — patient sword tutor",
   "region": "R01",
   "map_ids": "I105",
-  "discovery": "Percy's Study; compulsory introductory duel, return anytime",
+  "discovery": "Sam's Study; compulsory introductory duel, return anytime",
   "native_art_slot": "P50/V01",
   "rarity": "Common",
   "target_level": "1",

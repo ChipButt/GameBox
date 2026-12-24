@@ -22,7 +22,7 @@ for(const members of [['GARIO'],['LUCI'],['GARIO','LUCI']])test('fresh guided le
  for(const id of members)assert.ok(tileWalkable(WORLD.I105,s.players[id].x,s.players[id].y,s.quest));
  assert.strictEqual(send(s,members[0],'interact',{target:'C001'}),s);
  assert.strictEqual(send(s,members[0],'move',{dir:'east'}),s);
- for(const id of members)s=send(s,id,'tutorialContinue');
+ for(let page=0;page<3;page++){for(const id of members)s=send(s,id,'tutorialContinue');if(page<2)assert.equal(s.tutorial.stage,'intro');}
  assert.equal(s.tutorial.stage,'approach');
  assert.strictEqual(send(s,members[0],'tutorialContinue'),s);
  assert.strictEqual(send(s,members[0],'interact',{target:'I105>O02'}),s);
@@ -56,7 +56,7 @@ test('saved existing state unaffected by default, tutorial actor validation and 
  assert.equal(isTutorialActive(raw),false);
  let s=beginTutorial(raw);assert.strictEqual(beginTutorial(s),s);
  assert.strictEqual(send(s,'BAD','move',{dir:'east'}),s);
- s=send(s,'GARIO','tutorialContinue');assert.equal(s.tutorial.stage,'intro');s=send(s,'LUCI','tutorialContinue');assert.equal(s.tutorial.stage,'approach');
+ for(let page=0;page<3;page++){s=send(s,'GARIO','tutorialContinue');assert.equal(s.tutorial.stage,'intro');assert.ok(tutorialPrompt(s,'GARIO').waiting);assert.strictEqual(send(s,'GARIO','tutorialContinue'),s);s=send(s,'LUCI','tutorialContinue');}assert.equal(s.tutorial.stage,'approach');
  s=nearMentor(s,'GARIO');assert.equal(s.tutorial.stage,'approach');assert.ok(tutorialPrompt(s,'GARIO').waiting);
  s=nearMentor(s,'LUCI');s=send(s,'GARIO','use',{itemId:'CON01'});assert.equal(s.tutorial.stage,'inventory');s=send(s,'LUCI','use',{itemId:'CON01'});
  const g=actionFor(s,'GARIO','guard');s=send(s,'GARIO','battle',{action:g});assert.equal(s.battle.round,1);assert.strictEqual(send(s,'GARIO','battle',{action:g}),s);

@@ -6,9 +6,9 @@ const id=(prefix,n)=>prefix+String(n).padStart(2,'0');
 const step=(map,type,target,label)=>({map,type,target,label});
 const I=(m,t,l)=>step(m,'interact',t,l), D=(m,t,l)=>step(m,'duel',t,l), P=(m,t,l)=>step(m,'puzzle',t,l), V=(m,l)=>step(m,'enter',m,l), A=(m,t,l)=>step(m,'action',t,l);
 const mains=[
-['A Book Worth Keeping',[],[I('I105','mentor','Meet Percy Poke'),D('I105','C001','Win the introductory lesson'),A('I105','equip:T001','Equip Pokey Slap'),A('I105','use:Quick Sip','Practise using a recovery item')],{flag:'book',coins:100}],
+['A Book Worth Keeping',[],[I('I105','mentor','Meet Swinger Sam'),D('I105','C001','Win the introductory lesson'),A('I105','equip:T001','Equip Pokey Slap'),A('I105','use:Quick Sip','Practise using a recovery item')],{flag:'book',coins:100}],
 ['Smooth Talk, Sharp Looks',[],[I('O02','witness1','Ask the first patron'),I('O02','witness2','Ask the second patron'),I('I101','witness3','Check the booking ledger'),P('I101','E01','Compare the evidence'),D('I102','C012','Challenge Beau Dacious')],{badge:'E01',coins:180}],
-["What's Missing from the Market?",[],[I('I106','stall','Inspect the displaced stall'),I('I106','RandySassy','Hear Randy and Sassy explain themselves'),I('I106','ledger','Retrieve the signed ledger'),I('I105','report','Report to Percy')],{flag:'C01',coins:110}],
+["What's Missing from the Market?",[],[I('I106','stall','Inspect the displaced stall'),I('I106','RandySassy','Hear Randy and Sassy explain themselves'),I('I106','ledger','Retrieve the signed ledger'),I('I105','report','Report to Sam')],{flag:'C01',coins:110}],
 ['It Takes Two',['E01'],[I('O04','guide','Find the garden resident'),P('O05','P02a','Open the first paired route'),P('I202','P02b','Swap sides and unlock the practice hall'),D('I202','C024','Challenge Dee Light')],{badge:'E02',coins:220}],
 ["Don't Count Your Chickens",[],[P('I205','crateMaze','Find the hidden route through the crates'),I('I205','manuals','Recover the missing manuals'),D('I205','C013','Challenge Randy'),D('I205','C014','Challenge Sassy'),I('I205','specialistList','Recover the specialist list')],{flag:'C02',coins:130}],
 ['Built to Last',[],[I('I301','rules','Read the endurance rules'),P('I302','endurance','Complete the three endurance stations'),D('I302','C035','Challenge Ivor Longun')],{badge:'E03',coins:260}],
@@ -59,7 +59,7 @@ const sides=[
 ['Echoes of Experience','SQ21+SQ22',[D('I606','C068','Challenge Vault Virtuoso')],{coins:260}],
 ['An Honest Night Out','MQ13',[I('I706','offerA','Compare the first offer'),I('O24','offerB','Check the second offer'),P('I706','honestOffer','Identify the honest receipt')],{item:'resistance accessory'}],
 ['The Right Company','MQ14',[I('I703','preferenceA','Read the stated preference'),P('I704','P12b','Match the consenting participants')],{flag:'traderDiscount',coins:180}],
-['A Return to the Source','MQ14',[I('O25','sourceLedger','Collect the authenticated ledger'),I('I105','sourceReport','Return the ledger to Percy')],{item:'advanced tonic'}],
+['A Return to the Source','MQ14',[I('O25','sourceLedger','Collect the authenticated ledger'),I('I105','sourceReport','Return the ledger to Sam')],{item:'advanced tonic'}],
 ['Private Performance','SQ25+SQ26',[I('I706','privateAudience','Ask for the late evening audience'),D('I706','C080','Challenge the Unruffled Duchess')],{coins:280}],
 ['Practice Makes Perfect','E08',[P('I802','advancedDrill','Pass the optional balanced-loadout drill')],{item:'equipment upgrade token'}],
 ['Stairway Shortcut','E08+T056',[P('O27','stairLatch','Open the marked stair latch'),I('O18','stairConfirm','Confirm the crypt-side stairs')],{flag:'cryptShortcut',item:'Travel Token'}],
@@ -246,7 +246,7 @@ for(const [map,ids] of Object.entries({I106:['RandySassy'],I406:['C013','C014','
 for(const h of HELPERS)place(WORLD[h.home],'npc',h.id,h.name,{helperId:h.id,spriteId:'H'+String(Number(h.region.slice(-1))).padStart(2,'0'),dialogue:'I know these local routes. Ask me to help with the area puzzles.'},[3,3]);
 for(const q of Object.values(QUESTS))for(const st of q.steps){if(st.type!=='interact'&&st.type!=='puzzle')continue;const m=WORLD[st.map];if(!m)continue;if(m.objects.some(o=>o.id===st.target))continue;const n=m.objects.length,x=3+(n*5)%Math.max(1,m.width-6),y=3+(n*7)%Math.max(1,m.height-6);
  place(m,'object',st.target,st.label,{questId:q.id,kind:st.type,dialogue:questDialogue(st.map,st.target,st.label)},[x,y],m.id==='I706'?(_,yy)=>yy<10:null);}
-for(const [map,id,name,text] of [['I803','watchBell','Watchman’s Bell','The gate officer will issue the bell once all eight badges and evidence are submitted.'],['O10','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['O27','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['I706','wildAdmission','The Wild Side reception','Ask for an invitation and choose your visit daypart.'],['O01','intro','Welcome to Little Thrustwick','Find Percy Poke in his study along Market Lane.']])place(WORLD[map],'object',id,name,{kind:'interact',dialogue:questDialogue(map,id,text)},[mid(WORLD[map].width),4],map==='I706'?(_,y)=>y<10:null);
+for(const [map,id,name,text] of [['I803','watchBell','Watchman’s Bell','The gate officer will issue the bell once all eight badges and evidence are submitted.'],['O10','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['O27','watchGate','Sleeping Watchman','I am off duty until I hear the proper bell.'],['I706','wildAdmission','The Wild Side reception','Ask for an invitation and choose your visit daypart.'],['O01','intro','Welcome to Little Thrustwick','Find Swinger Sam in his study along Market Lane.']])place(WORLD[map],'object',id,name,{kind:'interact',dialogue:questDialogue(map,id,text)},[mid(WORLD[map].width),4],map==='I706'?(_,y)=>y<10:null);
  export function getInteractions(map,x,y,s){const m=typeof map==='string'?WORLD[map]:map;return [...m.portals.map(p=>({...p,kind:'portal',name:p.label,locked:!canEnter(p,s)})),...m.npcs,...m.objects].filter(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<=1);}
 export function encounterAvailable(enc,s,map){const n=enc.encounterId||enc.id;
  if(wildIds.has(n))return map==='I706'&&(s.visit?.phase==='active'||s.visit?.phase==='pendingBattle'&&s.visit.pendingEncounter===n)&&s.visit.daypart===({C075:'morning',C076:'evening',C078:'afternoon'}[n])&&s.flags['wildQualified:'+n];
@@ -372,7 +372,7 @@ for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.
     if(candidates.length){const old={x:p.x,y:p.y};if(old.x!==candidates[0]||old.y!==y){m.tiles[old.y][old.x]='p';p.x=candidates[0];p.y=y;m.tiles[y][p.x]=p.gate?'q':'d';}}
    }
  }
- // Percy's study: one composed room with its furniture anchored to actual walls.
+ // Sam's study: one composed room with its furniture anchored to actual walls.
  if(m.id==='I105'){
    for(let y=1;y<m.height-1;y++)for(let x=1;x<m.width-1;x++)if(['c','o','w','f','l','r','t'].includes(m.tiles[y][x]))m.tiles[y][x]='p';
    const furniture=[[5,0,11,4,'w','wall','windowWall'],[1,1,4,2,'c','counter','counter'],[16,1,2,2,'c','counter','drawerDouble'],[13,4,4,2,'c','counter','counter'],[17,4,2,2,'c','counter','drawerDouble'],[1,5,2,2,'c','counter','drawerDouble'],[17,6,2,2,'c','counter','drawerDouble']];

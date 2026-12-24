@@ -3,11 +3,13 @@ import {CATALOGUE,BY_ENCOUNTER,BY_TECHNIQUE} from './data/catalogue.js';
 import {ITEMS,EQUIPMENT,heroStats,masteryForXP,rankForXP,MASTERY} from './engine/progression.js';
 import {legalActions,moveStats,COMBOS,effectiveness} from './engine/combat.js';
 import {makeState,applyAction,validateState,recoverState,readSolo,saveSolo,interactions,availableShopItems,interactionFor} from './engine/game-state.js';
+import {dialoguePages,trimSpeaker} from './engine/dialogue.js';
 import {tutorialPrompt,isTutorialActive} from './engine/tutorial.js';
 import {PokeyNetwork} from './engine/network.js';
 import {paintWorld,drawPortrait,drawIcon,preloadArt,clearWorldCache} from './renderer.js';
 const $=id=>document.getElementById(id),panel=$('screenPanel'),cv=$('gameCanvas'),display=$('display'),hud=$('worldHud'),toast=$('toast'),esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
 const {WORLD,getActiveObjective,getQuestJournal}=World;
+let dialogue=null,dialogueTimer=null;
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='main',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
 const btn=(text,action,extra='',primary=false)=>'<button type="button" class="game-button'+(primary?' primary':'')+'" data-act="'+esc(action)+'" '+extra+'>'+esc(text)+'</button>';
 const menu=(items)=>'<div class="menu-list">'+items.map(([txt,act,primary])=>btn(txt,act,'',primary)).join('')+'</div>';
@@ -18,7 +20,7 @@ const heroLabel=id=>id==='GARIO'?'Gareth':'Luci';
 const myInteraction=()=>game?interactionFor(game,localId):null;
 const pct=(n,max)=>Math.round(Math.max(0,Math.min(1,n/Math.max(1,max)))*100);
 const meter=(n,max,blue=false)=>'<span class="meter'+(blue?' blue':'')+'"><i style="width:'+pct(n,max)+'%"></i></span>';
-function show(html,cls=''){if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');panel.innerHTML=html;panel.scrollTop=0;const choices=controls(),primary=choices.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;choices[focus]?.classList.add('focus-mark');bindPortraits();}
+function show(html,cls=''){clearDialogue();if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');panel.innerHTML=html;panel.scrollTop=0;const choices=controls(),primary=choices.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;choices[focus]?.classList.add('focus-mark');bindPortraits();}
 let lastFxKey='';
 function bindPortraits(){
  for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
@@ -58,7 +60,7 @@ function worldHUD(){if(!game){hud.hidden=true;$('objective').hidden=true;$('prom
  if(hud.hidden)return;let m=WORLD[game.mapId];$('areaName').textContent=m.name;$('worldClock').textContent=game.visit?.phase==='active'?game.visit.remaining+' steps':game.quest.daypart;
  $('hudStats').innerHTML=Object.entries(game.players).map(([id,p])=>'<div>'+esc(p.hero.name)+'  Lv'+stats(p.hero).level+' · '+p.hero.stamina+'/'+stats(p.hero).maxStamina+meter(p.hero.stamina,stats(p.hero).maxStamina)+'</div>').join('');
  const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;$('objective').textContent=lesson?(lesson.body||lesson.title):navigateHint();
- let x=interactions(game,localId)[0];if(lesson?.stage==='approach'){const mentor=m.npcs.find(n=>n.encounterId==='C001'||n.id==='C001');const p=game.players[localId];if(mentor&&Math.abs(mentor.x-p.x)+Math.abs(mentor.y-p.y)<=1){$('prompt').hidden=false;$('prompt').textContent='A  Talk to Percy'}return}if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;$('prompt').textContent='A  '+(x.name||x.label||'Interact')}
+ let x=interactions(game,localId)[0];if(lesson?.stage==='approach'){const mentor=m.npcs.find(n=>n.encounterId==='C001'||n.id==='C001');const p=game.players[localId];if(mentor&&Math.abs(mentor.x-p.x)+Math.abs(mentor.y-p.y)<=1){$('prompt').hidden=false;$('prompt').textContent='A  Talk to Sam'}return}if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;$('prompt').textContent='A  '+(x.name||x.label||'Interact')}
 }
 function menuOpening(){return '<div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p>'+menu([['Single Player','solo',true],['Multiplayer','multi'],['How to play','help'],['Credits','credits']])+'</div>'}
 function heroCards(){return '<div class="grid2">'+['GARIO','LUCI'].map(id=>{const taken=mode==='coop'&&networkStatus.peerHero===id;return '<button class="hero-card '+((mode==='coop'?networkStatus.hero:selected)===id?'selected':'')+'" data-act="hero:'+id+'" aria-pressed="'+((mode==='coop'?networkStatus.hero:selected)===id)+'" '+(taken?'disabled':'')+'><canvas data-sprite="'+id+'"></canvas><strong>'+heroLabel(id).toUpperCase()+(taken?' · Taken':'')+'</strong><small>'+ (id==='GARIO'?'Power & flexibility':'Quick rhythm & mojo')+'</small>'+((mode==='coop'?networkStatus.hero:selected)===id?'<span class="hero-selected">SELECTED</span>':'<span class="hero-selected blank" aria-hidden="true">SELECTED</span>')+'</button>'}).join('')+'</div>'}
@@ -81,23 +83,72 @@ function renderBattle(){
  }).join('')+'</div><div class="battle-footer">'+(lesson?.stage==='battleAttack'?'':btn('Guard','battleGuard','',lesson?.stage==='battleGuard'))+(lesson&&['battleAttack','battleGuard'].includes(lesson.stage)?'':btn('Item','battleItems'))+(partners.some(a=>a.helper)?btn(helperMove?'Helper ✓':'Helper','battleHelper'):'')+(!b.mandatory?btn('Flee','battleFlee'):'')+'</div>';
  show(html,'battle');
 }
-function renderInteraction(i){let e=i.entity,type=i.type,name=e.name||e.label||'Interaction';let html='<div class="dialog-body">'+(e.encounterId?'<canvas class="speaker-portrait" data-sprite="'+(BY_ENCOUNTER[e.encounterId]?e.encounterId:'C089')+'"></canvas>':'')+'<div class="dialog-copy"><strong>'+esc(name)+'</strong><p>'+esc(i.message||e.dialogue||'')+'</p></div></div>';
+function clearDialogue(){if(dialogueTimer)clearInterval(dialogueTimer);dialogueTimer=null;dialogue=null}
+const reply=(label,act,primary=false)=>({label,act,primary});
+function showDialogue(name,text,actions=[],opts={}){
+ const width=display.clientWidth||270;panel.className='screen-panel dialogue-box';const font=parseFloat(getComputedStyle(panel).fontSize)||11,columns=Math.max(24,Math.floor((width-28)/(font*.64))),maxLines=actions.length>4?2:3;
+ const body=trimSpeaker(text,name),key=JSON.stringify([game?.mapId,localId,name,body,actions.map(a=>a.act),opts.key||'',!!opts.waiting]);
+ screen='world';$('objective').hidden=true;$('prompt').hidden=true;toast.hidden=true;clearTimeout(noticeTimer);
+ if(dialogue?.key===key&&panel.classList.contains('dialogue-box'))return;
+ clearDialogue();
+ dialogue={key,name,pages:dialoguePages(body,columns,maxLines),page:0,shown:0,actions,choicePage:0,locked:!!opts.locked,waiting:!!opts.waiting};
+ panel.hidden=false;panel.className='screen-panel dialogue-box';paintDialogue(true);
+}
+function dialogueReady(){return !!dialogue&&dialogue.shown>=dialogue.pages[dialogue.page].length}
+function dialogueFooter(){
+ if(!dialogue)return;const footer=panel.querySelector('.dialogue-controls');if(!footer)return;
+ const final=dialogue.page===dialogue.pages.length-1,ready=dialogueReady();
+ if(!ready||!final){footer.innerHTML='<button class="dialogue-next" data-act="dialogueAdvance" aria-label="'+(!ready?'Show remaining text':'Next page')+'">'+(ready?'Next':'A')+'<span class="dialogue-chevron" aria-hidden="true"></span></button>'}
+ else if(dialogue.waiting||!dialogue.actions.length){footer.innerHTML='<div class="dialogue-wait">Waiting for your partner…</div>'}
+ else {
+  const start=dialogue.choicePage*4,shown=dialogue.actions.slice(start,start+4);
+  footer.innerHTML='<div class="dialogue-options">'+shown.map(a=>btn(a.label,a.act,'',a.primary)).join('')+'</div>'+(dialogue.actions.length>4?'<div class="dialogue-option-nav">'+(start>0?'<button class="dialogue-next" data-act="dialoguePrevChoices">Back choices</button>':'')+(start+4<dialogue.actions.length?'<button class="dialogue-next" data-act="dialogueNextChoices">More choices</button>':'')+'</div>':'');
+ }
+ const options=controls(),primary=options.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;options[focus]?.classList.add('focus-mark');
+}
+function paintDialogue(animate){
+ if(!dialogue)return;clearInterval(dialogueTimer);dialogueTimer=null;
+ const page=dialogue.pages[dialogue.page],reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!animate||reduce)dialogue.shown=page.length;
+ panel.innerHTML='<div class="dialogue-heading"><strong>'+esc(dialogue.name)+'</strong>'+(dialogue.pages.length>1?'<span>'+String(dialogue.page+1)+'/'+dialogue.pages.length+'</span>':'')+'</div><div class="dialogue-text" role="status" aria-label="'+esc(page)+'"><span aria-hidden="true">'+esc(page.slice(0,dialogue.shown))+'</span></div><div class="dialogue-controls"></div>';
+ dialogueFooter();
+ const state=dialogue,span=panel.querySelector('.dialogue-text span');
+ if(dialogue.shown<page.length){dialogueTimer=setInterval(()=>{if(dialogue!==state||!panel.classList.contains('dialogue-box')){clearInterval(dialogueTimer);dialogueTimer=null;return}state.shown=Math.min(page.length,state.shown+2);span.textContent=page.slice(0,state.shown);if(state.shown===page.length){clearInterval(dialogueTimer);dialogueTimer=null;dialogueFooter()}},17)}
+}
+function advanceDialogue(){
+ if(!dialogue)return;
+ if(!dialogueReady()){dialogue.shown=dialogue.pages[dialogue.page].length;paintDialogue(false);return}
+ if(dialogue.page+1<dialogue.pages.length){dialogue.page++;dialogue.shown=0;paintDialogue(true);return}
+ if(dialogue.waiting)return;
+ const b=controls(),target=b[Math.min(focus,b.length-1)];if(target&&target.dataset.act!=='dialogueAdvance')chooseAction(target.dataset.act,target);
+}
+function dismissDialogue(){
+ if(!dialogue||dialogue.locked)return;
+ const leave=dialogue.actions.find(a=>a.act==='choice:close'||a.act==='closeShop');
+ if(leave)chooseAction(leave.act,null);
+}
+function renderInteraction(i){
+ const e=i.entity,type=i.type,name=e.name||e.label||'Interaction';let text=i.message||e.dialogue||'',actions=[],locked=false;
  if(type==='npc'){
-   let okay=World.encounterAvailable?.(e,game.quest,game.mapId)!==false;
-   if(!okay&&['C075','C076','C078'].includes(e.encounterId)){html+=tiny('Ask at reception to qualify for this time of day.')+'<div class="dialog-actions">'+btn('Leave','choice:close')+'</div>'}
-   else html+='<div class="dialog-actions">'+(okay?btn('Challenge','choice:duel','',true):tiny('Not available yet.'))+btn('Leave','choice:close')+'</div>';
- }else if(type==='helper'){html+='<div class="dialog-actions">'+(mode==='solo'?btn('Recruit','choice:recruit','',true):'')+btn('Leave','choice:close')+'</div>'}
+  let okay=World.encounterAvailable?.(e,game.quest,game.mapId)!==false;
+  if(!okay&&['C075','C076','C078'].includes(e.encounterId))text+='\nAsk at reception to qualify for this time of day.';
+  else if(!okay)text+='\nNot available yet.';
+  if(okay)actions.push(reply('Challenge','choice:duel',true));actions.push(reply('Leave','choice:close',!okay));
+ }else if(type==='helper'){if(mode==='solo')actions.push(reply('Recruit','choice:recruit',true));actions.push(reply('Leave','choice:close',mode!=='solo'))}
  else if(type==='puzzle'){
-   const pid=e.puzzleId||e.id,p=World.PUZZLES?.[pid],progress=game.quest.puzzles?.[pid];
-   if(p){html+='<p>'+esc(p.clue)+'</p><p class="fine">Stations completed: '+(progress?.progress||Object.keys(progress?.holds||{}).length||0)+' / '+p.nodes.length+'</p>';
-    if(e.index!=null)html+='<div class="dialog-actions">'+btn(p.requiresHelper?'Hold here':'Activate','puzzle:activate','',true)+(mode==='solo'&&game.helper?(p.requiresHelper?btn('Helper holds other','puzzle:helper'):btn('Ask helper to read clue','puzzle:helper-read')):'')+btn('Leave','choice:close')+'</div>';
-    else html+=tiny('Walk to a marked station and press A. '+p.nodes.map(x=>x.name).join(' · '))+'<div class="dialog-actions">'+btn('Continue','choice:close','',true)+'</div>';
-   }else html+='<div class="dialog-actions">'+btn('Continue','choice:close')+'</div>'
- }else if(type==='shop'){screen='shop';render();return}
- else if(type==='rest'){html+='<div class="dialog-actions">'+['morning','afternoon','dusk','evening','late evening','midnight'].map(x=>btn('Rest: '+x,'rest:'+x)).join('')+'</div>'+btn('Leave','choice:close')}
- else if(type==='wild'){html+=tiny('Private membership. 150 solo / 300 combined walking steps. No charge for re-entry.');if(game.quest.visit?.phase==='active'){let day=game.quest.visit.daypart,cid={morning:'C075',afternoon:'C078',evening:'C076'}[day],prompt={C075:'What earns respect at a private club?',C076:'Set the lights: middle, first, last.',C078:'How do you meet a fair challenge?'}[cid],answers={C075:['Courtesy','Boasting','Sneak'],C076:['2-1-3','1-2-3','3-1-2'],C078:['Guard','Charge','Flee']}[cid];html+='<p>'+esc(prompt)+'</p><div class="dialog-actions">'+(answers||[]).map(x=>btn(x,'qualify:'+cid+':'+x.toLowerCase())).join('')+btn('End visit','choice:wildExit')+btn('Leave','choice:close')+'</div>'}else{html+='<div class="dialog-actions">'+['morning','afternoon','evening'].map(x=>btn('Enter: '+x,'admit:'+x)).join('')+btn('Leave','choice:close')+'</div>'}}
- else html+='<div class="dialog-actions">'+btn('Continue','choice:close','',true)+'</div>';
- show(html,'overlay')
+  const pid=e.puzzleId||e.id,p=World.PUZZLES?.[pid],progress=game.quest.puzzles?.[pid];
+  if(p){text+='\n'+p.clue+'\nStations: '+(progress?.progress||Object.keys(progress?.holds||{}).length||0)+' / '+p.nodes.length;
+   if(e.index!=null){actions.push(reply(p.requiresHelper?'Hold here':'Activate','puzzle:activate',true));if(mode==='solo'&&game.helper)actions.push(reply(p.requiresHelper?'Helper holds other':'Ask helper to read clue',p.requiresHelper?'puzzle:helper':'puzzle:helper-read'));actions.push(reply('Leave','choice:close'))}
+   else{text+='\nWalk to a marked station and press A. '+p.nodes.map(x=>x.name).join(' · ');actions.push(reply('Continue','choice:close',true));locked=true}
+  }else actions.push(reply('Continue','choice:close',true));
+ }else if(type==='shop'){actions.push(reply('Browse supplies','dialogueShop',true),reply('Leave','choice:close'))}
+ else if(type==='rest'){actions=[...['morning','afternoon','dusk','evening','late evening','midnight'].map(x=>reply('Rest: '+x,'rest:'+x)),reply('Leave','choice:close')]}
+ else if(type==='wild'){
+  text+='\nPrivate membership. 150 solo / 300 combined walking steps. Free re-entry.';
+  if(game.quest.visit?.phase==='active'){const day=game.quest.visit.daypart,cid={morning:'C075',afternoon:'C078',evening:'C076'}[day],prompt={C075:'What earns respect at a private club?',C076:'Set the lights: middle, first, last.',C078:'How do you meet a fair challenge?'}[cid],answers={C075:['Courtesy','Boasting','Sneak'],C076:['2-1-3','1-2-3','3-1-2'],C078:['Guard','Charge','Flee']}[cid];text+='\n'+(prompt||'');actions=[...(answers||[]).map(x=>reply(x,'qualify:'+cid+':'+x.toLowerCase())),reply('End visit','choice:wildExit'),reply('Leave','choice:close')]}
+  else actions=[...['morning','afternoon','evening'].map(x=>reply('Enter: '+x,'admit:'+x)),reply('Leave','choice:close')];
+ }else{actions.push(reply('Continue','choice:close',true));locked=true}
+ showDialogue(name,text,actions,{locked,key:i.type+':'+e.id});
 }
 function inventoryPage(shop=false){
  const h=currentHero();let html=heading(shop?'Shop · '+h.coins+' coins':'Inventory · '+h.coins+' coins',shop?'closeShop':'pause');
@@ -118,7 +169,7 @@ function bookPage(){
  html+='</div>';show(html)
 }
 function techniquePage(){let h=currentHero(),known=CATALOGUE.filter(r=>isLearned(h,r));let html=heading('Techniques','pause')+'<div class="rules-note">Equipped '+h.loadout.length+'/6 · Keep one free attack.</div><div class="scroll-list">';
- if(!known.length){html+=tiny('Win Percy’s introductory lesson to learn Pokey Slap.')}
+ if(!known.length){html+=tiny('Win Sam’s introductory lesson to learn Pokey Slap.')}
  for(const r of known){let t=h.techniques[r.technique_id],m=masteryForXP(t.txp),on=h.loadout.includes(r.technique_id);html+='<button class="list-row" data-act="tech:'+r.technique_id+'"><span><strong>'+esc(r.technique)+'</strong><small>'+r.discipline+' · M'+m+' · P'+r['M'+m+'_power']+' · '+r['M'+m+'_mojo']+' Mojo</small></span>'+ (on?'Equipped':'Equip')+'</button>';if(r.advanced_variant&&m===5)html+=btn('Form: '+(t.selectedForm==='advanced'?r.advanced_variant:r.technique),'variant:'+r.technique_id);}
  html+='</div>'+tiny('Select an equipped technique to remove it.');show(html)
 }
@@ -126,12 +177,13 @@ function renderTutorial(){
  const t=tutorialPrompt(game,localId),stage=t.stage||game.tutorial.stage;
  if(game.phase==='battle'){renderBattle();return}
  // The training room itself remains the real native world, including working movement.
- if(stage==='approach'){screen='world';panel.hidden=true;worldHUD();return}
+ if(stage==='approach'){clearDialogue();screen='world';panel.hidden=true;panel.className='screen-panel';worldHUD();return}
  if(stage==='inventory'&&screen==='tutorialInventory'){
   const h=currentHero(),item=ITEMS.CON01,s=stats(h);show('<div class="section-bar"><h2>Practice inventory</h2></div><div class="rules-note">'+esc(t.body||'Restore your stamina with an Energy Drink.')+'</div><div class="stat-line"><strong>Stamina</strong><span>'+h.stamina+'/'+s.maxStamina+'</span></div>'+meter(h.stamina,s.maxStamina)+'<button class="list-row tutorial-use primary" data-act="tutorialUse" '+(t.waiting?'disabled':'')+'><span><strong>'+esc(item.name)+'</strong><small>Restores up to 12 stamina</small></span>×'+(h.inventory.CON01||0)+'</button>'+tiny('This is practice. You keep your supplies for the real journey.'),'tutorial-card');return;
  }
- const headingText=t.title||"Percy's Study",body=t.body||'Follow Percy’s lesson.',label=t.waiting?'Waiting for your partner…':stage==='inventory'?'Open inventory':t.button||'Continue';
- show('<div class="tutorial-card-heading"><span>THE FIRST LESSON · '+t.progress+'/'+t.total+'</span><h2>'+esc(headingText)+'</h2></div><div class="tutorial-mentor"><canvas data-sprite="C001" data-dir="south"></canvas><div><strong>Percy Poke</strong><p>'+esc(body)+'</p></div></div>'+ (t.waiting?'<div class="rules-note">✓ Ready · Waiting for your partner</div>':menu([[label,stage==='inventory'?'tutorialInventory':'tutorialContinue',true]]))+tiny('Practice only · No progress or supplies lost'),'tutorial-card');
+ const label=stage==='inventory'?'Open inventory':'Continue',body=trimSpeaker(t.body||'Follow Sam’s lesson.','Swinger Sam');
+ showDialogue('Swinger Sam',body,t.waiting?[]:[reply(label,stage==='inventory'?'tutorialInventory':'tutorialContinue',true)],{locked:true,waiting:t.waiting,key:stage+':'+t.progress+':'+(t.title||'')});
+
 }
 function render(){
  if(!game){worldHUD();cv.style.visibility='hidden';
@@ -151,7 +203,7 @@ function render(){
  if(isTutorialActive(game)){renderTutorial();return}
  if(game.phase==='battle'){renderBattle();return}
  if(screen==='world'&&!!myInteraction()){renderInteraction(myInteraction());return}
- if(screen==='world'){panel.hidden=true;return}
+ if(screen==='world'){clearDialogue();panel.hidden=true;panel.className='screen-panel';return}
  if(screen==='pause'){show(heading('Adventure menu','world')+menu([['Continue adventure','world',true],['Journal','journal'],['Little Black Book','book'],['Techniques','techniques'],['Inventory','inventory'],['Hero stats','stats'],['Save & Exit','saveExit']])+tiny('Badges '+game.quest.badges.length+'/8 · '+WORLD[game.mapId].name));return}
  if(screen==='journal'){let html=heading('Quest Journal','pause')+'<div class="scroll-list">';let journal=getQuestJournal(game.quest);for(const q of journal.filter(q=>q.active||q.completed)){html+='<div class="list-row"><span><strong>'+esc(q.title)+'</strong><small>'+esc(q.completed?'Completed':q.step?.label||'')+'</small></span>'+ (q.completed?'✓':(q.index+1)+'/'+q.total)+'</div>'}html+='</div>';show(html);return}
  if(screen==='book'){bookPage();return}if(screen==='techniques'){techniquePage();return}if(screen==='inventory'){inventoryPage();return}if(screen==='shop'){inventoryPage(true);return}
@@ -168,7 +220,7 @@ function startSolo(fresh=false){mode='solo';localId=selected;game=(!fresh&&readS
 async function browseRooms(){screen='rooms';rooms=[];render();try{rooms=await net.list(networkMode);if(!Array.isArray(rooms))rooms=rooms?.rooms||[];networkError='';render()}catch(e){networkError=e.message;render()}}
 async function connect(kind,code){networkError='';screen='loading';render();try{if(kind==='host')await net.create(networkMode);else if(kind==='restore'){if(!(await net.restore())){screen='multi';networkError='No room to resume.';render();toastMessage(networkError);return;}}else await net.join(String(code||'').toUpperCase(),networkMode);networkStatus=net.getStatus();if(!game){screen='lobby';render()}}catch(e){networkError=e.message;screen='multi';render();toastMessage(e.message)}}
 function chooseAction(act,el){
- if(!act)return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
+ if(!act)return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
  if(['main','solo','multi','help','credits','network','pause','journal','book','techniques','inventory','stats','world','saveExit','newConfirm'].includes(act)){screen=act;if(act==='book')bookDetail=null;if(act==='solo')mode='solo';if(act==='world'&&myInteraction())dispatch({type:'choose',choiceId:'close'});render();return}
  if(key==='hero'){selected=val;if(mode==='coop'&&screen==='lobby')net.choose(val);render();return}
  if(key==='soloStart')return startSolo(false);if(key==='newSolo')return startSolo(true);if(key==='host'||key==='join'){intent=key;screen='network';render();return}
@@ -199,11 +251,11 @@ function chooseAction(act,el){
  if(key==='closeShop'){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}
  if(key==='exitConfirm'){if(mode==='solo')saveSolo(game);else net.suspend();resetMain();return}
 }
-panel.addEventListener('click',e=>{const el=e.target.closest('button[data-act]');if(el&&!el.disabled)chooseAction(el.dataset.act,el)});
+panel.addEventListener('click',e=>{const el=e.target.closest('button[data-act]');if(el&&!el.disabled)chooseAction(el.dataset.act,el);else if(dialogue&&e.target.closest('.dialogue-text'))advanceDialogue()});
 function controls(){return [...panel.querySelectorAll('button[data-act]:not(:disabled)')].filter(x=>x.getClientRects().length)}
 function focusMove(d){let b=controls();if(!b.length)return;focus=((focus+d)%b.length+b.length)%b.length;for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');b[focus].scrollIntoView({block:'nearest'})}
-function back(){if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
-function press(k){if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
+function back(){if(dialogue){dismissDialogue();return}if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
+function press(k){if(dialogue&&panel.classList.contains('dialogue-box')){if(k==='a'||k==='start'&&isTutorialActive(game))advanceDialogue();else if(k==='b')dismissDialogue();else if(directional(k)&&dialogueReady()&&dialogue.page===dialogue.pages.length-1)focusMove(k==='north'||k==='west'?-1:1);return}if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
  if(k==='b'){back();return}
  if(k==='a'){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'interact'});return}let b=controls();if(b.length)chooseAction(b[Math.min(focus,b.length-1)].dataset.act,b[Math.min(focus,b.length-1)]);return}
  if(['north','south','east','west'].includes(k)){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'move',dir:k});return}focusMove(k==='north'||k==='west'?-1:1)}
@@ -222,5 +274,5 @@ window.addEventListener('blur',clearHeld);
 window.addEventListener('pagehide',()=>{if(mode==='coop')net.suspend();else if(game)saveSolo(game)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearHeld();if(game?.mode==='solo')saveSolo(game)}});
 document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea'))e.preventDefault()});
-let lastPaint=-Infinity,animating=true;function frame(now){if(!document.hidden&&game?.phase==='world'&&panel.hidden&&now-lastPaint>=(animating?14:75)){animating=paintWorld(cv,game,localId,now);lastPaint=now}requestAnimationFrame(frame)}
+let lastPaint=-Infinity,animating=true;function frame(now){if(!document.hidden&&game?.phase==='world'&&(panel.hidden||panel.classList.contains('dialogue-box'))&&now-lastPaint>=(animating?14:75)){animating=paintWorld(cv,game,localId,now,{dialogue:panel.classList.contains('dialogue-box')});lastPaint=now}requestAnimationFrame(frame)}
 render();requestAnimationFrame(frame);

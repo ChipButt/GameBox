@@ -78,3 +78,26 @@
 
 /* Original in-world mentor tutorial, within the screen rather than on the case. */
 .tutorial-card{gap:9px;justify-content:center;background:#c6d4a4}.tutorial-card-heading{text-align:center}.tutorial-card-heading span{font-size:9px;letter-spacing:.12em;font-weight:800;color:#4c6742}.tutorial-card-heading h2{font-size:17px;margin:3px 0 8px}.tutorial-mentor{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:9px;border:1px solid #69845b;background:#dbe5b9;border-radius:3px;padding:9px;animation:mentor-reveal .35s ease-out}.tutorial-mentor canvas{width:64px;height:85px;image-rendering:pixelated;object-fit:contain}.tutorial-mentor p{font-size:12px;line-height:1.35;margin:4px 0;white-space:pre-line}.tutorial-mentor strong{font-size:12px}.tutorial-use{min-height:42px!important} .tutorial-card .fine{text-align:center}@keyframes mentor-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.tutorial-mentor{animation:none}}
+
+/* Compact in-world conversations. The native scene stays visible above the box.
+   Four-palette double edge and square geometry match our own handheld styling. */
+.screen-panel.dialogue-box{
+ inset:auto 4px 4px;max-height:43%;min-height:100px;overflow:auto;
+ padding:6px 8px 7px;gap:4px;
+ background:#e5edc5;border:2px solid #344a2c;border-radius:3px;
+ box-shadow:inset 0 0 0 2px #9bad75,0 1px 0 #213d25;
+ font-size:clamp(10px,3.55vw,13px);color:#263b28;
+}
+.dialogue-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;font-weight:800;line-height:1.2;color:#30492d;border-bottom:1px solid #97aa75;padding-bottom:3px;flex-shrink:0}
+.dialogue-heading span{font-size:9px;opacity:.85}
+.dialogue-text{line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.64em;flex:1 0 auto;font-weight:600;cursor:pointer;touch-action:manipulation}
+.dialogue-controls{display:flex;flex-direction:column;gap:3px;flex:none}
+.dialogue-next{align-self:flex-end;min-height:21px;padding:2px 8px;border:1px solid #78916c;border-radius:2px;background:#d1dfad;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:800;font-size:10px}
+.dialogue-chevron{height:7px;width:8px;background:#385530;clip-path:polygon(0 0,100% 50%,0 100%)}
+.dialogue-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.dialogue-options:has(button:only-child){grid-template-columns:1fr}
+.dialogue-options button{font-size:10px;min-height:25px;line-height:1.1;padding:5px 6px;text-align:center;box-shadow:none}
+.dialogue-option-nav{display:flex;justify-content:flex-end;gap:5px}
+.dialogue-wait{font-size:10px;text-align:right;color:#536d44;font-weight:700;line-height:1.4}
+@media(max-height:720px){.screen-panel.dialogue-box{font-size:10px;max-height:48%;gap:3px;min-height:92px;padding:5px 7px}.dialogue-options button{min-height:22px;padding:4px 3px}}
+@media(prefers-reduced-motion:reduce){.dialogue-chevron{animation:none}}
