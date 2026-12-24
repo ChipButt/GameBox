@@ -1,9 +1,10 @@
 // Existing GameBox WebRTC family; pin the documented Trystero 0.27 API. No hosted game service.
 export const SIGNAL_URL='https://esm.run/trystero@0.27.0';
 const peerId=ctx=>typeof ctx==='string'?ctx:ctx?.peerId;
-export async function openRoom(code,callbacks){
+export async function openRoom(secret,callbacks,mode="online"){
  const {joinRoom}=await import(SIGNAL_URL);
- const room=joinRoom({appId:'gamebox.chipinworks.co.uk/super-gario-v2'},'private-'+code);
+ if(!/^[a-f0-9]{32}$/.test(secret))throw Error('Invalid private session');
+ const room=joinRoom({appId:'gamebox.chipinworks.co.uk/super-gario-v3-'+mode,...(mode==='local'?{rtcConfig:{iceServers:[]}}:{})},'private-'+secret);
  const action=room.makeAction('gario-v2');let closed=false;
  action.onMessage((data,ctx)=>{if(!closed&&peerId(ctx))callbacks.message(data,peerId(ctx))});
  room.onPeerJoin(ctx=>{if(!closed&&peerId(ctx))callbacks.join(peerId(ctx))},{replay:true});
@@ -13,8 +14,8 @@ export async function openRoom(code,callbacks){
 }
 const encode=x=>btoa(unescape(encodeURIComponent(JSON.stringify(x)))),decode=x=>JSON.parse(decodeURIComponent(escape(atob(x.trim()))));
 const gather=pc=>new Promise(resolve=>{if(pc.iceGatheringState==='complete')return resolve();const end=()=>{pc.removeEventListener('icegatheringstatechange',check);clearTimeout(timer);resolve()},check=()=>{if(pc.iceGatheringState==='complete')end()},timer=setTimeout(end,5000);pc.addEventListener('icegatheringstatechange',check)});
-export function directConnection(callbacks){
- const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});let dc,closed=false;
+export function directConnection(callbacks,mode='online'){
+ const pc=new RTCPeerConnection({iceServers:mode==='local'?[]:[{urls:'stun:stun.cloudflare.com:3478'}]});let dc,closed=false;
  const wire=c=>{dc=c;c.onopen=()=>callbacks.join('direct-peer');c.onclose=()=>{if(!closed)callbacks.leave('direct-peer')};c.onerror=()=>callbacks.error('Direct connection interrupted. Try again.');c.onmessage=e=>{try{if(typeof e.data==='string'&&e.data.length<12000)callbacks.message(JSON.parse(e.data),'direct-peer')}catch{}}};
  pc.ondatachannel=e=>wire(e.channel);
  return {async offer(){wire(pc.createDataChannel('gario-v2'));await pc.setLocalDescription(await pc.createOffer());await gather(pc);return encode({game:'super-gario-v2',description:pc.localDescription})},

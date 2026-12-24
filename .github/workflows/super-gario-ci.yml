@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'candidate/super-gario-gameplay-20261224'
+      - 'candidate/super-gario-directory-20261224'
   workflow_dispatch:
 jobs:
   engine:
@@ -11,9 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - run: find testing/super-gario -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
-      - run: node --test tools/super-gario.test.mjs
+      - run: node --test tools/super-gario.test.mjs cloudflare/gario-directory.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm install --prefix tools/gario-ci --no-save playwright@1.58.2
       - run: npx --prefix tools/gario-ci playwright install chromium
       - run: node tools/gario-ci/browser.mjs

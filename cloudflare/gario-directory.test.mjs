@@ -1,0 +1,36 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fixture} from './gario-fixture.mjs';
+const body=(mode='online',code='ABCDEFGH',key='a'.repeat(32))=>({mode,code,key});const key='b'.repeat(32),third='c'.repeat(32);
+test('authenticated directory admission, network separation, atomic claim, expiry and no exposed secrets',async()=>{
+ const {call,sql}=await fixture();
+ const expect=async(action,b,who,status,ip)=>{const [s,v]=await call(action,b,who,ip);assert.equal(s,status,JSON.stringify(v));return v};
+ await expect('list',body(),-1,401);await expect('list',body(),3,403);assert.equal((await call('list',body(),0,undefined,'https://evil.example'))[0],403);
+ await expect('create',body('local'),0,200);
+ assert.equal((await expect('list',body('online'),1,200)).rooms.length,0);
+ assert.equal((await expect('list',body('local'),1,200,'203.0.113.25')).rooms.length,0);
+ assert.deepEqual((await expect('list',body('local'),1,200)).rooms,[{code:'ABCDEFGH',label:'Room ABCDEFGH',players:1}]);
+ const row=sql.prepare('select * from gario_waiting_rooms').get();assert.notEqual(row.network_hash,'203.0.113.24');assert.notEqual(row.host_hash,'a'.repeat(32));assert.equal(row.signal_key,null);
+ await expect('join',body('local','ABCDEFGH',key),1,409,'203.0.113.25');
+ const requests=await Promise.all([call('join',body('local','ABCDEFGH',key),1),call('join',body('local','ABCDEFGH',third),2)]);assert.deepEqual(requests.map(v=>v[0]).sort(),[200,409]);
+ const winner=requests[0][0]===200?1:2,winning=winner===1?key:third,other=winner===1?third:key,otherWho=winner===1?2:1;
+ const secret=requests[winner===1?0:1][1].signal;assert.match(secret,/^[a-f0-9]{32}$/);
+ assert.equal((await expect('host',body('local'),0,200)).signal,secret);
+ await expect('host',body('local'),1,404);await expect('close',body('local'),1,404);
+ assert.equal((await expect('list',body('local'),1,200)).rooms.length,0);
+ assert.equal((await expect('join',body('local','ABCDEFGH',winning),winner,200)).signal,secret);
+ await expect('release',body('local','ABCDEFGH',other),otherWho,200);assert.equal((await expect('list',body('local'),1,200)).rooms.length,0);
+ await expect('release',body('local','ABCDEFGH',winning),winner,200);
+ assert.equal((await expect('list',body('local'),1,200)).rooms.length,1);
+ const next=(await expect('join',body('local','ABCDEFGH',other),otherWho,200)).signal;assert.notEqual(next,secret);
+ sql.prepare('UPDATE gario_waiting_rooms SET guest_until=0').run();assert.equal((await expect('list',body('local'),1,200)).rooms.length,1);assert.equal((await expect('host',body('local'),0,200)).signal,null);
+ await expect('close',body('local'),0,200);assert.equal((await expect('list',body('local'),1,200)).rooms.length,0);
+ await expect('create',body('online'),0,200);assert.equal((await expect('list',body(),1,200,'203.0.113.25')).rooms.length,1);
+ const signal=(await expect('join',body('online','ABCDEFGH',key),1,200,'198.51.100.8')).signal;assert.match(signal,/^[a-f0-9]{32}$/);
+ sql.prepare('UPDATE gario_waiting_rooms SET expires_at=0').run();assert.equal((await expect('list',body(),1,200)).rooms.length,0);assert.equal(sql.prepare('SELECT count(*) n FROM gario_waiting_rooms').get().n,0);await expect('join',body('online','ABCDEFGH',key),1,409);
+});
+test('IPv6 prefix same network approximation; malformed mode, key, and code rejected',async()=>{
+ const {call}=await fixture();assert.equal((await call('create',body('local'),0,'2001:db8:1:2::1'))[0],200);
+ assert.equal((await call('list',body('local'),1,'2001:0db8:0001:0002::9'))[1].rooms.length,1);
+ assert.equal((await call('list',body('local'),1,'2001:db8:1:3::9'))[1].rooms.length,0);
+ assert.equal((await call('create',body('online','INVALID','bad'),0))[0],400);
+ assert.equal((await call('list',body('invalid'),0))[0],400);
+});
