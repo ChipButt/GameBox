@@ -17,27 +17,27 @@ const heroLabel=id=>id==='GARIO'?'Gareth':'Luci';
 const myInteraction=()=>game?interactionFor(game,localId):null;
 const pct=(n,max)=>Math.round(Math.max(0,Math.min(1,n/Math.max(1,max)))*100);
 const meter=(n,max,blue=false)=>'<span class="meter'+(blue?' blue':'')+'"><i style="width:'+pct(n,max)+'%"></i></span>';
-function show(html,cls=''){panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');panel.innerHTML=html;panel.scrollTop=0;focus=0;bindPortraits();}
+function show(html,cls=''){if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');panel.innerHTML=html;panel.scrollTop=0;focus=0;bindPortraits();}
 let lastFxKey='';
 function bindPortraits(){
  for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
- for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',2);
+ for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',cn.hasAttribute('data-actor')?3:2);
  if(game?.phase!=='battle'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const b=game.battle, events=b.events||[],key=(game.battleKey||'')+':'+b.round+':'+events.length;
  if(!events.length||key===lastFxKey)return;lastFxKey=key;
  let at=0;for(const ev of events.filter(e=>e.type==='technique').slice(0,5)){
   setTimeout(()=>{if(lastFxKey!==key||game?.phase!=='battle')return;
    const actor=panel.querySelector('canvas[data-actor="'+ev.actorId+'"]'),target=panel.querySelector('canvas[data-actor="'+ev.targetId+'"]'),code=ev.animation||'A16',dx=ev.actorId==='enemy'?-10:10;
-   if(actor){drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','attack',2,code);
+   if(actor){drawPortrait(actor,actor.dataset.sprite,ev.actorId==='enemy'?'west':'east','attack',3,code);
    let frames=[{transform:'translateX(0)'},{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}];
    if(['A03','A05'].includes(code))frames=[{transform:'rotate(0)'},{transform:'translateX('+dx+'px) rotate('+(dx>0?13:-13)+'deg)'},{transform:'rotate(0)'}];
    if(['A07','A08','A12','A14','A18','A20'].includes(code))frames=[{transform:'translateY(0)'},{transform:'translateY(-4px)'},{transform:'translateY(0)'}];
-   actor.animate(frames,{duration:240,easing:'ease-out'});setTimeout(()=>{if(lastFxKey===key)drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','idle')},180)}
-   if(ev.ok&&ev.damage&&target){drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','hurt',2);target.animate([{filter:'brightness(1)'},{filter:'brightness(1.65)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:230});setTimeout(()=>{if(lastFxKey===key)drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','idle')},200)}
+   actor.animate(frames,{duration:240,easing:'ease-out'});setTimeout(()=>{if(lastFxKey===key)drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','idle',3)},180)}
+   if(ev.ok&&ev.damage&&target){drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','hurt',3);target.animate([{filter:'brightness(1)'},{filter:'brightness(1.65)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:230});setTimeout(()=>{if(lastFxKey===key)drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','idle',3)},200)}
   },at);at+=230;
  }
 }
-function toastMessage(text){if(!text||text===previousNotice)return;previousNotice=text;toast.textContent=text;toast.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>toast.hidden=true,2400)}
+function toastMessage(text){if(!text||text===previousNotice||game&&(screen!=='world'||game.phase!=='world'||myInteraction()))return;previousNotice=text;toast.textContent=text;toast.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>toast.hidden=true,2400)}
 function currentHero(){return game?.players?.[localId]?.hero}
 function isLearned(h,r){return !!h?.techniques?.[r.technique_id]?.learned&&(r.technique_id!=='T001'||!!h.encounterWins?.C001)}
 function resetMain(){if(game?.mode==='solo')saveSolo(game);game=null;screen='main';lastRev=-1;render()}
@@ -66,7 +66,7 @@ function renderBattle(){
  const b=game.battle;if(!b)return;let hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your technique.';
  const anim=b.events?.at(-1),enemyMotion=anim?.targetId==='enemy'&&anim?.damage?'hurt':anim?.actorId==='enemy'?'attack':'idle',heroMotion=anim?.actorId===localId?'attack':anim?.targetId===localId&&anim?.damage?'hurt':'idle';
  let actorArt=a=>a.helper?'H'+String(Number(game.helper?.id?.replace(/\D/g,'')||1)).padStart(2,'0'):a.id;
- let scene='<div class="battle-scene"><div class="battle-side party">'+battleActor(hero)+'<div class="party-sprites"><canvas data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="east"></canvas>'+partners.map(x=>'<canvas data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="east" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div>'+partners.map(x=>'<div class="fine">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div><div class="battle-side foe"><canvas data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="west"></canvas>'+battleActor(foe)+'</div></div>';
+ let scene='<div class="battle-scene"><div class="battle-side party">'+ '<div class="party-sprites"><canvas data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="north"></canvas>'+partners.map(x=>'<canvas data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="north" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div><div class="party-stats">'+battleActor(hero)+partners.map(x=>'<div class="fine">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div></div><div class="battle-side foe"><canvas data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="south"></canvas>'+battleActor(foe)+'</div></div>';
  let html='<div class="battle-top"><span>'+esc(foe.name)+'</span><span>Round '+b.round+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene+(b.telegraph?'<p class="fine battle-telegraph">'+esc(b.telegraph)+'</p>':'')+'<div class="battle-log">'+esc(log)+'</div>';
  if(b.status!=='active'){html+='<h3>'+({won:'VICTORY',lost:'EXHAUSTED',fled:'WITHDREW'}[b.status])+'</h3>'+menu([['Continue','battleFinish',true]]);show(html,'battle');return}
  if(!hero||hero.stamina<=0){html+=tiny('Your partner is still fighting.');show(html,'battle');return}

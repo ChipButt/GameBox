@@ -28,7 +28,7 @@ function sceneryFor(m){if(sceneryCache.has(m.id))return sceneryCache.get(m.id);c
  // A native complete motif must fit every authored blocked cell in its footprint.
  // Deterministically anchor it to the world geometry; never cover roads, doors or NPCs.
  for(let zi=0;zi<(m.sceneryZones||[]).length;zi++){
-  const z=m.sceneryZones[zi],available=(Array.isArray(nativeRefs)?nativeRefs:Object.values(nativeRefs)).filter(r=>zoneKindMatch(z.kind,r));
+  const z=m.sceneryZones[zi],available=(Array.isArray(nativeRefs)?nativeRefs:Object.values(nativeRefs)).filter(r=>r.id!=='tree'&&zoneKindMatch(z.kind,r));
   if(!available.length)continue;
   const used=z.mask.map(row=>row.split('').map(x=>x!=='1'));
   const fits=(r,x,y)=>{let w=r.footprintX||Math.ceil(r.w/16),h=r.footprintY||Math.ceil(r.h/16);if(x+w>z.width||y+h>z.height)return false;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(used[yy][xx])return false;return true};
