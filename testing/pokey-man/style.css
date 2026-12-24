@@ -115,3 +115,9 @@
 .battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-full"]{width:min(48%,76px)!important;height:clamp(64px,23vw,92px)!important}
 .battle-side canvas[data-art-kind="native-portrait"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-portrait"]{width:48px!important;height:48px!important;object-fit:contain}
 @media(max-height:720px){.battle-side.foe canvas[data-art-kind="native-full"],.battle-side .party-sprites canvas[data-art-kind="native-full"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-full"]{width:50px!important;height:62px!important}.battle-side canvas[data-art-kind="native-portrait"]{width:36px!important;height:36px!important}}
+
+/* Rear-view head and shoulders occupy the foreground; the adversary remains
+   front-facing in the opposing upper row. Pixel art is never face-mirrored. */
+.battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:clamp(76px,29vw,114px)!important;height:clamp(66px,25vw,98px)!important;object-fit:contain;object-position:center bottom}
+.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{width:min(48%,82px)!important;height:clamp(60px,21vw,84px)!important}
+@media(max-height:720px){.battle-side .party-sprites canvas[data-art-kind="native-rear"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{width:58px!important;height:56px!important}}
