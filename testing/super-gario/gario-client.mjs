@@ -19,7 +19,7 @@ function updateLobby(){
  lobby.hidden=playing;canvas.dataset.role=role;canvas.dataset.character=a||'';canvas.dataset.connected=String(role==='solo'||(role==='host'?authority?.connected(Date.now()):joinAccepted&&connected));canvas.dataset.room=code;
  setHidden('mainMenu',active||menu!=='main');setHidden('multiMenu',active||menu!=='multi');setHidden('networkMenu',active||menu!=='network');setHidden('soloMenu',active||menu!=='solo');setHidden('roomBrowser',active||menu!=='rooms');
  const picker=$('characterGario').parentElement;picker.hidden=!active&&menu!=='solo';
- $('shareCode').textContent=active&&code?'ROOM '+code:'';setHidden('copyCode',!active||role!=='host');
+ $('shareCode').textContent=active&&code?(networkMode==='local'?'LOCAL':'ONLINE')+' · ROOM '+code:'';setHidden('copyCode',!active||role!=='host');
  $('copyCode').textContent='Copy invite link';setHidden('leaveBtn',!active);setHidden('lobbyBack',active||menu==='main');
  setHidden('startBtn',role!=='host');$('startBtn').disabled=!(authority?.ready(Date.now()));
  for(const [id,n] of [['characterGario','Gario'],['characterLuci','Luci']]){
@@ -94,6 +94,7 @@ async function scanRooms(force=false){
 }
 async function joinSignal(secret){
  if(!/^[a-f0-9]{32}$/.test(secret||''))return;
+ if(role==='guest'&&signal!==secret&&!latest){joinAccepted=false;connected=false;guest=null;}
  closeTransport();signal=secret;saveDirectory(!!(authority?.game||latest));lastHostAt=Date.now();const gen=roomGeneration;
  try{const r=await openRoom(signal,callbacks(gen),networkMode);if(gen!==roomGeneration){r.close();return}transport=r;if(role==='host')announce();updateLobby()}catch{if(gen===roomGeneration){message('Connection unavailable. Try Online or direct connection.');showManual()}}
 }
@@ -121,8 +122,8 @@ async function connect(kind,room,recover=false){
  const epoch=directoryEpoch;
  try{
   if(recover&&saved?.playing&&saved.signal){directoryActive=false;await joinSignal(saved.signal);return}
-  let v=await directory(kind==='host'?(recover?'host':'create'):'join',directoryBody());
-  if(epoch!==directoryEpoch)return;directoryActive=true;lastDirectory=Date.now();saveDirectory();
+  const body=directoryBody();let v=await directory(kind==='host'?(recover?'host':'create'):'join',body);
+  if(epoch!==directoryEpoch){directory(kind==='host'?'close':'release',body,true).catch(()=>{});return}directoryActive=true;lastDirectory=Date.now();saveDirectory();
   if(v.signal)await joinSignal(v.signal);else updateLobby();
  }catch(e){
   if(epoch!==directoryEpoch)return;
@@ -136,7 +137,7 @@ function leave(remote=true){
  if(remote&&directoryActive&&['host','guest'].includes(was))directory(was==='host'?'close':'release',body,true).catch(()=>{});
  if(role==='guest'&&hostPeer)send({t:'leave'},hostPeer);
  if(role==='host'&&code)try{storage.removeItem('gario.host.'+code)}catch{};
- if(old)try{storage.removeItem('gario.directory.'+old)}catch{}
+ if(old)try{storage.removeItem('gario.directory.'+old);storage.removeItem('gario.guest.'+old)}catch{}
  directoryActive=false;directoryEpoch++;directoryBusy=false;signal='';directoryKey='';closeTransport();role='idle';authority=null;solo=null;guest=null;latest=null;previous=null;code='';paused=false;joinAccepted=false;connected=false;clearKeys();roomUrl('');if(manual)manual.hidden=true;menuTo('main');drawGame(canvas,null)
 }
 function showManual(){
