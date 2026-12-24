@@ -28,6 +28,7 @@ function hash(n){return ((Math.imul(n|0,1664525)+1013904223)>>>0)%997}
 function text(g,t,x,y,color='#f8edce',size=10,align='left'){g.fillStyle=color;g.font='bold '+size+'px monospace';g.textAlign=align;g.fillText(t,Math.round(x),Math.round(y));g.textAlign='left'}
 function heart(g,x,y,c='#b45f68',shine='#ecb69a'){box(g,x-4,y-3,4,3,c);box(g,x+1,y-3,4,3,c);box(g,x-5,y,11,3,c);box(g,x-3,y+3,7,2,c);box(g,x-1,y+5,3,2,c);box(g,x-3,y-2,2,2,shine)}
 function gem(g,x,y,c,hi,dark){box(g,x-2,y-7,5,2,hi);box(g,x-5,y-5,11,4,c);box(g,x-6,y-1,13,4,c);box(g,x-4,y+3,9,2,dark);box(g,x-2,y+5,5,2,dark);box(g,x-3,y-4,3,6,hi);box(g,x+2,y-2,3,4,dark)}
+function coin(g,x,y,theme){const dark='#634c3d',col='#ddad4f',hi='#fff0a3';box(g,x-2,y-7,5,1,dark);box(g,x-5,y-5,11,2,dark);box(g,x-6,y-3,13,7,dark);box(g,x-4,y+4,9,2,dark);box(g,x-3,y-5,7,11,col);box(g,x-4,y-3,9,7,col);box(g,x-2,y-4,1,7,hi);box(g,x+2,y-3,1,7,'#9c753a');box(g,x,y-3,1,6,'#e9c876')}
 function star(g,x,y,c,sz=1){box(g,x-sz*.5,y-sz*2,sz,sz*4,c);box(g,x-sz*2,y-sz*.5,sz*4,sz,c);box(g,x-sz,y-sz,sz*2,sz*2,c)}
 function sun(g,x,y,r,c){for(let yy=-r;yy<=r;yy+=2){const half=Math.floor(Math.sqrt(Math.max(0,r*r-yy*yy))/2)*2;box(g,x-half,y+yy,half*2,2,c)}}
 function cloud(g,x,y,w,col,shade){const h=Math.max(8,Math.round(w*.27));box(g,x+4,y+h*.28,w-8,h*.68,shade);box(g,x+4,y+h*.22,w-8,h*.6,col);box(g,x+10,y,w*.25,h*.92,col);box(g,x+w*.3,y-4,w*.34,h*.9,col);box(g,x+w*.55,y-1,w*.26,h*.88,col);box(g,x+w-14,y+h*.15,10,h*.68,col);box(g,x+13,y+h*.15,w*.22,3,lerpColor(col,'#ffffff',.22))}
@@ -85,8 +86,8 @@ function getScene(theme){
   for(let i=0;i<18;i++)oak(f,i*59-8+hash(i*41)%16,304+hash(i*7)%21,.83+(hash(i*37)%48)/100,p,0);
   for(let i=0;i<10;i++){const x=i*103+15;if(theme==='mushroom'){mushroom(m,x,328,2.4,p.accent,p.ink,'#ab9370',p.light);mushroom(m,x+34,342,1.3,p.rim,p.grass,p.light,p.light)}
    else oak(m,x+(hash(i*7)%19-9),366,theme==='canopy'?2.1+(hash(i*19)%41)/100:1.45+(hash(i*19)%45)/100,{...p,mid:lerpColor(p.mid,p.dark,.44),dark:lerpColor(p.dark,p.ink,.25)},theme==='canopy');}
-  if(theme==='canopy')for(let x=0;x<960;x+=57){box(m,x,53,3,30+hash(x)%30,p.dark);box(m,x-2,76,6,3,p.mid)}
-  for(let i=0;i<11;i++)cloud(f,i*91+8,76+hash(i*37)%30,48,p.sky[1],p.far);
+  if(theme==='canopy'){for(let x=0;x<960;x+=42){const yy=17+hash(x)%18;pixelOval(m,x,yy,30,16,p.dark);pixelOval(m,x-7,yy-4,22,10,p.mid);pixelOval(m,x+7,yy+8,17,9,p.dark);if(x%3===0){box(m,x,yy+12,2,26+hash(x)%28,p.dark);box(m,x-1,yy+28,4,3,p.mid)}}}
+  for(let i=0;i<8;i++){const x=i*123+hash(i*31)%48,w=32+hash(i*53)%43;cloud(f,x,65+hash(i*37)%51,w,p.sky[1],p.far)}if(theme==='mushroom'){for(let x=0;x<960;x+=2){const yy=326+Math.round(3*Math.sin(x/27));box(m,x,yy,2,H-yy,p.dark);box(m,x,yy,2,2,p.mid)}}
  }else if(['crystal','lake','mine'].includes(p.type)){
   caveCeil(f,960,p,theme==='crystal'?5:theme==='lake'?7:9);range(f,960,218,52,p.far,4);range(f,960,267,24,p.mid,7);
   for(let i=0;i<15;i++){let x=i*70+16;if(theme==='mine'){box(m,x,91,7,214,p.dark);box(m,x+2,96,2,200,p.soil);box(m,x-13,91,65,5,p.dark);box(m,x-11,94,61,2,p.rim);if(i%2===0){box(m,x+37,120,3,26,p.ink);box(m,x+32,145,13,10,p.ink);box(m,x+34,146,9,6,p.accent)}}else{const ht=62+hash(i*31)%70;for(let j=0;j<ht;j+=2){const half=Math.floor(10*(j/ht));box(m,x-half,328-ht+j,half*2,2,p.dark);box(m,x-half,328-ht+j,2,2,p.mid)}crystal(m,x+21,326,22,34+hash(i*13)%48,p.mid,lerpColor(p.rim,p.sky[1],.35),p.dark);crystal(m,x+34,332,12,22+hash(i*13)%24,p.far,p.accent,p.mid);}}
@@ -171,14 +172,46 @@ function getTile(theme,kind){
  else{box(g,1,8,4,2,p.shade);box(g,7,10,5,1,p.rim);box(g,12,13,3,2,p.shade);box(g,3,13,2,1,p.light)}
  tileCache.set(key,cv);return cv
 }
+// Draw a ledge's physical architecture first, then the playable surface on top.
+// Each material is tied to its biome: trunks, mushroom stalk, rock, scaffold,
+// masonry arches or the floating cloud platform itself. No decor is suspended
+// in empty space; every vertical anchor is authored in the level geometry.
+function supportedLedge(g,a,theme,p,cam){
+ if(a.kind!=='ledge'||a.anchorY===undefined)return;
+ const x=Math.round(a.x-cam),y=a.y+OFFSET,w=a.w,h=a.anchorY-a.y;
+ if(x+w<0||x>W||h<=13)return;const base=y+h;
+ const wood=['glade','canopy','mine','gorge'].includes(theme),fungus=theme==='mushroom',floating=['clouds','stars'].includes(theme);
+ if(floating){for(let k=0;k<4;k++){const px=x+6+(w-10)*k/3,rx=8+(k%2)*4;pixelOval(g,px,y+9,rx,5,p.shade);pixelOval(g,px,y+7,rx-1,4,p.rim)}return}
+ if(fungus){const center=x+w/2,sw=Math.max(10,Math.floor(w*.25));box(g,center-sw/2,y+8,sw,h-8,p.shade);box(g,center-sw/2+2,y+10,sw-4,h-10,'#c39b7c');box(g,center-sw/2+3,y+10,2,h-12,'#ecd0a0');for(let k=0;k<h-14;k+=9)box(g,center-sw/2+sw-4,y+12+k,2,5,'#a77869');return}
+ if(wood){const beam=theme==='mine'||theme==='gorge'?5:8,edge=p.ink,grain=lerpColor(p.soil,p.rim,.3);
+  for(const px of [x+8,x+w-8-beam]){box(g,px,y+7,beam,h-7,edge);box(g,px+1,y+8,beam-2,h-9,grain);box(g,px+1,y+11,1,h-12,p.light);for(let k=11;k<h;k+=13)box(g,px,y+k,beam,2,p.shade)}
+  if(theme==='mine'||theme==='gorge'){for(let k=13;k<h-4;k++){const xx=x+9+Math.round((w-19)*(k-13)/Math.max(1,h-17));box(g,xx,y+k,3,2,p.ink);box(g,xx+1,y+k,1,1,p.rim)}}else{for(let k=10;k<Math.min(h,32);k++){box(g,x+9-k/3,y+k,4,2,p.shade);box(g,x+w-13+k/3,y+k,4,2,p.shade)}}
+  return;
+ }
+ const rock=['moat','keep','towers'].includes(theme),thickness=rock?11:Math.min(18,Math.max(9,Math.floor(w*.25)));
+ for(const px of [x+9,x+w-thickness-9]){box(g,px,y+6,thickness,h-6,p.ink);box(g,px+2,y+7,thickness-4,h-7,p.shade);box(g,px+2,y+7,2,h-8,p.soil);for(let k=9;k<h-4;k+=10){box(g,px,y+k,thickness,1,p.ink);box(g,px+3,y+k+2,Math.max(2,thickness-6),1,p.soil)}}
+ if(rock){for(let yy=8;yy<Math.min(25,h);yy++){const inset=Math.round(Math.sqrt(Math.max(0,1-((yy-8)/17)**2))*(w/2-12));box(g,x+w/2-inset-4,y+yy,4,2,p.shade);box(g,x+w/2+inset,y+yy,4,2,p.shade)}}
+}
+function cliffTexture(g,x,y,w,depth,p,theme,seed){
+ if(depth<16)return;const stone=['crystal','lake','pines','summit','lava'].includes(theme),brick=['keep','moat','towers'].includes(theme);
+ for(let yy=y+16,k=0;yy<y+depth;k++,yy+=stone?13:brick?12:11){
+  for(let xx=x-((k%2)*10),j=0;xx<x+w;xx+=stone?24:brick?24:22,j++){
+   const n=hash(Math.round(seed+xx*7+yy*13));
+   if(brick){box(g,xx,yy,24,1,p.ink);box(g,xx+(k%2)*3,yy+1,1,11,p.shade);box(g,xx+2,yy+2,19,1,lerpColor(p.soil,p.light,.18));box(g,xx+3,yy+9,16,1,p.shade)}
+   else if(stone){const ww=7+n%8,hh=5+n%4,px=xx+4+(n%4),py=yy+3;box(g,px-2,py,ww+3,hh,p.shade);box(g,px,py-2,ww,hh,lerpColor(p.soil,p.shade,.38));box(g,px+1,py-2,ww-2,1,lerpColor(p.soil,p.light,.33));box(g,px+ww-2,py,2,hh,p.ink);if(theme==='lava'&&n%4===0){box(g,px+2,py+hh,7,1,p.accent);box(g,px+8,py+hh+1,1,3,p.accent)}}
+   else{const px=xx+5+n%5;box(g,px,yy+3,6+n%5,3,p.shade);box(g,px+2,yy+2,4,1,lerpColor(p.soil,p.light,.32));box(g,px-7,yy+7,3,2,p.shade);if(n%3===0)box(g,px+7,yy+6,2,2,p.rim)}
+  }
+ }
+}
 function terrain(g,a,theme,p,cam,tick){
  const x=Math.round(a.x-cam),y=a.y+OFFSET,w=a.w;if(x+w<0||x>W)return;
- const solid=a.kind==='floor',floating=['clouds','stars','summit','gorge','mushroom'].includes(theme),depth=solid?(floating?Math.min(theme==='gorge'?15:theme==='mushroom'?12:33,H-y):H-y):12;
+ const solid=a.kind==='floor',floating=['clouds','stars','gorge','mushroom'].includes(theme),depth=solid?(floating?Math.min(theme==='gorge'?15:theme==='mushroom'?13:30,H-y):H-y):12;
  g.save();g.beginPath();g.rect(x,y,w,depth);g.clip();box(g,x,y,w,depth,p.soil);
  const tile=getTile(theme,a.kind);for(let xx=x;xx<x+w;xx+=16)g.drawImage(tile,xx,y);
- if(depth>16){box(g,x,y+16,w,depth-16,p.soil);for(let yy=y+17;yy<y+depth;yy+=11)for(let xx=x+((yy%2)*5);xx<x+w;xx+=19){const k=hash(xx+Math.round(cam)+yy*13);box(g,xx+(k%5),yy,5+k%5,2,p.shade);box(g,xx+(k%5),yy-1,3,1,lerpColor(p.soil,p.light,.25));if(['keep','moat','towers'].includes(theme)){box(g,xx,yy+5,19,1,p.shade);box(g,xx,yy,1,5,p.shade)}}}
+ if(depth>16){box(g,x,y+16,w,depth-16,p.soil);cliffTexture(g,x,y,w,depth,p,theme,a.x)}
  box(g,x,y,2,depth,p.ink);box(g,x+w-2,y,2,depth,p.shade);box(g,x,y,w,1,p.light);g.restore();
- if(solid&&['clouds','stars','summit'].includes(theme)){const bottom=y+depth;for(let j=0;j<14;j+=2){const inset=Math.min(w/3,j*1.6);box(g,x+inset,bottom+j,w-inset*2,2,p.shade);if(j<6)box(g,x+inset,bottom+j,w*.37,1,p.soil)}}
+ if(solid&&!floating){for(let yy=y+10;yy<y+depth-2;yy+=8){const n=hash(a.x+yy*3),l=n%4,r=(n>>3)%4;box(g,x-l,yy,Math.max(1,l),3,p.shade);box(g,x+w-1,yy+2,r+1,4,p.shade);if(l>1)box(g,x-l,yy,2,1,p.soil)}}
+ if(solid&&['clouds','stars'].includes(theme)){const bottom=y+depth;for(let j=0;j<14;j+=2){const inset=Math.min(w/3,j*1.6);box(g,x+inset,bottom+j,w-inset*2,2,p.shade);if(j<6)box(g,x+inset,bottom+j,w*.37,1,p.soil)}}
  if(solid&&theme==='gorge'){for(let i=14;i<w;i+=38){box(g,x+i,y+10,4,Math.min(H-y-9,52),p.ink);box(g,x+i+1,y+10,1,Math.min(H-y-9,51),p.rim);for(let j=0;j<27;j+=2)box(g,x+i+j/2,y+12+j,2,2,p.ink)}box(g,x,y+12,w,2,p.ink)}if(solid&&theme==='mushroom'){const mid=x+w/2,stem=Math.min(34,Math.max(14,w*.22));box(g,mid-stem/2,y+depth,stem,H-y-depth,p.shade);box(g,mid-stem/2+3,y+depth,stem-6,H-y-depth,lerpColor(p.soil,p.light,.43));box(g,mid-stem/2+4,y+depth,2,H-y-depth,p.rim);for(let i=5;i<w;i+=18)box(g,x+i,y+5,7,3,p.light)}
  if(solid&&['glade','canopy','pines'].includes(theme)){for(let i=5;i<w-3;i+=18){const k=hash(a.x+i);if(k%3===0){box(g,x+i,y-2,1,2,p.grass);box(g,x+i+1,y-4,1,4,p.rim);box(g,x+i+2,y-3,1,3,p.grass)}}}
 }
@@ -186,8 +219,8 @@ function drawPit(g,d,p,theme,cam,tick){
  if(!['lake','moat','lava'].includes(theme))return;const y=260+OFFSET,col=theme==='lava'?'#d25d43':'#4f8994',shine=theme==='lava'?'#ffbb68':'#a5ccc5';box(g,0,y,W,90,col);
  for(let x=0;x<W;x+=9){const k=hash(x+Math.floor(tick/8));box(g,x,y+(k%3),7,2,shine);box(g,x+(Math.round(tick/6)%8),y+6+k%8,5,1,lerpColor(col,shine,.65))}
 }
-function groundDecor(g,d,p,theme,cam){
- for(let i=0;i<d.floors.length;i++){const f=d.floors[i],x=f.x-cam,y=f.y+OFFSET;if(x+f.w<0||x>W)continue;
+function groundDecor(g,d,p,theme,cam,span=W){
+ for(let i=0;i<d.floors.length;i++){const f=d.floors[i],x=f.x-cam,y=f.y+OFFSET;if(x+f.w<0||x>span)continue;
   // Deliberate foreground set dressing kept out of traversable landing area.
   if(i%3===0&&theme==='mushroom')mushroom(g,x+8,y,0.62,p.rim,p.grass,p.light,p.light);
   if(['crystal','lake','stars'].includes(theme)&&i%2===1)crystal(g,x+9,y,8,13,p.rim,p.light,p.accent);
@@ -209,7 +242,17 @@ function challengeArt(g,ch,s,p,cam){const open=s.challenge.open,hold=s.challenge
  if(!open){for(let j=-4;j<=4;j+=4)box(g,x+j,y-55,2,55,p.ink);for(let j=0;j<5;j++)box(g,x-9,y-52+j*11,18,2,p.rim);box(g,x-5,y-35,10,10,p.shade);box(g,x-3,y-32,6,5,p.accent);box(g,x-1,y-31,2,3,p.ink);text(g,hold>0?'HOLD':'LOCK',x,y-68,p.light,8,'center')}
  else{box(g,x-8,y-58,16,4,'#6abd86');text(g,'OPEN',x,y-68,p.light,8,'center')}
 }
-function rockCeiling(g,x,y,c,p){box(g,x,y,c.w,c.h,p.shade);for(let i=0;i<c.w;i+=12){const h=3+hash(x+i)%11;box(g,x+i,y+c.h-3,Math.min(12,c.w-i),3,p.ink);box(g,x+i+3,y+c.h-1,Math.min(7,c.w-i-3),h,p.ink);for(let j=6;j<c.h-6;j+=16){box(g,x+i+2,y+j,8,2,p.soil);box(g,x+i,y+j+2,2,7,p.dark)}}box(g,x,y+c.h-2,c.w,2,p.rim)}
+function rockCeiling(g,x,y,c,p,theme){
+ // Extend the collision lintel up into connected architecture instead of drawing
+ // an isolated mid-air rectangle. Its lower, traversable edge matches the engine.
+ const bottom=y+c.h,top=-180,brick=['keep','moat','towers','mine'].includes(theme);
+ box(g,x,top,c.w,bottom-top,p.shade);g.save();g.beginPath();g.rect(x,top,c.w,bottom-top);g.clip();
+ if(brick){for(let yy=top,k=0;yy<bottom;yy+=12,k++){for(let xx=x-(k%2)*9;xx<x+c.w;xx+=22){box(g,xx,yy,22,1,p.ink);box(g,xx,yy,1,12,p.dark);box(g,xx+2,yy+2,19,1,lerpColor(p.soil,p.light,.20));box(g,xx+2,yy+10,19,1,p.ink)}}}
+ else{box(g,x,top,c.w,bottom-top,p.dark);for(let yy=top,k=0;yy<bottom;yy+=16,k++){for(let xx=x-((k%2)*12);xx<x+c.w;xx+=25){const n=hash(x+xx+yy*7),ww=10+n%9,py=yy+3;box(g,xx+3,py,ww,8,p.shade);box(g,xx+5,py-2,ww-4,4,p.soil);box(g,xx+7,py-3,ww-7,1,p.rim);box(g,xx+ww,py+1,3,6,p.ink)}}}
+ box(g,x,bottom-5,c.w,5,p.ink);box(g,x,bottom-5,c.w,2,p.rim);g.restore();
+ // Rooted edge variation. Decoration never extends below the physical ceiling.
+ for(let dx=0;dx<c.w;dx+=14){const n=hash(x+dx);if(!brick&&n%3===0)box(g,x+dx,bottom-9,4,6,p.rim)}
+}
 function flag(g,x,y,p,last,tick){box(g,x-1,y-45,3,45,p.ink);box(g,x+2,y-45,25,3,p.ink);for(let j=0;j<13;j+=2){const length=26-Math.max(0,j-7);box(g,x+2,y-42+j,length,2,last?'#e5bc66':'#a8627d');box(g,x+2,y-42+j,2,2,p.light)}star(g,x+12,y-34,'#fff1b6',1);box(g,x-5,y-1,11,2,p.light)}
 function wrap(g,line,x,y,max=34,size=11,color='#f0e7ca'){let words=line.split(' '),out='',row=0;for(const w of words){if((out+' '+w).trim().length>max){text(g,out,x,y+row*size*1.45,color,size,'center');out=w;row++}else out=(out+' '+w).trim()}if(out)text(g,out,x,y+row*size*1.45,color,size,'center');return row+1}
 function panel(g,x,y,w,h,p){box(g,x+3,y+4,w,h,'#192e39');box(g,x,y,w,h,'#273f4b');box(g,x,y,w,2,p.light);box(g,x,y+h-2,w,2,p.rim);box(g,x,y,2,h,p.rim);box(g,x+w-2,y,2,h,p.rim);box(g,x+5,y+5,5,2,p.accent);box(g,x+w-10,y+5,5,2,p.accent)}
@@ -220,7 +263,7 @@ function hud(g,s,p,d){
  const cx=s.players.reduce((n,p)=>n+p.x,0)/s.players.length;const bar=82;box(g,W/2-bar/2,28,bar,5,'#435b66');box(g,W/2-bar/2,28,Math.max(2,bar*sat(cx/d.goal,0,1)),5,p.rim);text(g,WORLDS[Math.floor(s.level/3)],W/2,43,'#c9d6d5',7,'center');
 }
 const SCALE=W/VIEW, VIEW_H=Math.ceil((H-48)/SCALE);let worldLayer=null;
-function verticalCamera(d,s){const x=s.cam+VIEW/2,fs=d.floors.map(f=>({c:f.x+f.w/2,y:f.y}));let y=fs[0].y;for(let i=1;i<fs.length;i++){if(x>=fs[i].c){y=fs[i].y;continue}const l=fs[i-1],r=fs[i],t=sat((x-l.c)/(r.c-l.c),0,1);y=l.y+(r.y-l.y)*t;break}const min=Math.min(...s.players.map(p=>p.y)),max=Math.max(...s.players.map(p=>p.y+24));return Math.round(Math.max(Math.min(y-185,min-10),max-VIEW_H+9));}
+function verticalCamera(d,s){const x=s.cam+VIEW/2,fs=d.floors.map(f=>({c:f.x+f.w/2,y:f.y}));let y=fs[0].y;for(let i=1;i<fs.length;i++){if(x>=fs[i].c){y=fs[i].y;continue}const l=fs[i-1],r=fs[i],t=sat((x-l.c)/(r.c-l.c),0,1);y=l.y+(r.y-l.y)*t;break}const min=Math.min(...s.players.map(p=>p.y)),max=Math.max(...s.players.map(p=>p.y+24));return Math.round(Math.max(Math.min(y-148,min-12),max-VIEW_H+9));}
 function cachedSpec(s){const k=s.level+':'+s.mode;if(!levelCache.has(k))levelCache.set(k,levelSpec(s.level,s.mode));return levelCache.get(k)}
 export function drawGame(canvas,s){
  const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
@@ -232,11 +275,12 @@ export function drawGame(canvas,s){
  if(!worldLayer){worldLayer=document.createElement('canvas');worldLayer.width=VIEW;worldLayer.height=VIEW_H}
  const world=worldLayer.getContext('2d');world.imageSmoothingEnabled=false;world.clearRect(0,0,VIEW,VIEW_H);
  world.save();world.translate(0,-(verticalCamera(d,s)+OFFSET));drawPit(world,d,p,theme,cam,tick);
+ for(const a of d.plats)if(a.kind==='ledge')supportedLedge(world,a,theme,p,cam);
  for(const a of d.plats)terrain(world,a,theme,p,cam,tick);
- for(const c of d.ceilings){const x=c.x-cam,y=c.y+OFFSET;rockCeiling(world,x,y,c,p)}
+ for(const c of d.ceilings){const x=c.x-cam,y=c.y+OFFSET;rockCeiling(world,x,y,c,p,theme)}
  groundDecor(world,d,p,theme,cam);
  d.hazards.forEach(h=>hazardArt(world,h,p,cam,tick));
- d.coins.forEach((q,i)=>{if(s.coins[i]){const bob=Math.floor(Math.sin((tick+i*9)/12)*2);gem(world,q.x-cam,q.y+OFFSET+bob,p.accent,p.light,p.shade)}});
+ d.coins.forEach((q,i)=>{if(s.coins[i]){const bob=Math.floor(Math.sin((tick+i*9)/12)*2);coin(world,q.x-cam,q.y+OFFSET+bob,theme)}});
  d.foes.forEach((f,i)=>{const state=s.foes[i];if(state.on)enemy(world,f,state.x-cam,f.y+OFFSET,tick,p)});
  if(d.challenge)challengeArt(world,d.challenge,s,p,cam);
  flag(world,d.goal-cam,d.goalY+OFFSET,p,s.level===14,tick);
@@ -260,10 +304,12 @@ export function drawLevelMap(canvas,n,mode='coop'){
  if(['stars','summit','towers','lava','pines','glade'].includes(d.theme)){const sx=Math.floor(d.world*.72);sun(g,sx,d.theme==='summit'?102:84,d.theme==='summit'?28:17,d.theme==='stars'?'#ebe9d7':lerpColor(p.sky[1],'#fff1bc',.65))}
  for(let x=0;x<d.world;x+=pkg.far.width)g.drawImage(pkg.far,x,0);for(let x=0;x<d.world;x+=pkg.mid.width)g.drawImage(pkg.mid,x,0);
  if(['lake','moat','lava'].includes(d.theme)){const y=260+OFFSET,col=d.theme==='lava'?'#d25d43':'#4f8994',shine=d.theme==='lava'?'#ffbb68':'#a5ccc5';box(g,0,y,d.world,height-y,col);for(let x=0;x<d.world;x+=13){box(g,x,y+hash(x)%7,8,2,shine);box(g,x+3,y+8+hash(x)%10,4,1,shine)}}
+ for(const f of d.plats){if(f.kind==='ledge'){g.save();g.translate(f.x,0);supportedLedge(g,{...f,x:0},d.theme,p,0);g.restore()}}
  for(const f of d.plats){g.save();g.translate(f.x,0);terrain(g,{...f,x:0},d.theme,p,0,0);g.restore()}
- for(const c of d.ceilings){const x=c.x,y=c.y+OFFSET;rockCeiling(g,x,y,c,p)}
+ for(const c of d.ceilings){const x=c.x,y=c.y+OFFSET;rockCeiling(g,x,y,c,p,d.theme)}
+ groundDecor(g,d,p,d.theme,0,d.world);
  d.hazards.forEach(h=>hazardArt(g,h,p,0,h.kind==='vent'?144-h.phase%144:0));
- d.coins.forEach(q=>gem(g,q.x,q.y+OFFSET,p.accent,p.light,p.shade));
+ d.coins.forEach(q=>coin(g,q.x,q.y+OFFSET,d.theme));
  d.foes.forEach(f=>enemy(g,f,f.x,f.y+OFFSET,0,p));
  if(d.challenge)challengeArt(g,d.challenge,{challenge:{open:false,hold:0}},p,0);
  flag(g,d.goal,d.goalY+OFFSET,p,n===14,0);
