@@ -108,3 +108,10 @@
 @media(prefers-reduced-motion:reduce){.screen-panel.battle-intro::after{display:none}}
 
 .dialogue-heading .dialogue-portrait{width:24px;height:24px;flex:0 0 24px;image-rendering:pixelated;object-fit:contain;margin-right:5px}
+
+/* Native large portraits are original source art. Ordinary opponents use the
+   actual matching 16px face at a modest scale, not enlarged walk sprites. */
+.battle-side.foe canvas[data-art-kind="native-full"],.battle-side .party-sprites canvas[data-art-kind="native-full"]{width:clamp(64px,24vw,96px)!important;height:clamp(76px,28vw,112px)!important;object-fit:contain}
+.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-full"]{width:min(48%,76px)!important;height:clamp(64px,23vw,92px)!important}
+.battle-side canvas[data-art-kind="native-portrait"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-portrait"]{width:48px!important;height:48px!important;object-fit:contain}
+@media(max-height:720px){.battle-side.foe canvas[data-art-kind="native-full"],.battle-side .party-sprites canvas[data-art-kind="native-full"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-full"]{width:50px!important;height:62px!important}.battle-side canvas[data-art-kind="native-portrait"]{width:36px!important;height:36px!important}}

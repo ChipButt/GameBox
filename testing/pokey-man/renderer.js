@@ -6,14 +6,17 @@ const ready=im=>im&&im.complete&&im.naturalWidth>0;
 function native(ctx,ref,...args){if(!ref)return false;if(typeof ref==='string')ref={src:ref};const im=image(ref.src);if(!ready(im))return false;let [dx,dy,dw,dh,frame]=args;const sw=ref.frameW||ref.w||im.width,sh=ref.frameH||ref.h||im.height,sx=(ref.x||0)+(frame||0)*sw,sy=ref.y||0;if(sx+sw>im.width||sy+sh>im.height)return false;ctx.drawImage(im,sx,sy,sw,sh,dx,dy,dw??sw,dh??sh);return true}
 export function spriteRef(id,dir='south',motion='idle'){const e=ART.sprites[id]||ART.sprites[String(id).toUpperCase()];if(!e)return null;let k=e.directions?.[dir]||e.directions?.[dir.toUpperCase()]||e.directions?.south||Object.values(e.directions||{})[0];if(!k)return null;if(motion==='attack'&&k.attack)return k.attack;if(motion==='hurt'&&k.hurt)return k.hurt;if(motion==='idle'&&k.idle)return typeof k.idle==='string'?{src:k.idle,frameW:k.frameW,frameH:k.frameH,frames:1}:k.idle;return k}
 export function drawPortrait(canvas,id,dir='south',motion='idle',scale=2,fx=null){
- if(!canvas)return;const ref=spriteRef(id,dir,motion);if(!ref)return;const im=image(ref.src),w=ref.frameW||ref.w||24,h=ref.frameH||ref.h||32;
- const actor=canvas.hasAttribute('data-actor'),portrait=ART.sprites[id]?.portrait;
- const selected=!actor&&portrait?portrait:ref,src=image(selected.src),ww=selected.frameW||selected.w,hh=selected.frameH||selected.h;
- if(canvas.width!==ww*scale||canvas.height!==hh*scale){canvas.width=ww*scale;canvas.height=hh*scale}
+ if(!canvas)return;const ref=spriteRef(id,dir,motion);if(!ref)return;
+ const actor=canvas.hasAttribute('data-actor'),entry=ART.sprites[id],portrait=entry?.portrait,large=actor&&entry?.battlePortrait;
+ // The native full-screen art is front-facing only. Retain a portrait duel
+ // composition rather than inventing or mirroring a non-existent rear view.
+ const selected=large||portrait||ref,src=image(selected.src),ww=selected.frameW||selected.w,hh=selected.frameH||selected.h;
+ const pixelScale=large?1:scale;canvas.dataset.artKind=large?'native-full':portrait?'native-portrait':'native-body';
+ if(canvas.width!==ww*pixelScale||canvas.height!==hh*pixelScale){canvas.width=ww*pixelScale;canvas.height=hh*pixelScale}
  const cx=canvas.getContext('2d');cx.imageSmoothingEnabled=false;
  const token=String(performance.now());canvas.dataset.drawToken=token;
- function paint(frame=0){if(canvas.dataset.drawToken!==token)return;cx.clearRect(0,0,canvas.width,canvas.height);native(cx,selected,0,0,ww*scale,hh*scale,frame)}
- function play(){paint(0);if(actor&&motion!=='idle'&&selected.frames>1){for(let f=1;f<Math.min(4,selected.frames);f++)setTimeout(()=>paint(f),f*75)}}if(ready(src))play();else src?.addEventListener('load',play,{once:true})
+ function paint(frame=0){if(canvas.dataset.drawToken!==token)return;cx.clearRect(0,0,canvas.width,canvas.height);native(cx,selected,0,0,ww*pixelScale,hh*pixelScale,frame)}
+ function play(){paint(0);if(actor&&!large&&!portrait&&motion!=='idle'&&selected.frames>1){for(let f=1;f<Math.min(4,selected.frames);f++)setTimeout(()=>paint(f),f*75)}}if(ready(src))play();else src?.addEventListener('load',play,{once:true})
 }
 export function drawIcon(canvas,id,scale=2){const r=ART.icons[id];if(!canvas||!r)return;const im=image(r.src),w=r.w,h=r.h;canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;const paint=()=>native(ctx,r,0,0,w*scale,h*scale);if(ready(im))paint();else im?.addEventListener('load',paint,{once:true})}
 function tileRef(theme,glyph,x=0,y=0){const v=ART.terrainVariants?.[theme]?.[glyph];return v?.length>1?v[((Math.imul(x+11,73856093)^Math.imul(y+23,19349663))>>>0)%v.length]:v?.[0]||ART.tiles?.[theme]?.[glyph]||ART.tiles?.[theme]?.g||null}
