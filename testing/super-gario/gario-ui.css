@@ -26,3 +26,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backg
 .game-hint{position:absolute;left:6px;right:6px;top:6px;pointer-events:none;z-index:2;color:#eef4c7;background:#1d2b21d9;padding:5px 8px;border-radius:3px;font:700 11px ui-monospace,monospace;text-align:center}
 .game-hint:empty{display:none}.screen:has(.lobby:not([hidden])) .game-hint{display:none}
 @media(min-width:600px){.shell{height:calc(100dvh - 32px);min-height:0}}
+
+.speaker{bottom:5px}
