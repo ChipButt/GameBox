@@ -11,3 +11,5 @@ test('only two Pixel Nook native atlases and four licensed source packs',()=>{
  for(const s of Object.values(ART.sprites)){assert(s.portrait);for(const d of Object.values(s.directions)){assert.equal(d.frameW,16);assert.equal(d.frameH,16);assert.equal(d.frames,2);assert.equal(d.idle.frames,1)}}
  for(const m of Object.values(WORLD))for(const row of m.tiles)for(const glyph of row){assert(ART.tiles[m.theme]?.[glyph]||ART.tiles[m.theme]?.g)}
 });
+
+test("opening market keeps native grass and paved routes visually distinct",()=>{assert.notDeepEqual(ART.surfaces.marketSquare.ground,ART.surfaces.marketSquare.path);assert.deepEqual(ART.surfaces.marketSquare.ground,ART.surfaces.garden.ground);assert.deepEqual(ART.surfaces.marketSquare.path,ART.surfaces.stone.ground)});
