@@ -72,7 +72,7 @@ const make=async(w=390,h=844,who=1,ip='203.0.113.20',checkpoint=null)=>{
 };
 const act=(p,a)=>p.locator('[data-act="'+a+'"]');
 const click=(p,a)=>act(p,a).click();
-const shot=(p,name)=>p.screenshot({path:path.join(shots,name+'.png')});
+const shot=async(p,name)=>{if(await p.locator('.battle-intro').count())await p.locator('.battle-intro').waitFor({state:'detached',timeout:3000});return p.screenshot({path:path.join(shots,name+'.png')})};
 const save=(p,id)=>p.evaluate(id=>JSON.parse(localStorage.getItem('pokey.man.v2.'+id)||'null'),id);
 const hostSession=p=>p.evaluate(()=>JSON.parse(sessionStorage.getItem('pokey.private-session.v1')||'null'));
 const hostState=async p=>(await hostSession(p))?.full;
@@ -88,7 +88,7 @@ async function solo(w,h,hero){
  const heldBefore=await save(p,hero),m=WORLD[heldBefore.mapId],hp=heldBefore.players[hero];const safeDir=Object.keys(dirs).find(d=>{let [dx,dy]=dirs[d];return [1,2,3,4].every(n=>tileWalkable(m,hp.x+dx*n,hp.y+dy*n,heldBefore.quest)&&!m.npcs.some(npc=>npc.x===hp.x+dx*n&&npc.y===hp.y+dy*n))});
  assert(safeDir,'four clear cells for real held-input test');const heldButton=p.locator('[data-control="'+safeDir+'"]'),heldBounds=await heldButton.boundingBox();await p.mouse.move(heldBounds.x+heldBounds.width/2,heldBounds.y+heldBounds.height/2);await p.mouse.down();const sampleTask=p.evaluate(hero=>new Promise(resolve=>{const c=document.getElementById('gameCanvas'),begin=performance.now(),rows=[];const sample=now=>{const rev=JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)).rev,pos=c.dataset.visualX+','+c.dataset.visualY;let hash=null;if(rows.length%3===0){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;hash=2166136261;for(let k=0;k<d.length;k+=61)hash=Math.imul(hash^d[k],16777619)}rows.push({rev,pos,hash});if(now-begin>=320)resolve(rows);else requestAnimationFrame(sample)};requestAnimationFrame(sample)}),hero);await new Promise(r=>setTimeout(r,320));await p.mouse.up();const samples=await sampleTask;const frames=new Set(samples.filter(x=>x.hash!==null).map(x=>x.hash)),positions=new Map();for(const sample of samples){if(!positions.has(sample.rev))positions.set(sample.rev,new Set());positions.get(sample.rev).add(sample.pos)}console.log('UI_MOTION_SAMPLES',w,samples.length,frames.size,JSON.stringify([...positions].map(([r,p])=>[r,[...p]])));await shot(p,'held-walk-'+w);const heldAfter=await save(p,hero),[dx,dy]=dirs[safeDir],moveCount=Math.abs(heldAfter.players[hero].x-hp.x)+Math.abs(heldAfter.players[hero].y-hp.y);assert(moveCount>=2&&(browserName==='webkit'||moveCount<=4),'held D-pad moves consecutive authoritative tiles');assert(!(await heldButton.evaluate(e=>e.classList.contains('pressed'))),'held direction releases cleanly');for(let n=1;n<=moveCount;n++)assert(tileWalkable(m,hp.x+dx*n,hp.y+dy*n,heldBefore.quest)&&!npcOccupant(m,hp.x+dx*n,hp.y+dy*n,heldBefore.helper?.id),'held movement cannot cross a blocked tile or NPC');assert.equal(heldAfter.players[hero].x,hp.x+dx*moveCount);assert.equal(heldAfter.players[hero].y,hp.y+dy*moveCount);if(browserName==='webkit'){assert(samples.length>=2,'headless WebKit provided at least two real rendering frames');assert(new Set(samples.map(x=>x.pos)).size>=2,'WebKit visually moved during held input');console.log('UI_WEBKIT_FRAME_CADENCE',samples.length,'fractional visual position observed',samples.some(x=>x.pos.split(',').some(n=>Number(n)%1!==0)))}else{assert(frames.size>=2,'canvas refreshed with real walking/camera frames');assert([...positions.values()].some(p=>p.size>=2),'visual actor translates between authoritative tile commits')}await p.waitForTimeout(200);assert.equal((await save(p,hero)).rev,heldAfter.rev,'holding repeat stops when physical direction released');console.log('UI_HELD_SMOOTH_WALK',w,safeDir,moveCount,frames.size);
  await p.locator('[data-control="select"]').tap();await p.getByRole('heading',{name:'Quest Journal'}).waitFor();await shot(p,'journal-'+w);await p.keyboard.press('Escape');await p.getByRole('heading',{name:'Adventure menu'}).waitFor();await click(p,'book');await p.getByRole('heading',{name:'Little Black Book'}).waitFor();assert.equal(await p.locator('[data-act^="book:C"]').count(),100);assert(await p.locator('#toast').isHidden(),'world notice must not cover Book stats');await shot(p,'book-'+w);
- await p.keyboard.press('Escape');await p.getByRole('button',{name:'Continue adventure',exact:true}).click();await worldReady(p);await soloTutorial(p,hero,w);console.log('UI_SOLO_PASS',hero,w);
+ await p.keyboard.press('Escape');await p.getByRole('button',{name:'Continue adventure',exact:true}).click();await worldReady(p);await trainerNoticeProof(p,hero,w);await soloTutorial(p,hero,w);console.log('UI_SOLO_PASS',hero,w);
  }catch(e){await shot(f.p,'FAIL-solo-'+hero+'-'+w).catch(()=>{});throw e}finally{await f.c.close()}
 }
 const arrows={north:'ArrowUp',south:'ArrowDown',east:'ArrowRight',west:'ArrowLeft'},dirs={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]};
@@ -129,6 +129,26 @@ async function completeSoloMentor(p,hero,w){
  await awaitStage('battleResult');await act(p,'battleFinish').waitFor();await click(p,'battleFinish');await awaitStage('finish');await reachDialogueAction(p,'tutorialContinue');await dialogueLayout(p);await shot(p,'mentor-finish-'+w);await click(p,'tutorialContinue');await awaitStage('complete');
  const fresh=await save(p,hero);assert.equal(fresh.mapId,'O01');assert.equal(fresh.players[hero].hero.xp,0);assert.equal(fresh.players[hero].hero.inventory.CON01,3);console.log('UI_MENTOR_SOLO_COMPLETE',hero,w,steps+' legal study steps');
 }
+async function trainerNoticeProof(p,hero,w){
+ const npc=WORLD.O01.npcs.find(n=>n.id==='C005');assert(npc,'actual opening route trainer exists');
+ // Real cardinal approach from three tiles, not test state injection.
+ await walkSolo(p,hero,{x:npc.x+3,y:npc.y},true);
+ await wait(p,hero=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.trainerAlerts?.[hero]?.npcId==='C005',hero);
+ assert(!(await save(p,hero)).interactions?.[hero],'notice is optional, no forced battle/dialogue');
+ await wait(p,()=>document.querySelector('#gameCanvas')?.dataset.trainerAlert?.includes('C005'));
+ await shot(p,'trainer-noticed-'+w);
+ await p.keyboard.press('Escape');await wait(p,hero=>!JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.trainerAlerts?.[hero],hero);
+ await walkSolo(p,hero,{x:npc.x+4,y:npc.y},true);await walkSolo(p,hero,{x:npc.x+3,y:npc.y},true);
+ await wait(p,hero=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.trainerAlerts?.[hero]?.npcId==='C005',hero);
+ // Player may accept or keep walking; accept from two tiles, visible trainer steps into facing range.
+ await walkSolo(p,hero,{x:npc.x+2,y:npc.y},true);
+ await p.keyboard.press('Enter');await wait(p,hero=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.trainerApproaches?.[hero]?.npcId==='C005',hero);
+ await wait(p,()=>document.querySelector('#gameCanvas')?.dataset.trainerApproach?.includes('C005'));
+ await shot(p,'trainer-approach-'+w);
+ await reachDialogueAction(p,'choice:duel');await dialogueLayout(p);await shot(p,'trainer-facing-'+w);
+ await p.keyboard.press('Escape');await wait(p,hero=>{const s=JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null');return !s?.trainerApproaches?.[hero]&&!s?.interactions?.[hero]&&s?.phase==='world'},hero);
+ console.log('UI_OPTIONAL_TRAINER_NOTICE_PASS',hero,w);
+}
 async function soloTutorial(p,hero,w){
  let steps=0;
  for(const to of ['O02','I105']){
@@ -141,9 +161,9 @@ async function soloTutorial(p,hero,w){
  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await shot(p,'intro-battle-'+hero+'-'+w);console.log('UI_INTERIOR_BATTLE_PASS',hero,w,steps+' real walking inputs');
 }
 
-function pairedRoute(state,hero,target,fixedPartner=false){
+function pairedRoute(state,hero,target,fixedPartner=false,exact=false){
  const other=Object.keys(state.players).find(id=>id!==hero),a=state.players[hero],b=state.players[other],map=WORLD[state.mapId],q=[[a.x,a.y,b.x,b.y,[]]],seen=new Set();
- for(let i=0;i<q.length&&i<100000;i++){const [hx,hy,gx,gy,route]=q[i],k=[hx,hy,gx,gy].join(',');if(seen.has(k))continue;seen.add(k);if(Math.abs(hx-target.x)+Math.abs(hy-target.y)<=1)return route;
+ for(let i=0;i<q.length&&i<100000;i++){const [hx,hy,gx,gy,route]=q[i],k=[hx,hy,gx,gy].join(',');if(seen.has(k))continue;seen.add(k);if(Math.abs(hx-target.x)+Math.abs(hy-target.y)<=(exact?0:1))return route;
   for(const slot of (fixedPartner?[0]:[0,1]))for(const [direction,[dx,dy]] of Object.entries(dirs)){const x=(slot?gx:hx)+dx,y=(slot?gy:hy)+dy;if(!tileWalkable(map,x,y,state.quest)||npcOccupant(map,x,y,state.helper?.id)||x===(slot?hx:gx)&&y===(slot?hy:gy)||Math.abs(x-(slot?hx:gx))+Math.abs(y-(slot?hy:gy))>7)continue;const item=slot?[hx,hy,x,y]:[x,y,gx,gy];if(!seen.has(item.join(',')))q.push([...item,[...route,[slot?other:hero,direction]]])}
  }return null
 }
@@ -171,9 +191,13 @@ async function coop(mode){
  await click(h.p,'networkStart');await completePairMentor(h,g,mode);await worldReady(h.p);await worldReady(g.p);await canvas(h.p);await canvas(g.p);await fit(h);await fit(g);await shot(h.p,'host-world-'+mode);await shot(g.p,'guest-world-'+mode);
  const before=await hostState(h.p);await movePair(h,g,'GARIO','north');await movePair(h,g,'LUCI','north');const moved=await hostState(h.p);assert.equal(moved.players.GARIO.y,before.players.GARIO.y-1);assert.equal(moved.players.LUCI.y,before.players.LUCI.y-1);
  // Navigate the actual map with physical keyboard actions, not an injected save.
- const npc=WORLD[moved.mapId].npcs.find(n=>encounterAvailable(n,moved.quest,moved.mapId));assert(npc,'No eligible real NPC on opening map');const route=pairedRoute(moved,'GARIO',npc);assert(route&&route.length<120,'opening NPC must be reachable by both heroes');
+ const npc=WORLD[moved.mapId].npcs.find(n=>encounterAvailable(n,moved.quest,moved.mapId));assert(npc,'No eligible real NPC on opening map');const route=pairedRoute(moved,'GARIO',{x:npc.x+2,y:npc.y},false,true);assert(route&&route.length<120,'opening NPC must be reachable by both heroes');
  for(const [hero,dir] of route)await movePair(h,g,hero,dir);
- await h.p.keyboard.press('Enter');await reachDialogueAction(h.p,'choice:duel');await dialogueLayout(h.p);await shot(h.p,'host-trainer-dialogue-'+mode);await click(h.p,'choice:duel');await act(h.p,'battleGuard').waitFor();await act(g.p,'battleGuard').waitFor();assert(await h.p.locator('#toast').isHidden(),'world notice must not obscure tactics');await shot(h.p,'host-battle-'+mode);await shot(g.p,'guest-battle-'+mode);
+ await wait(h.p,()=>JSON.parse(sessionStorage.getItem('pokey.private-session.v1')||'null')?.full?.trainerAlerts?.GARIO?.npcId==='C005',undefined,15000);
+ await wait(h.p,()=>document.querySelector('#gameCanvas')?.dataset.trainerAlert?.includes('C005'));await shot(h.p,'host-trainer-noticed-'+mode);
+ await h.p.keyboard.press('Enter');await wait(h.p,()=>JSON.parse(sessionStorage.getItem('pokey.private-session.v1')||'null')?.full?.trainerApproaches?.GARIO?.npcId==='C005',undefined,15000);
+ await wait(g.p,()=>document.querySelector('#gameCanvas')?.dataset.trainerApproach?.includes('C005'),undefined,15000);await shot(g.p,'guest-trainer-approach-'+mode);
+ await reachDialogueAction(h.p,'choice:duel');await dialogueLayout(h.p);await shot(h.p,'host-trainer-dialogue-'+mode);await click(h.p,'choice:duel');await act(h.p,'battleGuard').waitFor();await act(g.p,'battleGuard').waitFor();assert(await h.p.locator('#toast').isHidden(),'world notice must not obscure tactics');await shot(h.p,'host-battle-'+mode);await shot(g.p,'guest-battle-'+mode);
  await click(h.p,'battleGuard');await wait(h.p,()=>document.querySelector('#screenPanel')?.textContent.includes('Waiting for your partner'),undefined,12000);assert.equal((await hostState(h.p)).battle.round,1);await click(g.p,'battleGuard');await wait(h.p,()=>JSON.parse(sessionStorage.getItem('pokey.private-session.v1')||'null')?.full?.battle?.round===2,undefined,15000);await wait(g.p,()=>document.querySelector('.battle-top')?.textContent.includes('Round 2'),undefined,15000);await shot(g.p,'shared-round-2-'+mode);
  // Resume from reload using the stored authenticated private session; battle remains
  // modal rather than world HUD, so use phase-specific readiness signals.

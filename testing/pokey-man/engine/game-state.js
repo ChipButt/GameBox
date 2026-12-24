@@ -1,5 +1,7 @@
 import * as World from '../data/world.js';
 import {beginTutorial,tutorialAction,isTutorialActive} from './tutorial.js';
+import {trainerAlertFor,refreshTrainerAlerts,trainerPathBlocked,beginTrainerApproach,dismissTrainerAlert,resetTrainerMap,clearTrainerBattle,isTrainerBusy} from './encounter-alert.js';
+export {trainerAlertFor};
 import {CATALOGUE,BY_ENCOUNTER,BY_TECHNIQUE} from '../data/catalogue.js';
 import {createHero,heroStats,awardVictory,awardQuest,rewardCompatibility,useItem,buyItem,equip,ITEMS,EQUIPMENT,masteryForXP} from './progression.js';
 import {createBattle,resolveRound,legalActions,moveStats,COMBOS} from './combat.js';
@@ -25,7 +27,7 @@ export function saveSolo(s){if(s.mode!=='solo')return;try{let id=list(s)[0];loca
 // Authoritative actor occupancy; interaction remains possible from a neighbour.
 export function actorBlocked(s,id,x,y,{helper=true}={}){
  const m=WORLD[s.mapId];if(!m)return true;
- if(World.npcOccupant(m,x,y,s.helper?.id))return true;
+ if(World.npcOccupant(m,x,y,s.helper?.id)||trainerPathBlocked(s,x,y))return true;
  if(Object.entries(s.players).some(([pid,p])=>pid!==id&&p.x===x&&p.y===y))return true;
  return !!(helper&&s.helper?.mapId===s.mapId&&s.helper.x===x&&s.helper.y===y);
 }
@@ -98,7 +100,7 @@ function changeMap(s,id,portal){
  World.releasePuzzleHolds?.(s.quest,'helper');
  if(s.helper&&s.helper.region!==m.region){s.helper=null;s.quest.helper=null;}
  if(!placePartyAt(s,m,sp,dir))return false;
- s.mapId=m.id;s.travel=null;s.interaction=null;s.interactions={};
+ s.mapId=m.id;s.travel=null;s.interaction=null;s.interactions={};resetTrainerMap(s);
  if(m.id==='O01'||m.id.startsWith('I'))s.lastCheckpoint=m.id;
  event(s,{type:'enter',target:m.id,map:m.id});tell(s,m.name);return true;
 }
@@ -109,8 +111,10 @@ export function interactions(s,id){
  const avail=World.getInteractions?.(map,p.x,p.y,s.quest);
  if(Array.isArray(avail)&&avail.length){for(const e of avail){const a=e.entity||e.item||e;let kind=e.type||e.kind||a.kind||'';if(a.to||kind==='portal')kind='portal';else if(a.encounterId||kind==='npc')kind='npc';else kind='object';out.push({...a,_type:kind})}}
  else{for(const e of map.portals||[])if(distance(p,e)<=1)out.push({...e,_type:'portal'});for(const e of map.npcs||[])if(distance(p,e)<=1&&!e.hidden)out.push({...e,_type:'npc'});for(const e of map.objects||[])if(distance(p,e)<=1)out.push({...e,_type:'object'})}
+ out=out.filter(e=>!e.encounterId||!isTrainerBusy(s,id,e.id));
+ const alert=trainerAlertFor(s,id);if(alert){const n=map.npcs.find(e=>e.id===alert.npcId);if(n){const entry=out.find(e=>e.id===n.id);if(entry){entry.trainerNotice=true;entry.alert=alert;}else out.push({...n,_type:'npc',trainerNotice:true,alert});}}
  const o=getActiveObjective(s.quest)?.step;
- const route=World.getQuestRoute?.(s.quest,s.mapId,o?.map),next=route?.[0],d=dirs[p.dir]||[0,0];const score=e=>(e.id===o?.target||e.encounterId===o?.target?0:e._type==='portal'&&(e.id===next?.id||e.to===next?.to||distance(p,e)===0)?1:e.x===p.x+d[0]&&e.y===p.y+d[1]?2:e._type==='object'?3:e._type==='npc'?4:5);
+ const route=World.getQuestRoute?.(s.quest,s.mapId,o?.map),next=route?.[0],d=dirs[p.dir]||[0,0];const score=e=>(e.id===o?.target||e.encounterId===o?.target?0:e._type==='portal'&&(e.id===next?.id||e.to===next?.to||distance(p,e)===0)?1:e.trainerNotice&&e.alert?.range>1?6:e.x===p.x+d[0]&&e.y===p.y+d[1]?2:e._type==='object'?3:e._type==='npc'?4:5);
  return out.sort((a,b)=>score(a)-score(b)||distance(p,a)-distance(p,b))
 }
 function distribute(s,before,res){let diff=(s.quest.coins||0)-before;
@@ -123,7 +127,7 @@ function encounter(s,id,entity){
  const cid=entity.encounterId||entity.id;if(World.encounterAvailable&&!World.encounterAvailable(entity,s.quest,s.mapId)){tell(s,'This challenge is not available yet. Check the journal or club conditions.');return false}if(!BY_ENCOUNTER[cid]&&!/^gang0[3-6]$/.test(cid)){tell(s,'This resident has no challenge.');return false}
  const h=getHero(s,id);for(const pid of list(s)){const hero=getHero(s,pid);hero.seen??={};if(BY_ENCOUNTER[cid])hero.seen[cid]=true}
  let helper=null;if(s.mode==='solo'&&s.helper){helper={name:s.helper.name,echoes:echoes[Number(s.helper.id.replace(/\D/g,''))-1]||[],badges:s.quest.badges.length}}
- try{s.battle=createBattle({heroes:list(s).map(pid=>getHero(s,pid)),encounterId:cid,seed:((s.battleCount+1)*7919+1083)>>>0,mode:s.mode,helper});s.battleCount++;s.battleKey='battle:'+s.startedAt+':'+s.battleCount;s.phase='battle';s.pending={};s.interaction=null;s.interactions={};tell(s,'Challenge accepted.');return true}catch(e){tell(s,'Challenge unavailable: '+e.message);return false}
+ try{s.battle=createBattle({heroes:list(s).map(pid=>getHero(s,pid)),encounterId:cid,seed:((s.battleCount+1)*7919+1083)>>>0,mode:s.mode,helper});s.battleCount++;s.battleKey='battle:'+s.startedAt+':'+s.battleCount;s.phase='battle';s.pending={};s.interaction=null;s.interactions={};clearTrainerBattle(s);tell(s,'Challenge accepted.');return true}catch(e){tell(s,'Challenge unavailable: '+e.message);return false}
 }
 function beginInteraction(s,id,entity){
  if(!entity)return;const p=s.players[id],m=WORLD[s.mapId];
@@ -138,8 +142,11 @@ function beginInteraction(s,id,entity){
  }
  const obj=getActiveObjective(s.quest)?.step,target=entity.encounterId||entity.id,kind=entity.kind||entity._type;
  if(entity.encounterId){
+   if(isTrainerBusy(s,id,entity.id))return;
+   const approach=beginTrainerApproach(s,id,entity);if(distance(p,entity)>1&&!approach)return;
    for(const pid of list(s))if(BY_ENCOUNTER[target]){const h=getHero(s,pid);h.seen??={};h.seen[target]=true}
-   s.interaction={type:'npc',owner:id,entity,stage:'talk'};return
+   const rematch=!!getHero(s,id).encounterWins?.[target]&&!entity.rematch&&target!=='C001';
+   s.interaction={type:'npc',owner:id,entity,stage:'talk',...(approach?{trainerApproach:approach}:{}),...(rematch?{message:'You’ve earned that win. Fancy a friendly rematch?'}:{})};return
  }
  if(entity.id?.startsWith('helper')||entity.helperId){s.interaction={type:'helper',owner:id,entity};return}
  if(kind==='puzzle'||kind==='puzzle-node'||entity.puzzleId||obj?.type==='puzzle'&&obj.target===entity.id){s.interaction={type:'puzzle',owner:id,entity};return}
@@ -226,6 +233,8 @@ export function applyAction(state,action,id){
   if(s.phase!=='world')return state;
   if(s.interaction?.owner===id){s.interaction=null}
   else {let options=interactions(s,id);let e=action.target?options.find(a=>a.id===action.target):options[0];if(e)beginInteraction(s,id,e);else tell(s,'Move beside a person, door or object, then press A.')}
+ }else if(action.type==='dismiss'){
+  if(s.phase!=='world'||s.interaction?.owner===id||!dismissTrainerAlert(s,id))return state;
  }else if(action.type==='choose'){
   if(s.phase!=='world'||!s.interaction||s.interaction.owner!==id)return state;
   const i=s.interaction,e=i.entity,c=action.choiceId;
@@ -274,5 +283,5 @@ export function applyAction(state,action,id){
  }else if(action.type==='stance'&&s.phase==='world'){if(['Power','Endurance','Rhythm','Control','Charm','Flexibility'].includes(action.stance))h.stance=action.stance;else return state;}
  else if(action.type==='dismissHelper'&&s.mode==='solo'){s.helper=null;s.quest.helper=null}
  else return state;
- if(s.phase==='world'&&s.interaction?.owner===id)s.interactions[id]=s.interaction;else delete s.interactions[id];s.rev++;return s;
+ if(s.phase==='world'&&s.interaction?.owner===id)s.interactions[id]=s.interaction;else delete s.interactions[id];refreshTrainerAlerts(s);s.rev++;return s;
 }

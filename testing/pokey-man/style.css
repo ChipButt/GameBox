@@ -101,3 +101,8 @@
 .dialogue-wait{font-size:10px;text-align:right;color:#536d44;font-weight:700;line-height:1.4}
 @media(max-height:720px){.screen-panel.dialogue-box{font-size:10px;max-height:48%;gap:3px;min-height:92px;padding:5px 7px}.dialogue-options button{min-height:22px;padding:4px 3px}}
 @media(prefers-reduced-motion:reduce){.dialogue-chevron{animation:none}}
+
+/* Short original, non-flashing screen sweep between world and battle. */
+.screen-panel.battle-intro::after{content:'';position:absolute;inset:0;background:#31492c;pointer-events:none;z-index:10;transform-origin:right center;animation: battle-sweep .28s ease-out both}
+@keyframes battle-sweep{0%{transform:scaleX(1);opacity:1}100%{transform:scaleX(0);opacity:.9}}
+@media(prefers-reduced-motion:reduce){.screen-panel.battle-intro::after{display:none}}
