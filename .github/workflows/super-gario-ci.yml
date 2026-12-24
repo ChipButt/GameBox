@@ -1,0 +1,38 @@
+name: Super Gario candidate checks
+on:
+  push:
+    branches:
+      - 'candidate/super-gario-gameplay-20261224'
+  workflow_dispatch:
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: find testing/super-gario -name '*.mjs' -print0 | xargs -0 -r -n 1 node --check
+      - run: node --test tools/super-gario.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix tools/gario-ci --no-save playwright@1.58.2
+      - run: npx --prefix tools/gario-ci playwright install chromium
+      - run: node tools/gario-ci/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: super-gario-browser
+          path: artifacts/super-gario
+      - name: Screenshot fallback
+        if: always()
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';const dir='artifacts/super-gario';if(fs.existsSync(dir))for(const name of fs.readdirSync(dir)){const b=fs.readFileSync(dir+'/'+name).toString('base64');const n=Math.ceil(b.length/4000);for(let i=0;i<n;i++)console.log('GARIO_SCREEN '+name+' '+(i+1)+'/'+n+' '+b.slice(i*4000,(i+1)*4000))}
+          JS

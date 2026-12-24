@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {makeGame,step,command,setInput,validateSnapshot,snapshot,W,TETHER} from '../testing/super-gario/gario-engine.mjs';
+import {Authority,makeCode,makeToken,validCode} from '../testing/super-gario/gario-protocol.mjs';
+import {drive} from './super-gario-bot.mjs';
+function run(mode,chars){const g=makeGame(mode,chars);let steps=0;for(let n=0;n<15;n++){assert(command(g,'start'));let i=0;while(g.phase==='play'&&i++<6000){let ch=g.levelData.challenge;for(let j=0;j<g.players.length;j++){let p=g.players[j],target=g.levelData.goal;if(ch&&!ch.open)target=mode==='solo'?ch.plateB:j===0?ch.plateA:ch.type==='dual'?ch.plateB:ch.gate+30;assert(setInput(g,j,drive(g,p,target)))}step(g);const s=snapshot(g);assert(validateSnapshot(s,mode));assert(g.players.every(p=>p.x-g.cam>=-1&&p.x-g.cam+16<=W+1));if(mode==='coop')assert(Math.abs(g.players[0].x-g.players[1].x)<=TETHER+1);}
+ assert.equal(g.phase,n===14?'finale':'stage-complete','stage '+n);if(n<14)assert(command(g,'start'));steps+=i}return steps}
+test('solo Gario and solo Luci both complete all 15 actual physics stages',()=>{assert(run('solo',['Gario'])>1000);assert(run('solo',['Luci'])>1000)});
+test('two distinct heroes, tether and shared camera, both cooperate through all 15 actual physics stages',()=>assert(run('coop',['Gario','Luci'])>1000));
+test('dual switch cannot open without both heroes; relay cannot open without held switch and cross',()=>{
+ for(const n of [1,2]){const g=makeGame('coop',['Gario','Luci']);g.phase='stage-complete';g.level=n-1;command(g,'start');command(g,'start');let ch=g.levelData.challenge;const [a,b]=g.players;a.x=ch.plateA-8;a.y=216;b.x=ch.plateA-50;b.y=216;for(let i=0;i<45;i++)step(g);assert(!ch.open);b.x=ch.type==='dual'?ch.plateB-8:ch.gate+16;b.y=216;for(let i=0;i<35;i++)step(g);assert(ch.open)}
+});
+test('private room exclusive character, start gating, auth by reserved peer, malformed inputs denied and rejoin stable',()=>{
+ const a=new Authority(),token=makeToken();assert(validCode(makeCode()));assert(a.choose(0,'Gario'));assert(!a.start(0));assert(a.reserve('guest',token,1));assert(!a.reserve('intruder',makeToken(),2));assert(!a.choose(1,'Gario'));assert(a.choose(1,'Luci'));assert(a.start(3));assert(!a.receive('intruder',{t:'input',seq:1,input:{left:true,right:false,jump:false,action:false}},4));assert(!a.receive('guest',{t:'input',seq:1,input:{left:70,right:false,jump:false,action:false}},4));assert(a.receive('guest',{t:'input',seq:2,input:{left:false,right:true,jump:false,action:false}},5));assert(!a.receive('guest',{t:'input',seq:1,input:{left:true,right:false,jump:false,action:false}},6));const world=a.game;a.disconnect('guest');assert(!a.connected(8));assert(!a.reserve('intruder',makeToken(),9));assert(a.reserve('new-guest',token,10));assert.equal(a.game,world);assert.equal(a.guest,'Luci');assert(a.connected(10));
+});
