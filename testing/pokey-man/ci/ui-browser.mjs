@@ -84,7 +84,7 @@ async function solo(w,h,hero){
  const before=await save(p,hero);await p.locator('[data-control="north"]').tap();await wait(p,({hero,rev})=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.rev>rev,{hero,rev:before.rev});const after=await save(p,hero);assert.equal(after.players[hero].y,before.players[hero].y-1);
  await p.keyboard.press('ArrowUp');await wait(p,({hero,rev})=>JSON.parse(localStorage.getItem('pokey.man.v2.'+hero)||'null')?.rev>rev,{hero,rev:after.rev});
  await p.locator('[data-control="select"]').tap();await p.getByRole('heading',{name:'Quest Journal'}).waitFor();await shot(p,'journal-'+w);await p.keyboard.press('Escape');await p.getByRole('heading',{name:'Adventure menu'}).waitFor();await click(p,'book');await p.getByRole('heading',{name:'Little Black Book'}).waitFor();assert.equal(await p.locator('[data-act^="book:C"]').count(),100);await shot(p,'book-'+w);
- await p.keyboard.press('Escape');await click(p,'world');await worldReady(p);await soloTutorial(p,hero,w);console.log('UI_SOLO_PASS',hero,w);
+ await p.keyboard.press('Escape');await p.getByRole('button',{name:'Continue adventure',exact:true}).click();await worldReady(p);await soloTutorial(p,hero,w);console.log('UI_SOLO_PASS',hero,w);
  }catch(e){await shot(f.p,'FAIL-solo-'+hero+'-'+w).catch(()=>{});throw e}finally{await f.c.close()}
 }
 const arrows={north:'ArrowUp',south:'ArrowDown',east:'ArrowRight',west:'ArrowLeft'},dirs={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]};
