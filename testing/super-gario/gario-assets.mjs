@@ -13,10 +13,40 @@ function pixelCat(g,x,y,boss=false){
 function pixelChicken(g,x,y){
  box(g,x-9,y-5,15,11,'#efe1b3');box(g,x+2,y-12,9,9,'#efe1b3');box(g,x+3,y-14,5,3,'#a0453e');box(g,x+11,y-7,4,3,'#c38b38');box(g,x+7,y-10,2,2,'#243e34');box(g,x-10,y-8,4,5,'#8b6c49');box(g,x-6,y+6,2,4,'#b18e37');box(g,x+1,y+6,2,4,'#b18e37')
 }
-function luci(g,x,y,face){
+const luciPixels=[
+ '.......DDDDDDD.......',
+ '.....DDHHHHHHHDD.....',
+ '....DHHHLLHHHHHHD....',
+ '...DHHHHHHHHHHHHHD...',
+ '...DHHDDSSSSSDHHHD...',
+ '...DHHSSSSSSSSD HHD...'.replace(' ',''),
+ '...DHSSDSSSDSSHHHD...',
+ '...DHSSSSSSSSSHHHD...',
+ '....DHSSSSSDSSHHHD...',
+ '....DHHSSSSSSHHHD....',
+ '.....DDHSSSHHDD......',
+ '......DDPPPD D.......'.replace(' ',''),
+ '.....DPPPPPPPD.......',
+ '....DPSPPPPPSPD......',
+ '...DSSPPPPP PSSD.....'.replace(' ',''),
+ '...DSSPPPPPPSSD......',
+ '....DPPPPPPPPD.......',
+ '....DPPPPPPPPD.......',
+ '...DPPPLPLPPPPD......',
+ '...DDPPPPPPPDDD......',
+ '.....DDDDD DD........'.replace(' ',''),
+ '......DSSD SSD.......'.replace(' ',''),
+ '......DSSD SSD.......'.replace(' ',''),
+ '.....DDDDD DDD.......'.replace(' ',''),
+ '.....DDDD..DDD.......'
+];
+function luci(g,x,y,face,frame=0){
+ const colors={D:'#253e34',H:'#745439',L:'#c5a66d',S:'#f0d6b4',P:'#9a5076'};
  g.save();g.translate(Math.round(x+8),Math.round(y+24));g.scale(face,1);
- box(g,-6,-27,13,8,'#745f3f');box(g,-8,-24,16,9,'#745f3f');box(g,-5,-23,11,9,'#f0d6b4');box(g,3,-20,2,2,'#243c32');
- box(g,-6,-14,12,10,'#99496e');box(g,-8,-8,16,5,'#99496e');box(g,-5,-3,4,3,'#283d32');box(g,2,-3,4,3,'#283d32');g.restore();
+ const size=1.3;for(let row=0;row<luciPixels.length;row++)for(let col=0;col<luciPixels[row].length;col++){
+  const k=luciPixels[row][col];if(!colors[k])continue;const x0=(col-10.5)*size+(row>=21&&frame===1?(col<10?-1:1):0),y0=(row-25)*size+(row>=22&&frame===2?-2:0);
+  box(g,x0,y0,size+0.22,size+0.22,colors[k]);
+ }g.restore();
 }
 function wrap(g,line,x,y,max=34,size=11,color='#e9efcd'){let words=line.split(' '),out='',row=0;for(const w of words){if((out+' '+w).trim().length>max){text(g,out,x,y+row*size*1.45,color,size,'center');out=w;row++}else out=(out+' '+w).trim()}if(out)text(g,out,x,y+row*size*1.45,color,size,'center');return row+1}
 export function drawGame(canvas,s){
@@ -32,7 +62,7 @@ export function drawGame(canvas,s){
  if(d.challenge){const ch=d.challenge,open=s.challenge.open,hold=s.challenge.hold;for(const [x,label] of [[ch.plateA,'1'],[ch.plateB,'2']]){if(ch.type==='single'&&label==='1')continue;box(g,x-cam-12,ground-4,24,4,open?'#497746':'#a67342');text(g,label,x-cam,ground-12,c,8,'center')}
  if(!open){box(g,ch.gate-cam-3,ground-58,8,58,c);for(let y=ground-55;y<ground;y+=12)box(g,ch.gate-cam-9,y,20,4,'#715249');text(g,hold>0?'HOLD':'LOCK',ch.gate-cam,ground-63,c,8,'center')}else{text(g,'OPEN',ch.gate-cam,ground-11,c,8,'center')}}
  box(g,d.goal-cam,ground-47,3,47,c);box(g,d.goal-cam+3,ground-47,26,16,'#8f4962');text(g,'★',d.goal-cam+15,ground-35,'#f5e3a0',12,'center');
- for(const p of s.players){if(p.inv&&p.inv%8>=4)continue;let x=p.x-cam,y=p.y+OFFSET;if(p.name==='Gario'){g.save();g.translate(Math.round(x+8),Math.round(y+24));g.scale(p.face,1);if(!art(g,!p.ground?'jump':Math.floor(s.tick/8)%2?'walk':'idle',-16,-32,32,32))box(g,-8,-24,16,24,c);g.restore()}else luci(g,x,y,p.face);
+ for(const p of s.players){if(p.inv&&p.inv%8>=4)continue;let x=p.x-cam,y=p.y+OFFSET;if(p.name==='Gario'){g.save();g.translate(Math.round(x+8),Math.round(y+24));g.scale(p.face,1);if(!art(g,!p.ground?'jump':Math.floor(s.tick/8)%2?'walk':'idle',-16,-32,32,32))box(g,-8,-24,16,24,c);g.restore()}else luci(g,x,y,p.face,!p.ground?2:Math.floor(s.tick/9)%2);
  text(g,p.name.toUpperCase(),x+8,y-7,c,8,'center')}
  box(g,0,0,W,46,c);text(g,'STAGE '+(s.level+1)+'/15',7,13,'#f3e8bb',10);text(g,WORLDS[Math.floor(s.level/3)],W/2,27,'#f3e8bb',10,'center');text(g,String(s.score).padStart(5,'0'),W-8,13,'#f3e8bb',10,'right');
  for(let i=0;i<s.players.length;i++){const p=s.players[i],x=i===0?9:W-78;text(g,p.name,x,40,'#f3e8bb',9);for(let n=0;n<p.hp;n++)heart(g,x+43+n*10,35,'#e9d6a2')}

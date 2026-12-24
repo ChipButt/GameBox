@@ -29,4 +29,4 @@ canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backg
 
 .speaker{bottom:5px}
 
-.game-hint{top:15%;max-width:calc(100% - 12px)}#manualConnection textarea{width:100%;min-height:54px;font:10px monospace;user-select:text;touch-action:auto}
+.game-hint{top:23%;max-width:calc(100% - 12px)}#manualConnection textarea{width:100%;min-height:54px;font:10px monospace;user-select:text;touch-action:auto}
