@@ -92,14 +92,14 @@ function showDialogue(name,text,actions=[],opts={}){
  if(dialogue?.key===key&&panel.classList.contains('dialogue-box'))return;
  clearDialogue();
  dialogue={key,name,pages:dialoguePages(body,columns,maxLines),page:0,shown:0,actions,choicePage:0,locked:!!opts.locked,waiting:!!opts.waiting};
- panel.hidden=false;panel.className='screen-panel dialogue-box';paintDialogue(true);
+ panel.hidden=false;panel.className='screen-panel dialogue-box';panel.dataset.dialogueStep=opts.key||'';paintDialogue(true);
 }
 function dialogueReady(){return !!dialogue&&dialogue.shown>=dialogue.pages[dialogue.page].length}
 function dialogueFooter(){
  if(!dialogue)return;const footer=panel.querySelector('.dialogue-controls');if(!footer)return;
  const final=dialogue.page===dialogue.pages.length-1,ready=dialogueReady();
  if(!ready||!final){footer.innerHTML='<button class="dialogue-next" data-act="dialogueAdvance" aria-label="'+(!ready?'Show remaining text':'Next page')+'">'+(ready?'Next':'A')+'<span class="dialogue-chevron" aria-hidden="true"></span></button>'}
- else if(dialogue.waiting||!dialogue.actions.length){footer.innerHTML='<div class="dialogue-wait">Waiting for your partner…</div>'}
+ else if(dialogue.waiting||!dialogue.actions.length){footer.innerHTML='<div class="dialogue-wait">Ready</div>'}
  else {
   const start=dialogue.choicePage*4,shown=dialogue.actions.slice(start,start+4);
   footer.innerHTML='<div class="dialogue-options">'+shown.map(a=>btn(a.label,a.act,'',a.primary)).join('')+'</div>'+(dialogue.actions.length>4?'<div class="dialogue-option-nav">'+(start>0?'<button class="dialogue-next" data-act="dialoguePrevChoices">Back choices</button>':'')+(start+4<dialogue.actions.length?'<button class="dialogue-next" data-act="dialogueNextChoices">More choices</button>':'')+'</div>':'');
@@ -128,7 +128,7 @@ function dismissDialogue(){
  if(leave)chooseAction(leave.act,null);
 }
 function renderInteraction(i){
- const e=i.entity,type=i.type,name=e.name||e.label||'Interaction';let text=i.message||e.dialogue||'',actions=[],locked=false;
+ const e=i.entity,type=i.type,name=['mentor','report','sourceReport'].includes(e.id)?'Swinger Sam':e.name||e.label||'Interaction';let text=i.message||e.dialogue||'',actions=[],locked=false;
  if(type==='npc'){
   let okay=World.encounterAvailable?.(e,game.quest,game.mapId)!==false;
   if(!okay&&['C075','C076','C078'].includes(e.encounterId))text+='\nAsk at reception to qualify for this time of day.';
