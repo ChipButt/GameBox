@@ -1,4 +1,5 @@
 import * as World from '../data/world.js';
+import {WORLD_LAYOUT_VERSION,migrationCandidates} from '../data/layout-migration.js';
 import {beginTutorial,tutorialAction,isTutorialActive} from './tutorial.js';
 import {trainerAlertFor,refreshTrainerAlerts,trainerPathBlocked,beginTrainerApproach,dismissTrainerAlert,resetTrainerMap,clearTrainerBattle,isTrainerBusy} from './encounter-alert.js';
 export {trainerAlertFor};
@@ -18,7 +19,7 @@ const SLOT_KEY='pokey.man.v2';
 export function makeState(ids=['GARIO'],mode=ids.length===2?'coop':'solo',options={}){
  const q=makeQuestState(),m=WORLD.O01,pos=m.spawn,players={};
  for(let i=0;i<ids.length;i++){let hero=createHero(ids[i]);hero.seen={};players[hero.id]={x:pos.x+i,y:pos.y,dir:'north',hero}}
- const base={schema:2,rev:1,mode,mapId:'O01',players,quest:q,phase:'world',battle:null,pending:{},travel:null,interaction:null,interactions:{},notice:'A Book Worth Keeping',visit:null,helper:null,lastCheckpoint:'O01',battleCount:0,startedAt:Date.now()};return options.tutorial?beginTutorial(base):base;
+ const base={schema:2,layoutVersion:WORLD_LAYOUT_VERSION,rev:1,mode,mapId:'O01',players,quest:q,phase:'world',battle:null,pending:{},travel:null,interaction:null,interactions:{},notice:'A Book Worth Keeping',visit:null,helper:null,lastCheckpoint:'O01',battleCount:0,startedAt:Date.now()};return options.tutorial?beginTutorial(base):base;
 }
 export function validateState(s){return s&&s.schema===2&&WORLD[s.mapId]&&typeof s.rev==='number'&&['solo','coop'].includes(s.mode)&&['world','battle','ending'].includes(s.phase)&&s.quest&&s.players&&Object.keys(s.players).length>=1&&Object.keys(s.players).length<=2&&Object.entries(s.players).every(([id,p])=>['GARIO','LUCI'].includes(id)&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<WORLD[s.mapId].width&&p.y>=0&&p.y<WORLD[s.mapId].height&&p.hero?.id===id);
 }
@@ -50,10 +51,37 @@ export function migrateMentorState(state){
  if(state.battle){const b=state.battle,actors=b.actors?.map(a=>b.encounterId==='C001'&&a.side==='enemy'?{...a,name:migrateMentorText(a.name)}:a),logs=rename(b.log);if(JSON.stringify(actors)!==JSON.stringify(b.actors)||JSON.stringify(logs)!==JSON.stringify(b.log))patch.battle={...b,actors,log:logs};}
  return Object.keys(patch).length?{...state,...patch}:state;
 }
+// Old visual layouts retain all quest/actor identities. Recover coordinates only
+// within their previous legal graph, then discard stale transient approach data.
+export function migrateNativeLayout(state){
+ if(state.layoutVersion===WORLD_LAYOUT_VERSION||!World.LEGACY_LAYOUT?.[state.mapId])return state;
+ const map=WORLD[state.mapId],old=World.LEGACY_LAYOUT[map.id],entries=Object.entries(state.players),npc=(m,x,y)=>World.npcOccupant(m,x,y,state.helper?.id);
+ const same=(a,b)=>a.x===b.x&&a.y===b.y,dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+ const valid=entries.every(([,p])=>tileWalkable(map,p.x,p.y,state.quest)&&!npc(map,p.x,p.y))&&(entries.length===1||(!same(entries[0][1],entries[1][1])&&dist(entries[0][1],entries[1][1])<=7));
+ const candidates=valid?entries.map(([,p])=>[{x:p.x,y:p.y}]):entries.map(([,p])=>migrationCandidates(old,map,p.x,p.y,state.quest,canEnter,tileWalkable,npc,{all:entries.length===2}));
+ if(candidates.some(c=>!c.length))return state;
+ let best=null,score=Infinity;
+ for(const a of candidates[0])for(const b of candidates[1]||[null]){
+  if(b&&(same(a,b)||dist(a,b)>7))continue;
+  const cost=dist(a,entries[0][1])+(b?dist(b,entries[1][1]):0);
+  if(cost<score){score=cost;best=b?[a,b]:[a]}
+  if(score===0)break;
+ }
+ if(!best)return state;
+ const next=clone(state);next.layoutVersion=WORLD_LAYOUT_VERSION;
+ entries.forEach(([id],i)=>Object.assign(next.players[id],best[i]));
+ if(next.helper?.mapId===map.id){const hp=next.helper,opts=migrationCandidates(old,map,hp.x,hp.y,next.quest,canEnter,tileWalkable,npc,{all:true}),pos=opts.find(a=>!best.some(b=>same(a,b)));if(pos)Object.assign(hp,pos);else {next.helper=null;next.quest.helper=null}}
+ // A queued interaction remains valid only when the same stable object is
+ // still beside its owner. Story/rewards already granted remain untouched.
+ const stable=[...map.portals,...map.npcs,...map.objects],fix=i=>{if(!i?.owner||!next.players[i.owner])return null;const entity=stable.find(e=>e.id===i.entity?.id);if(!entity||dist(entity,next.players[i.owner])>1)return null;const {trainerApproach,...rest}=i;return {...rest,entity:{...i.entity,...entity}}};
+ next.interactions=Object.fromEntries(Object.entries(next.interactions||{}).map(([id,i])=>[id,fix(i)]).filter(([,i])=>i));next.interaction=fix(next.interaction);
+ if(next.travel){const p=map.portals.find(p=>p.id===next.travel.portalId),owner=next.players[next.travel.initiator];if(!p||!owner||dist(p,owner)>1)next.travel=null;}
+ resetTrainerMap(next);return next;
+}
 // Recover only old positions that now overlap complete scenery or a solid actor.
 export function recoverState(state){
  if(!validateState(state))return state;
- state=migrateMentorState(state);
+ state=migrateNativeLayout(migrateMentorState(state));
  const m=WORLD[state.mapId],entries=Object.entries(state.players),same=entries.length===2&&entries[0][1].x===entries[1][1].x&&entries[0][1].y===entries[1][1].y;
  const occupied=entries.map(([_,p])=>same||!!World.npcOccupant(m,p.x,p.y,state.helper?.id));
  const scenic=entries.map(([_,p])=>!tileWalkable(m,p.x,p.y,state.quest)&&m.scenicIslands?.some(z=>p.x>=z.x&&p.x<z.x+z.width&&p.y>=z.y&&p.y<z.y+z.height));

@@ -19,8 +19,9 @@ export function drawPortrait(canvas,id,dir='south',motion='idle',scale=2,fx=null
  function play(){paint(0);if(actor&&!large&&!portrait&&motion!=='idle'&&selected.frames>1){for(let f=1;f<Math.min(4,selected.frames);f++)setTimeout(()=>paint(f),f*75)}}if(ready(src))play();else src?.addEventListener('load',play,{once:true})
 }
 export function drawIcon(canvas,id,scale=2){const r=ART.icons[id];if(!canvas||!r)return;const im=image(r.src),w=r.w,h=r.h;canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;const paint=()=>native(ctx,r,0,0,w*scale,h*scale);if(ready(im))paint();else im?.addEventListener('load',paint,{once:true})}
-function tileRef(theme,glyph,x=0,y=0){const v=ART.terrainVariants?.[theme]?.[glyph];return v?.length>1?v[((Math.imul(x+11,73856093)^Math.imul(y+23,19349663))>>>0)%v.length]:v?.[0]||ART.tiles?.[theme]?.[glyph]||ART.tiles?.[theme]?.g||null}
+function tileRef(theme,glyph,x=0,y=0){if(glyph==='r'||(['w','x'].includes(glyph)&&theme==='castle'))return ART.motifs?.stoneBrick||ART.tiles?.[theme]?.w;const v=ART.terrainVariants?.[theme]?.[glyph];return v?.length>1?v[((Math.imul(x+11,73856093)^Math.imul(y+23,19349663))>>>0)%v.length]:v?.[0]||ART.tiles?.[theme]?.[glyph]||ART.tiles?.[theme]?.g||null}
 function surfaceRef(map,glyph,x,y){
+ const b=map.surfaceOverrideBounds,within=!b||(x>=(b.xMin??0)&&x<=(b.xMax??Infinity)&&y>=(b.yMin??0)&&y<=(b.yMax??Infinity));const override=within?ART.motifs?.[map.surfaceOverrides?.[glyph]]:null;if(override)return override;
  const theme=map.theme,art=ART.surfaces?.[map.id==='O01'?'marketSquare':theme],isGround=glyph==='g'||glyph==='p';if(!isGround||!art)return tileRef(theme,glyph,x,y);
  if(glyph==='p'&&art.pathPattern?.length){const rows=art.pathPattern,row=rows[y%rows.length];if(row?.length)return row[x%row.length]}const refs=glyph==='g'?art.ground:art.path;if(!refs?.length)return tileRef(theme,glyph,x,y);
  const h=(Math.imul(x+17,73856093)^Math.imul(y+61,19349663)^Math.imul(Number(map.id.replace(/\D/g,''))+5,83492791))>>>0;
@@ -32,9 +33,9 @@ function surfaceEdgeRefs(map,glyph,x,y){const theme=ART.surfaces?.[map.id==='O01
 }
 function resize(canvas){const w=192,h=Math.max(176,Math.min(460,Math.round(w*canvas.clientHeight/Math.max(canvas.clientWidth,1))));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}return [w,h]}
 const sceneryCache=new Map();
-function sceneryFor(m){if(sceneryCache.has(m.id))return sceneryCache.get(m.id);const result=(ART.scenes?.[m.id]||[]).map(o=>({ref:ART.scenery?.[o.theme||m.theme]?.find(r=>r.id===o.refId),x:o.x*16,y:o.y*16,underlay:o.underlay||'g'})).filter(o=>o.ref);sceneryCache.set(m.id,result);return result}
+function sceneryFor(m){if(sceneryCache.has(m.id))return sceneryCache.get(m.id);const result=(m.nativeScenes||[]).map(o=>({ref:ART.scenery?.[o.theme||m.theme]?.find(r=>r.id===o.refId)||ART.motifs?.[o.refId],x:o.x*16,y:o.y*16,underlay:o.underlay||(o.layer==='ground'?null:(m.kind==='interior'?'p':'g')),layer:o.layer||'world'})).filter(o=>o.ref);sceneryCache.set(m.id,result);return result}
 const underlayCache=new Map();
-function underlayFor(m){if(underlayCache.has(m.id))return underlayCache.get(m.id);const tiles=new Map();for(const o of sceneryFor(m)){if(!o.underlay)continue;for(let y=o.y/16;y<o.y/16+o.ref.footprintY;y++)for(let x=o.x/16;x<o.x/16+o.ref.footprintX;x++)tiles.set(x+','+y,o.underlay)}underlayCache.set(m.id,tiles);return tiles}
+function underlayFor(m){if(underlayCache.has(m.id))return underlayCache.get(m.id);const tiles=new Map();for(const o of sceneryFor(m)){if(!o.underlay)continue;for(let y=o.y/16;y<o.y/16+(o.ref.footprintY||Math.ceil(o.ref.h/16));y++)for(let x=o.x/16;x<o.x/16+(o.ref.footprintX||Math.ceil(o.ref.w/16));x++)tiles.set(x+','+y,o.underlay)}underlayCache.set(m.id,tiles);return tiles}
 export function worldSpriteLayout(id,dir,motion,ref,footX,footY){const fw=ref.frameW||ref.w||16,fh=ref.frameH||ref.h||16;return {sx:0,sy:0,sw:fw,sh:fh,dw:fw,dh:fh,dx:Math.round(footX-fw/2),dy:Math.round(footY-fh),scale:1}}
 function paintWorldActor(ctx,id,dir,motion,ref,footX,footY,frame){const r=worldSpriteLayout(id,dir,motion,ref,footX,footY);return native(ctx,ref,r.dx,r.dy,r.dw,r.dh,frame)}
 const moving=new Map();let baseLayer=null;
@@ -108,14 +109,14 @@ function paintTrainerBubble(ctx,x,y){
 }
 function terrainAt(ctx,map,x,y,dx,dy){
  const glyph=underlayFor(map).get(x+','+y)||map.tiles[y]?.[x];
- let ref=surfaceRef(map,glyph,x,y);
+ let ref=['r','f','t','l','a','c','o'].includes(glyph)?ART.motifs?.stoneBrick:surfaceRef(map,glyph,x,y);
  let ok=native(ctx,ref,dx,dy,16,16,0);for(const edge of surfaceEdgeRefs(map,glyph,x,y))ok=native(ctx,edge,dx,dy,16,16,0)&&ok;return ok;
 }
 function nativeBackdrop(map){
  if(baseLayer?.id===map.id)return baseLayer.canvas;
  const cv=document.createElement('canvas');cv.width=map.width*16;cv.height=map.height*16;const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;let loaded=true;
  for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)loaded=terrainAt(ctx,map,x,y,x*16,y*16)&&loaded;
- if(!loaded)return null;baseLayer={id:map.id,canvas:cv};return cv;
+ for(const o of sceneryFor(map))if(o.layer==='ground')loaded=native(ctx,o.ref,o.x,o.y,o.ref.w,o.ref.h,0)&&loaded;if(!loaded)return null;baseLayer={id:map.id,canvas:cv};return cv;
 }
 export function paintWorld(canvas,s,localId,now=performance.now(),{dialogue=false}={}){
  const map=WORLD[s?.mapId];if(!map)return false;const [viewW,viewH]=resize(canvas),cx=canvas.getContext('2d');cx.imageSmoothingEnabled=false;cx.fillStyle='#b8c795';cx.fillRect(0,0,viewW,viewH);delete canvas.dataset.trainerAlert;delete canvas.dataset.trainerApproach;delete canvas.dataset.trainerX;delete canvas.dataset.trainerY;
@@ -130,7 +131,7 @@ export function paintWorld(canvas,s,localId,now=performance.now(),{dialogue=fals
  if(base)cx.drawImage(base,-camX+padX,-camY+padY);
  else{const x0=Math.max(0,Math.floor(camX/tile)),y0=Math.max(0,Math.floor(camY/tile)),x1=Math.min(map.width,x0+Math.ceil(viewW/tile)+2),y1=Math.min(map.height,y0+Math.ceil(viewH/tile)+2);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)terrainAt(cx,map,x,y,x*tile-camX+padX,y*tile-camY+padY)}
  const objective=getActiveObjective(s.quest)?.step?.target;for(const o of map.objects||[]){const icon=o.visualIcon||((!s.tutorial||s.tutorial.stage==='complete')&&objective===o.id?o.objectiveVisual:null),ref=icon?ART.icons[icon]:o.glyph?tileRef(map.theme,o.glyph):null;if(!ref)continue;native(cx,ref,o.x*tile-camX+padX,o.y*tile-camY+padY,tile,tile,0)}
- const layers=entities.map(e=>({...e,depth:(e.y+1)*tile}));for(const o of sceneryFor(map)){if(o.x+o.ref.w<camX||o.y+o.ref.h<camY||o.x>camX+viewW||o.y>camY+viewH)continue;layers.push({motif:o,depth:o.y+o.ref.h-1,id:'motif:'+o.ref.id})}layers.sort((a,b)=>a.depth-b.depth||Number(!a.motif)-Number(!b.motif)||String(a.id).localeCompare(String(b.id)));
+ const layers=entities.map(e=>({...e,depth:(e.y+1)*tile}));for(const o of sceneryFor(map)){if(o.layer==='ground')continue;if(o.x+o.ref.w<camX||o.y+o.ref.h<camY||o.x>camX+viewW||o.y>camY+viewH)continue;layers.push({motif:o,depth:o.y+o.ref.h-1,id:'motif:'+o.ref.id})}layers.sort((a,b)=>a.depth-b.depth||Number(!a.motif)-Number(!b.motif)||String(a.id).localeCompare(String(b.id)));
  for(const a of layers){if(a.motif){const o=a.motif;native(cx,o.ref,o.x-camX+padX,o.y-camY+padY,o.ref.w,o.ref.h,0);continue}const motion=a.walking?'walk':'idle',ref=spriteRef(a.id,a.dir,motion);if(!ref)continue;const frame=Math.floor(now/(a.walking?85:210))%Math.max(1,ref.frames||1);const footX=a.x*tile+tile/2-camX+padX,footY=a.y*tile+tile-camY+padY,painted=paintWorldActor(cx,a.id,a.dir,motion,ref,footX,footY,frame);if(painted&&a.approach&&footX>=0&&footX<=viewW&&footY>=0&&footY-18<=viewH&&(!canvas.dataset.trainerApproach||a.approach.seat===localId)){canvas.dataset.trainerApproach=a.n.id;canvas.dataset.trainerX=a.x.toFixed(3);canvas.dataset.trainerY=a.y.toFixed(3)}}
  const bubbles=trainerBubbleState(entities,map.id,now);for(const a of bubbles){const footX=a.x*tile+tile/2-camX+padX,footY=a.y*tile+tile-camY+padY,ref=spriteRef(a.id,a.dir,a.walking?'walk':'idle');if(!ref)continue;const r=worldSpriteLayout(a.id,a.dir,a.walking?'walk':'idle',ref,footX,footY);if(footX<0||footX>viewW||r.dy<12||r.dy>viewH)continue;paintTrainerBubble(cx,footX,r.dy-2);if(!canvas.dataset.trainerAlert||(a.approach||a.alert)?.seat===localId)canvas.dataset.trainerAlert=a.n.id}
  return entities.some(a=>a.animating||a.walking)||bubbles.length>0||!base;

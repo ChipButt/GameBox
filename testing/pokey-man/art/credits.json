@@ -118,5 +118,5 @@
       "sourceFile": "BitsAndBobs.png"
     }
   ],
-  "adaptations": "Native source crop and atlas packing, transparent source chroma-key removal, left/right body mirroring where source supplies only one side. Per-ref provenance in data/pixel-nook-world-art.js and data/pixel-nook-characters.js. Only the four authorized free packs, no additional art or audio."
+  "adaptations": "Native source crop and atlas packing, transparent source chroma-key removal, left/right body mirroring where source supplies only one side. Per-ref provenance in data/pixel-nook-world-art.js and data/pixel-nook-characters.js. Only the four authorized free packs, no additional art or audio. Native terrain patterns are source-exact cropped cores repeated at 1:1 pixels; 2x source sample normalized by exact duplicate-pixel roundtrip. See data/pixel-nook-terrain.js."
 }

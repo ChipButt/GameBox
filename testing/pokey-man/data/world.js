@@ -2,6 +2,9 @@ import { MAP_REGISTER, ENCOUNTER_PLACEMENT } from "./world-register.js";
 export { MAP_REGISTER, ENCOUNTER_PLACEMENT };
 import {questDialogue,npcDialogue} from "./story.js";
 import {SCENIC_ISLANDS} from "./scenery-plan.js";
+import {legacyLayout,applyNativeLayout,migrationCandidates} from "./layout-migration.js";
+import {PIXEL_NOOK_OUTDOORS} from "./pixel-nook-outdoors.js";
+import {PIXEL_NOOK_INTERIORS} from "./pixel-nook-interiors.js";
 const id=(prefix,n)=>prefix+String(n).padStart(2,'0');
 const step=(map,type,target,label)=>({map,type,target,label});
 const I=(m,t,l)=>step(m,'interact',t,l), D=(m,t,l)=>step(m,'duel',t,l), P=(m,t,l)=>step(m,'puzzle',t,l), V=(m,l)=>step(m,'enter',m,l), A=(m,t,l)=>step(m,'action',t,l);
@@ -393,6 +396,15 @@ for(const m of Object.values(WORLD)){if(m.id==='I706'){m.tiles[10].fill('f',1,m.
    if(!back)continue;p.xTo=back.x;p.yTo=back.y;
    p.arrivalDir=dest.parent===m.id?'north':m.parent===dest.id?'south':back.x<=1?'east':back.x>=dest.width-2?'west':back.y<=1?'south':back.y>=dest.height-2?'north':(back.y>=Math.floor(dest.height/2)?'north':'south');
  }
+ // Snapshot the previous exact world geometry to recover existing solo/co-op
+ // saves before re-binding the deliberately realigned native doors.
+ export const LEGACY_LAYOUT=Object.fromEntries(Object.values(WORLD).map(m=>[m.id,legacyLayout(m)]));
+ for(const m of Object.values(WORLD))applyNativeLayout(m,PIXEL_NOOK_OUTDOORS[m.id]||PIXEL_NOOK_INTERIORS[m.id]);
+ for(const m of Object.values(WORLD))for(const p of m.portals){
+   const dest=WORLD[p.to],back=dest.portals.find(o=>o.to===m.id);
+   if(!back)continue;p.xTo=back.x;p.yTo=back.y;
+   p.arrivalDir=dest.parent===m.id?'north':m.parent===dest.id?'south':back.x<=1?'east':back.x>=dest.width-2?'west':back.y<=1?'south':back.y>=dest.height-2?'north':(back.y>=Math.floor(dest.height/2)?'north':'south');
+ }
  export function npcOccupant(map,x,y,activeHelper){const m=typeof map==='string'?WORLD[map]:map;return m?.npcs.find(n=>!n.hidden&&!n.gone&&(!n.helperId||n.helperId!==activeHelper)&&n.x===x&&n.y===y)||null;}
 
 
@@ -401,7 +413,7 @@ export function recoverWalkablePosition(map,x,y,state,{partner,all=false}={}){
  const m=typeof map==='string'?WORLD[map]:map;if(!m||!Number.isInteger(x)||!Number.isInteger(y))return null;
  if(tileWalkable(m,x,y,state))return all?[{x,y}]:{x,y};
  const island=m.scenicIslands?.find(z=>x>=z.x&&y>=z.y&&x<z.x+z.width&&y<z.y+z.height);
- if(!island)return null;
+ if(!island){const recovered=migrationCandidates(LEGACY_LAYOUT[m.id],m,x,y,state,canEnter,tileWalkable,npcOccupant,{all:all||!!partner}).filter(p=>!partner||Math.abs(p.x-partner.x)+Math.abs(p.y-partner.y)<=7);return all?recovered:recovered[0]||null;}
  const candidates=[],frontier=[],seen=new Set();
  for(let yy=Math.max(1,island.y-1);yy<=Math.min(m.height-2,island.y+island.height);yy++)for(let xx=Math.max(1,island.x-1);xx<=Math.min(m.width-2,island.x+island.width);xx++){
    if(tileWalkable(m,xx,yy,state)){frontier.push({x:xx,y:yy,depth:0});seen.add(xx+','+yy);}
