@@ -1,3 +1,4 @@
+import {ART} from './data/art.js';
 import * as World from './data/world.js';
 import {CATALOGUE,BY_ENCOUNTER,BY_TECHNIQUE} from './data/catalogue.js';
 import {ITEMS,EQUIPMENT,heroStats,masteryForXP,rankForXP,MASTERY} from './engine/progression.js';
@@ -91,7 +92,7 @@ function showDialogue(name,text,actions=[],opts={}){
  screen='world';$('objective').hidden=true;$('prompt').hidden=true;toast.hidden=true;clearTimeout(noticeTimer);
  if(dialogue?.key===key&&panel.classList.contains('dialogue-box'))return;
  clearDialogue();
- dialogue={key,name,pages:dialoguePages(body,columns,maxLines),page:0,shown:0,actions,choicePage:0,locked:!!opts.locked,waiting:!!opts.waiting};
+ dialogue={key,name,portraitId:opts.portraitId,pages:dialoguePages(body,columns,maxLines),page:0,shown:0,actions,choicePage:0,locked:!!opts.locked,waiting:!!opts.waiting};
  panel.hidden=false;panel.className='screen-panel dialogue-box';panel.dataset.dialogueStep=opts.key||'';paintDialogue(true);
 }
 function dialogueReady(){return !!dialogue&&dialogue.shown>=dialogue.pages[dialogue.page].length}
@@ -110,7 +111,8 @@ function paintDialogue(animate){
  if(!dialogue)return;clearInterval(dialogueTimer);dialogueTimer=null;
  const page=dialogue.pages[dialogue.page],reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(!animate||reduce)dialogue.shown=page.length;
- panel.innerHTML='<div class="dialogue-heading"><strong>'+esc(dialogue.name)+'</strong>'+(dialogue.pages.length>1?'<span>'+String(dialogue.page+1)+'/'+dialogue.pages.length+'</span>':'')+'</div><div class="dialogue-text" role="status" aria-label="'+esc(page)+'"><span aria-hidden="true">'+esc(page.slice(0,dialogue.shown))+'</span></div><div class="dialogue-controls"></div>';
+ panel.innerHTML='<div class="dialogue-heading">'+(dialogue.portraitId&&ART.sprites[dialogue.portraitId]?.portrait?'<canvas class="dialogue-portrait" aria-hidden="true"></canvas>':'')+'<strong>'+esc(dialogue.name)+'</strong>'+(dialogue.pages.length>1?'<span>'+String(dialogue.page+1)+'/'+dialogue.pages.length+'</span>':'')+'</div><div class="dialogue-text" role="status" aria-label="'+esc(page)+'"><span aria-hidden="true">'+esc(page.slice(0,dialogue.shown))+'</span></div><div class="dialogue-controls"></div>';
+ const portrait=panel.querySelector('.dialogue-portrait');if(portrait)drawPortrait(portrait,dialogue.portraitId,'south','idle',2);
  dialogueFooter();
  const state=dialogue,span=panel.querySelector('.dialogue-text span');
  if(dialogue.shown<page.length){dialogueTimer=setInterval(()=>{if(dialogue!==state||!panel.classList.contains('dialogue-box')){clearInterval(dialogueTimer);dialogueTimer=null;return}state.shown=Math.min(page.length,state.shown+2);span.textContent=page.slice(0,state.shown);if(state.shown===page.length){clearInterval(dialogueTimer);dialogueTimer=null;dialogueFooter()}},17)}
@@ -161,14 +163,14 @@ function renderInteraction(i){
   if(game.quest.visit?.phase==='active'){const day=game.quest.visit.daypart,cid={morning:'C075',afternoon:'C078',evening:'C076'}[day],prompt={C075:'What earns respect at a private club?',C076:'Set the lights: middle, first, last.',C078:'How do you meet a fair challenge?'}[cid],answers={C075:['Courtesy','Boasting','Sneak'],C076:['2-1-3','1-2-3','3-1-2'],C078:['Guard','Charge','Flee']}[cid];text+='\n'+(prompt||'');actions=[...(answers||[]).map(x=>reply(x,'qualify:'+cid+':'+x.toLowerCase())),reply('End visit','choice:wildExit'),reply('Leave','choice:close')]}
   else actions=[...['morning','afternoon','evening'].map(x=>reply('Enter: '+x,'admit:'+x)),reply('Leave','choice:close')];
  }else{actions.push(reply('Continue','choice:close',true));locked=true}
- showDialogue(name,text,actions,{locked,key:i.type+':'+e.id});
+ showDialogue(name,text,actions,{locked,portraitId:e.spriteId||e.encounterId,key:i.type+':'+e.id});
 }
 function inventoryPage(shop=false){
  const h=currentHero();let html=heading(shop?'Shop · '+h.coins+' coins':'Inventory · '+h.coins+' coins',shop?'closeShop':'pause');
  html+='<div class="tabs">'+['Items','Equipment'].map(x=>'<button class="mini-button '+(invTab===x?'active':'')+'" data-act="invTab:'+x+'">'+x+'</button>').join('')+'</div><div class="scroll-list">';
  let data=invTab==='Items'?ITEMS:EQUIPMENT;for(let [id,v] of Object.entries(data)){if(shop){if(v.price===null||v.price===0)continue;if(!availableShopItems(game.mapId,game.quest).includes(id))continue;}else if(invTab==='Items'&&!h.inventory[id]||invTab==='Equipment'&&!h.ownedEquipment?.includes(id))continue;
  let qty=invTab==='Items'?h.inventory[id]||0:h.ownedEquipment?.includes(id)?1:0,detail=invTab==='Items'?Object.entries(v.effect).map(([k,v])=>k+' '+v).join(' · '):Object.entries(v.stats||{}).map(([k,v])=>k+' '+(v>0?'+':'')+v).join(' · ');let cmd=shop?'buy:'+id:invTab==='Items'?'use:'+id:'gear:'+id;
- const glyph=['EQ01','EQ04','EQ05'].includes(id)?'sword':null;html+='<button class="list-row" data-act="'+cmd+'" '+(shop&&h.coins<v.price?'disabled':'')+'>'+(glyph?'<canvas class="item-icon" data-icon="'+glyph+'"></canvas>':'')+'<span><strong>'+esc(v.name)+'</strong><small>'+esc(detail)+'</small></span><span>'+ (shop?v.price+'c':invTab==='Items'?'×'+qty:Object.values(h.equipment).includes(id)?'Equipped':'Equip')+'</span></button>';
+ const glyph=['EQ01','EQ04','EQ05'].includes(id)&&ART.icons.sword?'sword':null;html+='<button class="list-row" data-act="'+cmd+'" '+(shop&&h.coins<v.price?'disabled':'')+'>'+(glyph?'<canvas class="item-icon" data-icon="'+glyph+'"></canvas>':'')+'<span><strong>'+esc(v.name)+'</strong><small>'+esc(detail)+'</small></span><span>'+ (shop?v.price+'c':invTab==='Items'?'×'+qty:Object.values(h.equipment).includes(id)?'Equipped':'Equip')+'</span></button>';
  }html+='</div>';show(html)
 }
 function bookPage(){
@@ -195,7 +197,7 @@ function renderTutorial(){
   const h=currentHero(),item=ITEMS.CON01,s=stats(h);show('<div class="section-bar"><h2>Practice inventory</h2></div><div class="rules-note">'+esc(t.body||'Restore your stamina with an Energy Drink.')+'</div><div class="stat-line"><strong>Stamina</strong><span>'+h.stamina+'/'+s.maxStamina+'</span></div>'+meter(h.stamina,s.maxStamina)+'<button class="list-row tutorial-use primary" data-act="tutorialUse" '+(t.waiting?'disabled':'')+'><span><strong>'+esc(item.name)+'</strong><small>Restores up to 12 stamina</small></span>×'+(h.inventory.CON01||0)+'</button>'+tiny('This is practice. You keep your supplies for the real journey.'),'tutorial-card');return;
  }
  const label=stage==='inventory'?'Open inventory':'Continue',body=trimSpeaker(t.body||'Follow Sam’s lesson.','Swinger Sam');
- showDialogue('Swinger Sam',body,t.waiting?[]:[reply(label,stage==='inventory'?'tutorialInventory':'tutorialContinue',true)],{locked:true,waiting:t.waiting,key:stage+':'+t.progress+':'+(t.title||'')});
+ showDialogue('Swinger Sam',body,t.waiting?[]:[reply(label,stage==='inventory'?'tutorialInventory':'tutorialContinue',true)],{locked:true,waiting:t.waiting,portraitId:'C001',key:stage+':'+t.progress+':'+(t.title||'')});
 
 }
 function render(){
@@ -209,7 +211,7 @@ function render(){
  case'rooms':show(heading('Join a game','network')+'<div class="scroll-list">'+(rooms.length?rooms.map(r=>'<button class="list-row" data-act="joinRoom:'+esc(r.code||r.room||r.id)+'"><span>'+esc(r.name||'Room '+(r.code||''))+'</span>Join</button>').join(''):tiny('No available rooms found.'))+'</div>'+btn('Refresh','refreshRooms')+'<p class="fine">Or enter an invitation code:</p><input id="roomCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Room code">'+btn('Join by code','joinCode','',true)+(networkError?tiny(networkError):''));break;
  case'lobby':{let st=networkStatus;show(heading('Room '+(st.code||''),'leaveRoom')+heroCards()+tiny(st.message||networkError||'Waiting for your partner…')+tiny('Choose different characters. Both ready before starting.')+menu([...(st.role==='host'?[['Start adventure','networkStart',true]]:[]),['Copy invitation code','copyCode'],['Leave room','leaveRoom']]));const start=panel.querySelector('[data-act=networkStart]');if(start)start.disabled=!lo.ready;break}
  case'help':show(heading('How to play','main')+'<p>Move with the directional pad. Press A near people, doors and objects. B goes back. START opens the adventure menu; SELECT shows the journal.</p><p>Challenge adults in tactical battles, learn their techniques and practise to improve. Follow the journey to Mount Climax together or on your own.</p><p>Keyboard: arrows or WASD, Enter/Z/Space to confirm, Escape/X to go back, P for Start.</p>'+btn('Back','main'));break;
- case'credits':show(heading('Credits','main')+'<p>Pokey Man — an original Chip In GameBox adventure.</p><p>Native Game Boy pixel art: Chasersgaming. Creator’s public-domain and CC BY-SA licensed packs, with exact credit/source manifest and adaptations retained.</p>'+btn('Back','main'));break;
+ case'credits':show(heading('Credits','main')+'<p>Pokey Man — an original Chip In GameBox adventure.</p><p>Native Game Boy pixel art: The Pixel Nook. GB Studio Character Pack, Overworld Tiles Plus, Buildings and Indoors. CC BY 4.0; source credits and native adaptations retained.</p>'+btn('Back','main'));break;
  case'loading':show('<div class="opening"><h2>Connecting…</h2>'+tiny(networkStatus.message||'Finding your room.')+btn('Cancel','leaveRoom')+'</div>');break;
  default:screen='main';show(menuOpening())}return;
  }

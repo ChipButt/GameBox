@@ -106,3 +106,5 @@
 .screen-panel.battle-intro::after{content:'';position:absolute;inset:0;background:#31492c;pointer-events:none;z-index:10;transform-origin:right center;animation: battle-sweep .28s ease-out both}
 @keyframes battle-sweep{0%{transform:scaleX(1);opacity:1}100%{transform:scaleX(0);opacity:.9}}
 @media(prefers-reduced-motion:reduce){.screen-panel.battle-intro::after{display:none}}
+
+.dialogue-heading .dialogue-portrait{width:24px;height:24px;flex:0 0 24px;image-rendering:pixelated;object-fit:contain;margin-right:5px}
