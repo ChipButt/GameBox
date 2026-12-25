@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/combat.test.js tests/compatibility.test.js tests/world.test.mjs tests/network.test.mjs tests/world-integration.test.mjs tests/tutorial.test.mjs tests/render-motion.test.mjs tests/dialogue.test.mjs tests/encounter-alert.test.mjs tests/trainer-motion.test.mjs tests/pixel-nook-scenes.test.mjs tests/pixel-nook-art.test.mjs tests/pixel-nook-outdoors.test.mjs tests/presentation-options.test.mjs"
+    "test": "node --test tests/combat.test.js tests/compatibility.test.js tests/world.test.mjs tests/network.test.mjs tests/world-integration.test.mjs tests/tutorial.test.mjs tests/render-motion.test.mjs tests/dialogue.test.mjs tests/encounter-alert.test.mjs tests/trainer-motion.test.mjs tests/pixel-nook-scenes.test.mjs tests/pixel-nook-art.test.mjs tests/pixel-nook-outdoors.test.mjs tests/presentation-options.test.mjs tests/battle-presentation.test.mjs"
   }
 }

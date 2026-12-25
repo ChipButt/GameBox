@@ -6,6 +6,7 @@ import {legalActions,moveStats,COMBOS,effectiveness} from './engine/combat.js';
 import {makeState,applyAction,validateState,recoverState,readSolo,saveSolo,interactions,availableShopItems,interactionFor,trainerAlertFor} from './engine/game-state.js';
 import {dialoguePages,trimSpeaker} from './engine/dialogue.js';
 import {readPresentationOptions,writePresentationOption,textDelay} from './engine/presentation-options.js';
+import {presentationKey,visiblePartyActor,snapshotActor} from './engine/battle-presentation.js';
 import {tutorialPrompt,isTutorialActive} from './engine/tutorial.js';
 import {PokeyNetwork} from './engine/network.js';
 import {paintWorld,drawPortrait,drawIcon,preloadArt,clearWorldCache,trainerApproachDuration} from './renderer.js';
@@ -13,6 +14,7 @@ const $=id=>document.getElementById(id),panel=$('screenPanel'),cv=$('gameCanvas'
 const {WORLD,getActiveObjective,getQuestJournal}=World;
 let dialogue=null,dialogueTimer=null,approachPresentation=null,approachTimer=null,visualBattleKey='';
 let presentation=readPresentationOptions(globalThis.localStorage),optionsReturn='main',battlePage=0;
+let battlePlayback=null,playbackTimer=null,lastPlaybackKey=null,playbackBattleIdentity=null,previousPartyId=null;
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='main',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
 const btn=(text,action,extra='',primary=false)=>'<button type="button" class="game-button'+(primary?' primary':'')+'" data-act="'+esc(action)+'" '+extra+'>'+esc(text)+'</button>';
 const menu=(items)=>'<div class="menu-list">'+items.map(([txt,act,primary])=>btn(txt,act,'',primary)).join('')+'</div>';
@@ -25,23 +27,41 @@ const pct=(n,max)=>Math.round(Math.max(0,Math.min(1,n/Math.max(1,max)))*100);
 const meter=(n,max,blue=false)=>'<span class="meter'+(blue?' blue':'')+'"><i style="width:'+pct(n,max)+'%"></i></span>';
 function show(html,cls=''){clearDialogue();if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');if(cls.split(' ').includes('battle')&&game?.battle&&presentation.battleAnimation==='on'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const key=String(game.battleKey||game.startedAt+':'+game.battleCount+':'+game.battle.encounterId);if(key!==visualBattleKey){visualBattleKey=key;panel.classList.add('battle-intro');setTimeout(()=>panel.classList.remove('battle-intro'),360)}}panel.innerHTML=html;panel.scrollTop=0;const choices=controls(),primary=choices.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;choices[focus]?.classList.add('focus-mark');bindPortraits();updateTechniqueDetail(choices[focus]);}
 let lastFxKey='';
+function clearBattlePlayback(){clearTimeout(playbackTimer);playbackTimer=null;battlePlayback=null}
+function scheduleBattlePlayback(){
+ clearTimeout(playbackTimer);const token=battlePlayback?.key,index=battlePlayback?.index;
+ if(!token)return;const delay=presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?650:900;
+ playbackTimer=setTimeout(()=>{
+  if(game?.phase!=='battle'||battlePlayback?.key!==token||battlePlayback.index!==index){clearBattlePlayback();return}
+  battlePlayback.index++;if(battlePlayback.index>=battlePlayback.turns.length){clearBattlePlayback();screen='world'}else scheduleBattlePlayback();
+  render();
+ },delay);
+}
+function syncBattlePlayback(b){
+ const identity=String(game.battleKey||game.startedAt+':'+game.battleCount+':'+b.encounterId);
+ if(identity!==playbackBattleIdentity){clearBattlePlayback();lastPlaybackKey=null;previousPartyId=null;playbackBattleIdentity=identity;lastFxKey=''}
+ const key=presentationKey(identity,b);
+ if(key&&key!==lastPlaybackKey){clearBattlePlayback();lastPlaybackKey=key;battlePlayback={key,index:0,turns:b.presentationTurns};scheduleBattlePlayback()}
+ return battlePlayback?.turns[battlePlayback.index]||null;
+}
 function bindPortraits(){
  for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
  for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',cn.hasAttribute('data-actor')?3:2);
- if(game?.phase!=='battle'||presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const b=game.battle, events=b.events||[],key=(game.battleKey||'')+':'+b.round+':'+events.length;
- if(!events.length||key===lastFxKey)return;lastFxKey=key;
- let at=0;for(const ev of events.filter(e=>e.type==='technique').slice(0,5)){
-  setTimeout(()=>{if(lastFxKey!==key||game?.phase!=='battle')return;
-   const actor=panel.querySelector('canvas[data-actor="'+ev.actorId+'"]'),target=panel.querySelector('canvas[data-actor="'+ev.targetId+'"]'),code=ev.animation||'A16',dx=ev.actorId==='enemy'?-10:10;
-   if(actor){drawPortrait(actor,actor.dataset.sprite,ev.actorId==='enemy'?'west':'east','attack',3,code);
-   let frames=[{transform:'translateX(0)'},{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}];
-   if(['A03','A05'].includes(code))frames=[{transform:'rotate(0)'},{transform:'translateX('+dx+'px) rotate('+(dx>0?13:-13)+'deg)'},{transform:'rotate(0)'}];
+ if(game?.phase!=='battle'||!battlePlayback||presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const ev=battlePlayback.turns[battlePlayback.index],key=battlePlayback.key+':'+battlePlayback.index;
+ if(!ev||key===lastFxKey)return;lastFxKey=key;
+ const actor=panel.querySelector('canvas[data-actor="'+ev.actorId+'"]'),target=panel.querySelector('canvas[data-actor="'+ev.targetId+'"]'),code=ev.animation||'A16',dx=ev.actorId==='enemy'?-9:9;
+ if(actor){
+  if(ev.actionType==='technique'){
+   drawPortrait(actor,actor.dataset.sprite,ev.actorId==='enemy'?'west':'east','attack',3,code);
+   let frames=[{transform:'translate(0,0)'},{transform:'translate('+dx+'px,-3px)'},{transform:'translate(0,0)'}];
+   if(['A03','A05'].includes(code))frames=[{transform:'rotate(0)'},{transform:'translateX('+dx+'px) rotate('+(dx>0?10:-10)+'deg)'},{transform:'rotate(0)'}];
    if(['A07','A08','A12','A14','A18','A20'].includes(code))frames=[{transform:'translateY(0)'},{transform:'translateY(-4px)'},{transform:'translateY(0)'}];
-   actor.animate(frames,{duration:240,easing:'ease-out'});setTimeout(()=>{if(lastFxKey===key)drawPortrait(actor,actor.dataset.sprite,actor.dataset.dir||'south','idle',3)},180)}
-   if(ev.ok&&ev.damage&&target){drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','hurt',3);target.animate([{filter:'brightness(1)'},{filter:'brightness(1.65)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:230});setTimeout(()=>{if(lastFxKey===key)drawPortrait(target,target.dataset.sprite,target.dataset.dir||'south','idle',3)},200)}
-  },at);at+=230;
+   actor.animate(frames,{duration:260,easing:'ease-out'});
+  }else if(ev.actionType==='guard'){actor.animate([{transform:'translateY(0)'},{transform:'translateY(3px)'},{transform:'translateY(0)'}],{duration:280})}
+  else if(ev.actionType==='item'&&ev.ok){actor.animate([{filter:'brightness(1)'},{filter:'brightness(1.25)'},{filter:'brightness(1)'}],{duration:320})}
  }
+ if(ev.damage&&target&&target!==actor){target.animate([{filter:'brightness(1)'},{filter:'brightness(1.5)',transform:'translateX('+(-dx/3)+'px)'},{filter:'brightness(1)',transform:'translateX(0)'}],{duration:260})}
 }
 function toastMessage(text){if(!text||text===previousNotice||game&&(screen!=='world'||game.phase!=='world'||myInteraction()))return;previousNotice=text;toast.textContent=text;toast.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>toast.hidden=true,2400)}
 function currentHero(){return game?.players?.[localId]?.hero}
@@ -89,12 +109,19 @@ function updateTechniqueDetail(button){
 }
 function renderBattle(){
  const b=game.battle;if(!b)return;const hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your next action.';
+ const turn=syncBattlePlayback(b),localPending=!!(game.pending?.[localId]||game.pendingReady?.[localId]);
+ const active=visiblePartyActor(b,localId,{turn,previousId:previousPartyId,helperSelecting:screen==='battleHelper'&&!turn,localPending});if(!active)return;
+ previousPartyId=active.id;
+ const visible=snapshotActor(active,turn),opponent=snapshotActor(foe,turn);
  const actorArt=a=>a.helper?'H'+String(Number(game.helper?.id?.replace(/\D/g,'')||1)).padStart(2,'0'):a.id;
- const scene='<div class="battle-scene"><div class="battle-side foe"><canvas data-battle-side="foe" data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="south"></canvas>'+battleActor(foe)+'</div><div class="battle-side party"><div class="party-sprites"><canvas data-battle-side="party" data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="north"></canvas>'+partners.map(x=>'<canvas data-battle-side="party" data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="north" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div><div class="party-stats">'+battleActor(hero)+partners.map(x=>'<div class="battle-partner">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div></div></div>';
+ const otherParty=b.actors.filter(x=>x.side==='hero'&&x.id!==active.id).map(x=>snapshotActor(x,turn));
+ const scene='<div class="battle-scene" data-active-party="'+esc(active.id)+'"><div class="battle-side foe"><canvas data-battle-side="foe" data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="south"></canvas>'+battleActor(opponent)+'</div><div class="battle-side party"><div class="party-sprites"><canvas data-battle-side="party" data-actor="'+esc(active.id)+'" data-sprite="'+actorArt(active)+'" data-dir="north" aria-label="'+esc(active.name)+' facing the opponent"></canvas></div><div class="party-stats">'+battleActor(visible)+otherParty.map(x=>'<div class="battle-partner">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div></div></div>';
  const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;
- const message=text=>'<div class="battle-message"><div class="battle-log">'+esc(text)+'</div>'+(b.telegraph?'<div class="battle-telegraph">'+esc(b.telegraph)+'</div>':'')+'</div>';
- let html='<div class="battle-top"><span>'+esc(lesson?'Practice duel':'Duel')+'</span><span>Round '+b.round+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene;
+ const message=text=>'<div class="battle-message"><div class="battle-log">'+esc(text)+'</div>'+(b.telegraph&&!turn?'<div class="battle-telegraph">'+esc(b.telegraph)+'</div>':'')+'</div>';
+ const acting=turn?b.actors.find(a=>a.id===turn.actorId):null;
+ let html='<div class="battle-top"><span>'+esc(turn?(acting?.name||'Opponent')+'’s turn':screen==='battleHelper'?'Helper choice':lesson?'Practice duel':'Duel')+'</span><span>Round '+(turn?.round??b.round)+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene;
  const paint=body=>show(html+body,'battle retro-battle');
+ if(turn){paint(message(turn.text)+'<div class="battle-playback" data-playback-actor="'+esc(turn.actorId)+'" data-playback-step="'+battlePlayback.index+'"><span>Turn '+(battlePlayback.index+1)+'/'+battlePlayback.turns.length+'</span></div>');return}
  if(b.status!=='active'){paint(message(lesson?.body||log)+'<div class="battle-result">'+esc(lesson?'PRACTICE COMPLETE':({won:'VICTORY',lost:'EXHAUSTED',fled:'WITHDREW'}[b.status]))+'</div>'+(lesson?.waiting?tiny('Ready. Waiting for your partner…'):menu([['Continue','battleFinish',true]])));return}
  if(!hero||hero.stamina<=0){paint(message('Your partner is still fighting.'));return}
  const pending=game.pending?.[localId]||game.pendingReady?.[localId];if(pending){paint(message('Ready. Waiting for your partner…'));return}
@@ -232,6 +259,7 @@ function renderTutorial(){
 
 }
 function render(){
+ if(game?.phase!=='battle'&&battlePlayback)clearBattlePlayback();
  if(game)display.dataset.stateRevision=String(game.rev);else delete display.dataset.stateRevision;
  if(!game){worldHUD();cv.style.visibility='hidden';
  switch(screen){case'main':show(menuOpening(),'retro-menu');break;
@@ -269,7 +297,7 @@ function startSolo(fresh=false){clearApproachPresentation();visualBattleKey='';m
 async function browseRooms(){screen='rooms';rooms=[];render();try{rooms=await net.list(networkMode);if(!Array.isArray(rooms))rooms=rooms?.rooms||[];networkError='';render()}catch(e){networkError=e.message;render()}}
 async function connect(kind,code){networkError='';screen='loading';render();try{if(kind==='host')await net.create(networkMode);else if(kind==='restore'){if(!(await net.restore())){screen='multi';networkError='No room to resume.';render();toastMessage(networkError);return;}}else await net.join(String(code||'').toUpperCase(),networkMode);networkStatus=net.getStatus();if(!game){screen='lobby';render()}}catch(e){networkError=e.message;screen='multi';render();toastMessage(e.message)}}
 function chooseAction(act,el){
- if(!act)return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
+ if(!act||(game?.phase==='battle'&&battlePlayback))return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
  if(['main','solo','multi','help','credits','network','pause','journal','book','techniques','inventory','stats','world','saveExit','newConfirm'].includes(act)){screen=act;if(act==='book')bookDetail=null;if(act==='solo')mode='solo';if(act==='world'&&myInteraction())dispatch({type:'choose',choiceId:'close'});render();return}
  if(key==='options'){optionsReturn=game?'pause':'main';screen='options';render();return}
  if(key==='optionsDone'){screen=optionsReturn;render();return}
@@ -310,7 +338,7 @@ panel.addEventListener('click',e=>{const el=e.target.closest('button[data-act]')
 function controls(){return [...panel.querySelectorAll('button[data-act]:not(:disabled)')].filter(x=>x.getClientRects().length)}
 function focusMove(d,direction=null){let b=controls();if(!b.length)return;const current=b[focus],grid=current?.closest('.battle-command');let target=null;if(grid&&direction){const items=[...grid.querySelectorAll('button')],idx=items.indexOf(current),next=idx+({north:-2,south:2,west:-1,east:1})[direction];if(next>=0&&next<items.length&&!items[next].disabled)target=items[next]}focus=target?b.indexOf(target):((focus+d)%b.length+b.length)%b.length;for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');updateTechniqueDetail(b[focus]);b[focus].scrollIntoView({block:'nearest'})}
 function back(){if(screen==='options'){screen=optionsReturn;render();return}if(dialogue){dismissDialogue();return}if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
-function press(k){if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach)return;if(k==='b'&&game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()&&trainerAlertFor(game,localId)){dispatch({type:'dismiss'});return}if(dialogue&&panel.classList.contains('dialogue-box')){if(k==='a'||k==='start'&&isTutorialActive(game))advanceDialogue();else if(k==='b')dismissDialogue();else if(directional(k)&&dialogueReady()&&dialogue.page===dialogue.pages.length-1)focusMove(k==='north'||k==='west'?-1:1);return}if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
+function press(k){if(game?.phase==='battle'&&battlePlayback)return;if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach)return;if(k==='b'&&game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()&&trainerAlertFor(game,localId)){dispatch({type:'dismiss'});return}if(dialogue&&panel.classList.contains('dialogue-box')){if(k==='a'||k==='start'&&isTutorialActive(game))advanceDialogue();else if(k==='b')dismissDialogue();else if(directional(k)&&dialogueReady()&&dialogue.page===dialogue.pages.length-1)focusMove(k==='north'||k==='west'?-1:1);return}if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
  if(k==='b'){back();return}
  if(k==='a'){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'interact'});return}let b=controls();if(b.length)chooseAction(b[Math.min(focus,b.length-1)].dataset.act,b[Math.min(focus,b.length-1)]);return}
  if(['north','south','east','west'].includes(k)){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'move',dir:k});return}focusMove(k==='north'||k==='west'?-1:1,k)}

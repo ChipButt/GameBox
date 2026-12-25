@@ -276,3 +276,9 @@
 .screen-panel.retro-menu.pause-menu .menu-list button{min-height:24px;padding-block:3px}
 .screen-panel.retro-menu.pause-menu .menu-list{padding:5px 8px}
 @media(max-height:720px){.screen-panel.retro-menu .menu-list button,.screen-panel.retro-menu .menu-list [data-act="soloStart"]{min-height:25px}.screen-panel.retro-menu.pause-menu .menu-list button{min-height:22px}}
+
+/* Exactly one near-side actor occupies the same battle slot throughout the round. */
+.battle-side .party-sprites{justify-content:flex-start}
+.battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:min(100%,128px)!important;height:100%!important;max-height:134px;object-position:center bottom}
+.battle-playback{flex:none;min-height:26px;display:flex;align-items:center;justify-content:flex-end;padding:3px 8px;font-size:10px;color:var(--lcd-ink)}
+@media(max-height:720px){.battle-side .party-sprites canvas[data-art-kind="native-rear"]{max-height:92px}.battle-playback{min-height:20px}}

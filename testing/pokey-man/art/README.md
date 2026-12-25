@@ -5,3 +5,5 @@ The Pixel Nook (formerly Parabellum Games), GB Studio Character Pack, Overworld 
 The native terrain atlas also uses exact source tile cores repeated at 1:1 pixels and author sample art restored from its 2× integer scale. Per-crop transformations are in data/pixel-nook-terrain.js; no invented or borrowed pixels.
 
 Friendly battle artwork: rear head-and-shoulder pixel adaptations of the actual native north-facing characters and their corresponding front wardrobes. These are explicitly modified CC BY 4.0 art, not originally supplied rear portraits or mirrored front faces. See pixel-nook-battle-backs-credits.json.
+
+The friendly battle portraits now use a three-quarter rear/side stance facing the opponent. Adaptation references both native north- and east-facing character art, not a mirrored front image.
