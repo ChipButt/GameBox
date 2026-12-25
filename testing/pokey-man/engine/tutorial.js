@@ -7,7 +7,7 @@ import { createBattle, legalActions, resolveRound } from './combat.js';
 const clone = structuredClone;
 const VERSION = 1, MENTOR = 'C001', STUDY='I105';
 const DIR = { north:[0,-1],south:[0,1],east:[1,0],west:[-1,0] };
-const seat = () => ({intro:false,introPage:0,moves:0,moved:false,met:false,usedItem:false,guarded:false,attacked:false,finished:false,confirmed:false});
+const seat = () => ({starter:null,starterLesson:false,intro:false,introPage:0,moves:0,moved:false,met:false,usedItem:false,guarded:false,attacked:false,finished:false,confirmed:false});
 const ids = s => Object.keys(s.players);
 const all = (s,key) => ids(s).every(id=>s.tutorial.seats[id]?.[key]);
 const introPageFor=p=>p.intro?INTRO.length:(p.introPage||0);
@@ -19,7 +19,15 @@ const INTRO=[
  {title:'The Little Black Book',body:'Swinger Sam: Fill your Book by winning fair challenges and learning the techniques of the people you meet. The eight establishments award badges, and the journey ultimately leads to Mount Climax.'},
  {title:'Something’s amiss',body:'Swinger Sam: A few local invitations and teaching manuals have gone missing. I don’t know who’s behind it. Get the basics right with me, then take a walk down Market Lane and see what you can learn.'}
 ];
-const activeStages = new Set(['intro','approach','inventory','battleGuard','battleAttack','battlePractice','battleResult','finish']);
+export const STARTERS=[
+{id:'T001',name:'Pokey Slap',role:'Steady strike',detail:'32 power · 0 Mojo. Reliable every turn.'},
+{id:'T002',name:'Small Change',role:'Recovery strike',detail:'23 power · 0 Mojo. Restore 4 Mojo on hit.'},
+{id:'T005',name:'The Quickie',role:'Fast strike',detail:'28 power · 5 Mojo. Moves early; Guard restores 2 Mojo.'}
+];
+const starterFor=(s,id)=>STARTERS.find(x=>x.id===s.tutorial.seats[id]?.starter)||STARTERS[0];
+const teach=(h,id)=>{h.techniques={[id]:{learned:true,txp:0,selectedForm:'base'}};h.loadout=[id];h.starterTechnique=id;};
+const startInventory=s=>{for(const id of ids(s)){const h=s.players[id].hero;h.stamina=Math.max(1,heroStats(h).maxStamina-12);}next(s,'inventory','Open your inventory and use an Energy Drink.');};
+const activeStages = new Set(['intro','approach','starter','starterLesson','inventory','battleGuard','battleAttack','battlePractice','battleResult','finish']);
 export function isTutorialActive(s){return !!s?.tutorial && s.tutorial.version===VERSION && activeStages.has(s.tutorial.stage);}
 export function beginTutorial(state){
   // Only a caller creating a genuinely fresh campaign invokes this. Never alter an existing save.
@@ -31,11 +39,11 @@ export function beginTutorial(state){
     const start={x:teacher.x+(i===0?-2:2),y:teacher.y-1};
     if(!tileWalkable(m,start.x,start.y,s.quest))throw Error('Tutorial start is not walkable');
     Object.assign(s.players[id],start,{dir:i===0?'east':'west'});
-    seats[id]=seat();
+    seats[id]=seat();s.players[id].hero.techniques={};s.players[id].hero.loadout=[];
   });
   s.mapId=STUDY;s.phase='world';s.battle=null;s.pending={};s.travel=null;s.lastCheckpoint=STUDY;
   s.interaction=null;s.interactions={};s.helper=null;
-  s.tutorial={version:VERSION,stage:'intro',mentorId:MENTOR,seats,practiceOutcome:null};
+  s.tutorial={version:VERSION,stage:'intro',starterChoice:true,mentorId:MENTOR,seats,practiceOutcome:null};
   s.notice='Swinger Sam: Welcome to Little Thrustwick.';
   return s;
 }
@@ -48,20 +56,24 @@ export function tutorialPrompt(s,id){
       const pageIndex=Math.min(INTRO.length-1,sharedIntroPage(s)),page=INTRO[pageIndex];waiting=introPageFor(p)>pageIndex;title=page.title;body=waiting?wait:page.body;required=waiting?null:'tutorialContinue';break;
     case'approach':
       title='Meet Swinger Sam';body=p.met?wait:'Walk beside Swinger Sam using the directional pad, then press A to speak with him.';required=p.met?null:'interact';waiting=!!p.met;break;
+    case'starter':
+      title='Choose your first technique';waiting=!!p.starter;body=waiting?wait:'Swinger Sam: Three techniques, three ways to play. Choose the one that suits you.';required=waiting?null:'tutorialChooseStarter';break;
+    case'starterLesson':
+      title='Sam teaches '+starterFor(s,id).name;waiting=!!p.starterLesson;body=waiting?wait:'Swinger Sam: '+starterFor(s,id).detail+' Let’s practise it in a safe duel.';required=waiting?null:'tutorialContinue';break;
     case'inventory':
       title='Try your supplies';body=p.usedItem?wait:'Stamina keeps you in the fight. Open your inventory and use an Energy Drink to restore the missing Stamina.';required=p.usedItem?null:'use:CON01';waiting=!!p.usedItem;break;
     case'battleGuard':
       title='Lesson 1 · Guard';body=p.guarded?wait:'In battle, each turn matters. Select Guard to brace against Sam’s next move and recover a little Mojo.';required=p.guarded?null:'battle:guard';waiting=!!p.guarded;break;
     case'battleAttack':
-      title='Lesson 2 · Pokey Slap';body=p.attacked?wait:'Now select Pokey Slap and target Sam. Techniques use Mojo; Pokey Slap costs none.';required=p.attacked?null:'battle:T001';waiting=!!p.attacked;break;
+      title='Lesson 2 · '+starterFor(s,id).name;body=p.attacked?wait:'Now select '+starterFor(s,id).name+' and target Sam. '+starterFor(s,id).detail;required=p.attacked?null:'battle:'+starterFor(s,id).id;waiting=!!p.attacked;break;
     case'battlePractice':
-      title='Lesson 3 · Put it together';body=s.pending?.[id]?wait:'Use Pokey Slap, Guard or an item. Finish the friendly practice challenge. Every result is safe; nothing is spent permanently.';required=s.pending?.[id]?null:'battle';waiting=!!s.pending?.[id];break;
+      title='Lesson 3 · Put it together';body=s.pending?.[id]?wait:'Use your technique, Guard or an item. Finish the friendly practice challenge. Every result is safe; nothing is spent permanently.';required=s.pending?.[id]?null:'battle';waiting=!!s.pending?.[id];break;
     case'battleResult':
       title='Lesson complete';body=p.finished?wait:'You have practised defending and attacking. Sam is satisfied with your progress. Continue to return to the study.';required=p.finished?null:'battleFinish';waiting=!!p.finished;break;
     default:
       title='Your adventure awaits';body=p.confirmed?wait:'Your supplies and health are restored. Start in the town square, visit me in the study on Market Lane, and we’ll record your first proper lesson in the Book. Good luck out there.';required=p.confirmed?null:'tutorialContinue';waiting=!!p.confirmed;
   }
-  return {stage:t.stage,title,body,required,waiting:coop&&waiting,mentorId:MENTOR,mentor:mentor(),progress:t.stage==='intro'?Math.min(INTRO.length,sharedIntroPage(s)+1):Math.max(0,['intro','approach','inventory','battleGuard','battleAttack','battlePractice','battleResult','finish'].indexOf(t.stage)+INTRO.length),total:INTRO.length+7,action:required};
+  return {stage:t.stage,title,body,required,starters:STARTERS,starterTechnique:starterFor(s,id).id,waiting:coop&&waiting,mentorId:MENTOR,mentor:mentor(),progress:t.stage==='intro'?Math.min(INTRO.length,sharedIntroPage(s)+1):Math.max(0,['intro','approach','starter','starterLesson','inventory','battleGuard','battleAttack','battlePractice','battleResult','finish'].indexOf(t.stage)+INTRO.length),total:INTRO.length+9,action:required};
 }
 function next(s,stage,notice){s.tutorial.stage=stage;s.notice=notice;}
 function openPractice(s){
@@ -86,6 +98,7 @@ function resetFresh(s,makeFresh){
     const q=WORLD.O01.spawn;
     playerIds.forEach((id,i)=>{const h=createHero(id);h.seen={};out.players[id]={x:q.x+i,y:q.y,dir:'north',hero:h};});
   }
+  if(s.tutorial.starterChoice)for(const id of playerIds)teach(out.players[id].hero,starterFor(s,id).id);
   out.tutorial={version:VERSION,stage:'complete'};out.rev=s.rev+1;out.startedAt=s.startedAt;
   return out;
 }
@@ -106,10 +119,15 @@ export function tutorialAction(state,action,id,{makeFresh}={}){
       if(f.met||!f.moved||!teacher||dist(p,teacher)>1||(action.target&&![MENTOR,'mentor'].includes(action.target)))return state;
       f.met=true;s.notice='Sam: Welcome. Let’s learn the basics.';
       if(all(s,'met')){
-        for(const pid of ids(s)){const h=s.players[pid].hero;h.stamina=Math.max(1,heroStats(h).maxStamina-12);}
-        next(s,'inventory','Open your inventory and use an Energy Drink.');
+        if(t.starterChoice)next(s,'starter','Sam: Choose your first technique.');else startInventory(s);
       }
     }else return state;
+  }else if(stage==='starter'){
+    if(action.type!=='tutorialChooseStarter'||f.starter||!STARTERS.some(x=>x.id===action.techniqueId))return state;
+    f.starter=action.techniqueId;teach(p.hero,f.starter);if(all(s,'starter'))next(s,'starterLesson','Sam: Here is your first technique.');
+  }else if(stage==='starterLesson'){
+    if(action.type!=='tutorialContinue'||f.starterLesson)return state;
+    f.starterLesson=true;if(all(s,'starterLesson'))startInventory(s);
   }else if(stage==='inventory'){
     if(action.type!=='use'||action.itemId!=='CON01'||f.usedItem)return state;
     const result=useItem(p.hero,'CON01');
@@ -122,7 +140,7 @@ export function tutorialAction(state,action,id,{makeFresh}={}){
     const legal=legalActions(s.battle,id).find(x=>sameAction(x,a));
     if(!legal)return state;
     if(stage==='battleGuard'&&a.type!=='guard')return state;
-    if(stage==='battleAttack'&&(a.type!=='technique'||a.techniqueId!=='T001'||a.targetId!=='enemy'))return state;
+    if(stage==='battleAttack'&&(a.type!=='technique'||a.techniqueId!==starterFor(s,id).id||a.targetId!=='enemy'))return state;
     if(stage==='battleGuard')f.guarded=true;
     if(stage==='battleAttack')f.attacked=true;
     s.pending[id]=legal;
@@ -139,7 +157,7 @@ export function tutorialAction(state,action,id,{makeFresh}={}){
         }else{
           t.practiceOutcome=resolved.status;next(s,'battleResult','Sam: Well done. This was a practice duel, so nothing is lost.');
         }
-      }else if(stage==='battleGuard'&&all(s,'guarded'))next(s,'battleAttack','Sam: Good. Now select Pokey Slap.');
+      }else if(stage==='battleGuard'&&all(s,'guarded'))next(s,'battleAttack','Sam: Good. Now select your first technique.');
       else if(stage==='battleAttack'&&all(s,'attacked'))next(s,'battlePractice','Sam: Keep practising until the challenge ends.');
     }
   }else if(stage==='battleResult'){

@@ -50,7 +50,7 @@ function viewFor(state,heroId){
 function normalizeAction(a,hero){
  if(!isObj(a)||typeof a.type!=='string'||a.type.length>32||!bounded(a,MAX_ACTION))return null;
  let b;try{b=clone(a)}catch{return null}
- const allowed=new Set(['move','interact','choose','battle','equip','buy','use','rest','heal','shop','item','continue','confirm','cancel','switch','travel','reward','dismiss','next','battleFinish','stance','dismissHelper','tutorialContinue']);
+ const allowed=new Set(['move','interact','choose','battle','equip','buy','use','rest','heal','shop','item','continue','confirm','cancel','switch','travel','reward','dismiss','next','battleFinish','stance','dismissHelper','tutorialContinue','tutorialChooseStarter']);
  if(!allowed.has(b.type))return null;
  for(const k of ['hero','heroId','seat','playerId','actorId']){
   if(b[k]!==undefined&&b[k]!==hero)return null;
@@ -58,6 +58,7 @@ function normalizeAction(a,hero){
  }
  if(b.type==='move'&&!['north','south','east','west','up','down','left','right'].includes(b.dir))return null;
  if(b.type==='choose'&&(typeof b.choiceId!=='string'&&typeof b.choiceId!=='number'))return null;
+ if(b.type==='tutorialChooseStarter'&&!['T001','T002','T005'].includes(b.techniqueId))return null;
  if(b.type==='battle'){
   if(!isObj(b.action)||typeof b.action.type!=='string')return null;
   for(const k of ['hero','heroId','seat','playerId','actorId'])if(b.action[k]!==undefined&&b.action[k]!==hero)return null;

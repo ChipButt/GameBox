@@ -299,7 +299,7 @@ export function applyAction(state,action,id){
  }else if(action.type==='equip'){
   if(s.phase!=='world')return state;
   if(typeof action.techniqueId==='string'&&h.techniques[action.techniqueId]?.learned){
-   if(h.loadout.includes(action.techniqueId)){if(action.remove&&h.loadout.length>1&&(action.techniqueId!=='T001'||h.loadout.some(t=>t!=='T001'&&BY_TECHNIQUE[t]?.M1_mojo===0&&BY_TECHNIQUE[t]?.M1_power>0)))h.loadout=h.loadout.filter(t=>t!==action.techniqueId)}
+   if(h.loadout.includes(action.techniqueId)){if(action.remove&&h.loadout.length>1&&(!(BY_TECHNIQUE[action.techniqueId]?.M1_mojo===0&&BY_TECHNIQUE[action.techniqueId]?.M1_power>0)||h.loadout.some(t=>t!==action.techniqueId&&BY_TECHNIQUE[t]?.M1_mojo===0&&BY_TECHNIQUE[t]?.M1_power>0)))h.loadout=h.loadout.filter(t=>t!==action.techniqueId)}
    else if(h.loadout.length<6)h.loadout.push(action.techniqueId);else{tell(s,'Six techniques equipped. Remove one first.')}
    if(action.variant==='advanced'&&masteryForXP(h.techniques[action.techniqueId].txp)>=5&&BY_TECHNIQUE[action.techniqueId].advanced_variant)h.techniques[action.techniqueId].selectedForm='advanced';else if(action.variant==='base')h.techniques[action.techniqueId].selectedForm='base';
    event(s,{type:'action',target:'equip:'+action.techniqueId,map:s.mapId})
