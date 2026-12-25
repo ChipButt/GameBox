@@ -265,3 +265,14 @@
 .battle-extra{display:flex;justify-content:flex-end;flex:none}
 .battle-extra button{min-height:24px;padding:3px 7px;border-radius:0;border:1px solid var(--lcd-ink);box-shadow:none;background:transparent;color:var(--lcd-ink)}
 .retro-save-summary{margin-bottom:3px}
+
+/* A single frame surrounds the menu; selections use the original stepped
+   cursor, never a separate card outline or lingering primary fill. */
+.screen-panel.retro-menu .menu-list button,.screen-panel.retro-menu .menu-list .game-button.primary,.screen-panel.retro-menu .menu-list .game-button:not(.primary),.screen-panel.retro-menu .menu-list [data-act="soloStart"]{background:transparent;color:var(--lcd-ink);border:0;border-radius:0;box-shadow:none;text-align:left;min-height:29px;padding:4px 4px 4px 17px}
+.screen-panel.retro-menu .section-bar .mini-button{border:1px solid var(--lcd-ink);border-radius:0;box-shadow:none;background:transparent;color:var(--lcd-ink)}
+.screen-panel.battle .battle-command .game-button.primary,.screen-panel.battle .battle-command .game-button:not(.primary){background:transparent;color:var(--lcd-ink);border:0;box-shadow:none}
+.screen-panel.retro-menu .menu-list button.focus-mark,.screen-panel.retro-menu .menu-list button:focus-visible{background:transparent!important;box-shadow:none;outline:0}
+.screen-panel.retro-menu .menu-list button:disabled,.screen-panel.battle .battle-command button:disabled{opacity:.45}
+.screen-panel.retro-menu.pause-menu .menu-list button{min-height:24px;padding-block:3px}
+.screen-panel.retro-menu.pause-menu .menu-list{padding:5px 8px}
+@media(max-height:720px){.screen-panel.retro-menu .menu-list button,.screen-panel.retro-menu .menu-list [data-act="soloStart"]{min-height:25px}.screen-panel.retro-menu.pause-menu .menu-list button{min-height:22px}}
