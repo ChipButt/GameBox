@@ -66,3 +66,14 @@ test('saved existing state unaffected by default, tutorial actor validation and 
  const g=actionFor(s,'GARIO','guard');s=send(s,'GARIO','battle',{action:g});assert.equal(s.battle.round,1);assert.strictEqual(send(s,'GARIO','battle',{action:g}),s);
  assert.strictEqual(send(s,'LUCI','battle',{action:g}),s);s=send(s,'LUCI','battle',{action:actionFor(s,'LUCI','guard')});assert.equal(s.battle.round,2);
 });
+
+test('V1 saves taken before starter selection keep original skill and bypass new choice',()=>{
+ let s=fixture(['GARIO']);
+ delete s.tutorial.starterChoice;delete s.tutorial.seats.GARIO.starter;delete s.tutorial.seats.GARIO.starterLesson;
+ const original=makeState(['GARIO']).players.GARIO.hero;
+ s.players.GARIO.hero=structuredClone(original);
+ for(let page=0;page<3;page++)s=send(s,'GARIO','tutorialContinue');
+ s=JSON.parse(JSON.stringify(s));s=nearMentor(s,'GARIO');assert.equal(s.tutorial.stage,'inventory');
+ assert.deepEqual(s.players.GARIO.hero.loadout,['T001']);assert.deepEqual(s.players.GARIO.hero.techniques,original.techniques);
+ assert.strictEqual(send(s,'GARIO','tutorialChooseStarter',{techniqueId:'T005'}),s);
+});

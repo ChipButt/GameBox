@@ -23,6 +23,8 @@ jobs:
         working-directory: testing/pokey-man
       - run: node tests/world-playthrough.mjs GARIO && node tests/world-playthrough.mjs LUCI && node tests/world-playthrough.mjs GARIO LUCI && POKEY_COMPLETION=1 node tests/world-playthrough.mjs LUCI
         working-directory: testing/pokey-man
+      - run: POKEY_STARTERS=T002 node tests/world-playthrough.mjs GARIO && POKEY_STARTERS=T005 node tests/world-playthrough.mjs LUCI && POKEY_STARTERS=T005,T005 node tests/world-playthrough.mjs GARIO LUCI
+        working-directory: testing/pokey-man
   browser-fixture:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

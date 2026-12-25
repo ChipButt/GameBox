@@ -59,7 +59,7 @@ export function tutorialPrompt(s,id){
     case'starter':
       title='Choose your first technique';waiting=!!p.starter;body=waiting?wait:'Swinger Sam: Three techniques, three ways to play. Choose the one that suits you.';required=waiting?null:'tutorialChooseStarter';break;
     case'starterLesson':
-      title='Sam teaches '+starterFor(s,id).name;waiting=!!p.starterLesson;body=waiting?wait:'Swinger Sam: '+starterFor(s,id).detail+' Let’s practise it in a safe duel.';required=waiting?null:'tutorialContinue';break;
+      title='Sam teaches '+starterFor(s,id).name;waiting=!!p.starterLesson;body=waiting?wait:'Swinger Sam: Your first technique is '+starterFor(s,id).name+'. '+starterFor(s,id).detail+' Let’s practise it in a safe duel.';required=waiting?null:'tutorialContinue';break;
     case'inventory':
       title='Try your supplies';body=p.usedItem?wait:'Stamina keeps you in the fight. Open your inventory and use an Energy Drink to restore the missing Stamina.';required=p.usedItem?null:'use:CON01';waiting=!!p.usedItem;break;
     case'battleGuard':

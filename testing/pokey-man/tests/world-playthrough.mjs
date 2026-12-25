@@ -6,6 +6,25 @@ import {legalActions,moveStats,effectiveness} from '../engine/combat.js';
 import {BY_TECHNIQUE} from '../data/catalogue.js';
 import {heroStats} from '../engine/progression.js';
 const ids=process.argv.slice(2).length?process.argv.slice(2):['GARIO'];let s=makeState(ids),moves=0,duels=0;
+if(process.env.POKEY_STARTERS){
+ const selected=process.env.POKEY_STARTERS.split(',');
+ if(selected.length!==ids.length||selected.some(x=>!['T001','T002','T005'].includes(x)))throw Error('Invalid starter campaign selection');
+ s=makeState(ids,ids.length===2?'coop':'solo',{tutorial:true});
+ const step=(id,action)=>{const prev=s;s=applyAction(s,action,id);if(prev===s)throw Error('Rejected tutorial action '+id+' '+JSON.stringify(action)+' stage '+s.tutorial.stage);};
+ for(let page=0;page<3;page++)for(const id of ids)step(id,{type:'tutorialContinue'});
+ for(const [i,id] of ids.entries()){for(const dir of i===0?['east','east']:['west','south'])step(id,{type:'move',dir});step(id,{type:'interact',target:'C001'});}
+ for(const [i,id] of ids.entries())step(id,{type:'tutorialChooseStarter',techniqueId:selected[i]});
+ for(const id of ids)step(id,{type:'tutorialContinue'});
+ for(const id of ids)step(id,{type:'use',itemId:'CON01'});
+ for(const id of ids)step(id,{type:'battle',action:legalActions(s.battle,id).find(x=>x.type==='guard')});
+ for(const [i,id] of ids.entries())step(id,{type:'battle',action:legalActions(s.battle,id).find(x=>x.type==='technique'&&x.techniqueId===selected[i])});
+ for(let rounds=0;s.tutorial.stage==='battlePractice'&&rounds<60;rounds++)for(const [i,id] of ids.entries()){if(s.tutorial.stage!=='battlePractice')break;if(s.battle.actors.find(x=>x.id===id)?.stamina<=0)continue;
+ const choices=legalActions(s.battle,id);step(id,{type:'battle',action:choices.find(x=>x.type==='technique'&&x.techniqueId===selected[i])||choices.find(x=>x.type==='guard')});}
+ if(s.tutorial.stage!=='battleResult')throw Error('Starter tutorial did not finish');
+ for(const id of ids)step(id,{type:'battleFinish'});for(const id of ids)step(id,{type:'tutorialContinue'});
+ if(s.mapId!=='O01'||s.tutorial.stage!=='complete'||ids.some((id,i)=>s.players[id].hero.starterTechnique!==selected[i]))throw Error('Starter not retained');
+ console.log('STARTER_CAMPAIGN_BEGIN',selected.join(','));
+}
 const main=ids[0],fail=(msg)=>{throw Error(msg+' | '+s.mapId+' '+JSON.stringify(getActiveObjective(s.quest))+' '+s.notice);};
 const proofDir=process.env.POKEY_PROOF_DIR,proofMaps=new Set(['O01','O04','O08','O12','O16','O19','O23','O26','O28','I105']),proofScore=new Map();
 if(proofDir)mkdirSync(proofDir,{recursive:true});
