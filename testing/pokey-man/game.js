@@ -5,12 +5,14 @@ import {ITEMS,EQUIPMENT,heroStats,masteryForXP,rankForXP,MASTERY} from './engine
 import {legalActions,moveStats,COMBOS,effectiveness} from './engine/combat.js';
 import {makeState,applyAction,validateState,recoverState,readSolo,saveSolo,interactions,availableShopItems,interactionFor,trainerAlertFor} from './engine/game-state.js';
 import {dialoguePages,trimSpeaker} from './engine/dialogue.js';
+import {readPresentationOptions,writePresentationOption,textDelay} from './engine/presentation-options.js';
 import {tutorialPrompt,isTutorialActive} from './engine/tutorial.js';
 import {PokeyNetwork} from './engine/network.js';
 import {paintWorld,drawPortrait,drawIcon,preloadArt,clearWorldCache,trainerApproachDuration} from './renderer.js';
 const $=id=>document.getElementById(id),panel=$('screenPanel'),cv=$('gameCanvas'),display=$('display'),hud=$('worldHud'),toast=$('toast'),esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
 const {WORLD,getActiveObjective,getQuestJournal}=World;
 let dialogue=null,dialogueTimer=null,approachPresentation=null,approachTimer=null,visualBattleKey='';
+let presentation=readPresentationOptions(globalThis.localStorage),optionsReturn='main',battlePage=0;
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='main',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
 const btn=(text,action,extra='',primary=false)=>'<button type="button" class="game-button'+(primary?' primary':'')+'" data-act="'+esc(action)+'" '+extra+'>'+esc(text)+'</button>';
 const menu=(items)=>'<div class="menu-list">'+items.map(([txt,act,primary])=>btn(txt,act,'',primary)).join('')+'</div>';
@@ -21,12 +23,12 @@ const heroLabel=id=>id==='GARIO'?'Gareth':'Luci';
 const myInteraction=()=>game?interactionFor(game,localId):null;
 const pct=(n,max)=>Math.round(Math.max(0,Math.min(1,n/Math.max(1,max)))*100);
 const meter=(n,max,blue=false)=>'<span class="meter'+(blue?' blue':'')+'"><i style="width:'+pct(n,max)+'%"></i></span>';
-function show(html,cls=''){clearDialogue();if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');if(cls==='battle'&&game?.battle){const key=String(game.battleKey||game.startedAt+':'+game.battleCount+':'+game.battle.encounterId);if(key!==visualBattleKey){visualBattleKey=key;panel.classList.add('battle-intro');setTimeout(()=>panel.classList.remove('battle-intro'),360)}}panel.innerHTML=html;panel.scrollTop=0;const choices=controls(),primary=choices.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;choices[focus]?.classList.add('focus-mark');bindPortraits();}
+function show(html,cls=''){clearDialogue();if(game){toast.hidden=true;clearTimeout(noticeTimer)}panel.hidden=false;panel.className='screen-panel'+(cls?' '+cls:'');if(cls.split(' ').includes('battle')&&game?.battle&&presentation.battleAnimation==='on'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const key=String(game.battleKey||game.startedAt+':'+game.battleCount+':'+game.battle.encounterId);if(key!==visualBattleKey){visualBattleKey=key;panel.classList.add('battle-intro');setTimeout(()=>panel.classList.remove('battle-intro'),360)}}panel.innerHTML=html;panel.scrollTop=0;const choices=controls(),primary=choices.findIndex(b=>b.classList.contains('primary'));focus=primary>=0?primary:0;choices[focus]?.classList.add('focus-mark');bindPortraits();updateTechniqueDetail(choices[focus]);}
 let lastFxKey='';
 function bindPortraits(){
  for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
  for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',cn.hasAttribute('data-actor')?3:2);
- if(game?.phase!=='battle'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(game?.phase!=='battle'||presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const b=game.battle, events=b.events||[],key=(game.battleKey||'')+':'+b.round+':'+events.length;
  if(!events.length||key===lastFxKey)return;lastFxKey=key;
  let at=0;for(const ev of events.filter(e=>e.type==='technique').slice(0,5)){
@@ -63,26 +65,55 @@ function worldHUD(){if(!game){hud.hidden=true;$('objective').hidden=true;$('prom
  const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;$('objective').textContent=lesson?(lesson.body||lesson.title):navigateHint();
  let x=interactions(game,localId)[0];if(lesson?.stage==='approach'){const mentor=m.npcs.find(n=>n.encounterId==='C001'||n.id==='C001');const p=game.players[localId];if(mentor&&Math.abs(mentor.x-p.x)+Math.abs(mentor.y-p.y)<=1){$('prompt').hidden=false;$('prompt').textContent='A  Talk to Sam'}return}if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach){$('prompt').hidden=false;$('prompt').textContent='Trainer approaches…';return}if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;const alert=trainerAlertFor(game,localId);$('prompt').textContent=alert?.npcId===x.id?'A  Answer '+(x.name||'trainer'):'A  '+(x.name||x.label||'Interact')}
 }
-function menuOpening(){return '<div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p>'+menu([['Single Player','solo',true],['Multiplayer','multi'],['How to play','help'],['Credits','credits']])+'</div>'}
+function menuOpening(){return '<div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p>'+menu([['Single Player','solo',true],['Multiplayer','multi'],['Options','options'],['How to play','help'],['Credits','credits']])+'</div>'}
 function heroCards(){return '<div class="grid2">'+['GARIO','LUCI'].map(id=>{const taken=mode==='coop'&&networkStatus.peerHero===id;return '<button class="hero-card '+((mode==='coop'?networkStatus.hero:selected)===id?'selected':'')+'" data-act="hero:'+id+'" aria-pressed="'+((mode==='coop'?networkStatus.hero:selected)===id)+'" '+(taken?'disabled':'')+'><canvas data-sprite="'+id+'"></canvas><strong>'+heroLabel(id).toUpperCase()+(taken?' · Taken':'')+'</strong><small>'+ (id==='GARIO'?'Power & flexibility':'Quick rhythm & mojo')+'</small>'+((mode==='coop'?networkStatus.hero:selected)===id?'<span class="hero-selected">SELECTED</span>':'<span class="hero-selected blank" aria-hidden="true">SELECTED</span>')+'</button>'}).join('')+'</div>'}
-function battleActor(a){return '<div class="battle-actor"><strong>'+esc(a.name)+'</strong><span>Lv'+a.level+' · '+esc(a.stance||'')+'</span>'+meter(a.stamina,a.maxStamina)+'<span>STA '+a.stamina+'/'+a.maxStamina+'</span>'+meter(a.mojo,a.maxMojo,true)+'<span>MOJO '+a.mojo+'/'+a.maxMojo+'</span></div>'}
+function saveSummary(saved){
+ if(!saved)return '<div class="retro-save-summary empty">A new journey awaits.</div>';
+ const h=saved.players?.[selected]?.hero;if(!h)return '';
+ const labels=[['Hero',heroLabel(selected)],['Level',stats(h).level],['Badges',saved.quest?.badges?.length||0],['Book',CATALOGUE.filter(r=>isLearned(h,r)).length+'/100'],['Location',WORLD[saved.mapId]?.name||'Unknown']];
+ return '<dl class="retro-save-summary">'+labels.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
+}
+function optionsPage(){
+ const rows=[['Text speed','textSpeed',[['Fast','fast'],['Normal','normal'],['Slow','slow']]],['Battle animation','battleAnimation',[['On','on'],['Off','off']]],['Technique hints','battleHints',[['On','on'],['Off','off']]]];
+ return '<h2 class="retro-options-title">Options</h2>'+rows.map(([label,key,values])=>'<div class="option-group"><strong>'+label+'</strong><div class="option-values">'+values.map(([name,val])=>btn(name,'option:'+key+':'+val,'aria-pressed="'+(presentation[key]===val)+'"')).join('')+'</div></div>').join('')+btn('Done','optionsDone');
+}
+function battleActor(a){
+ const vital=(label,value,max,blue=false)=>'<div class="battle-vital"><span>'+label+'</span>'+meter(value,max,blue)+'<span>'+value+'/'+max+'</span></div>';
+ return '<div class="battle-actor"><strong>'+esc(a.name)+'</strong><div class="battle-level">Lv'+a.level+' · '+esc(a.stance||'')+'</div>'+vital('STA',a.stamina,a.maxStamina)+vital('MJO',a.mojo,a.maxMojo,true)+'</div>';
+}
+function updateTechniqueDetail(button){
+ const detail=panel.querySelector('.technique-detail');if(!detail)return;
+ let m;try{m=JSON.parse(button?.dataset.techniqueInfo||panel.querySelector('[data-technique-info]')?.dataset.techniqueInfo||'null')}catch{}
+ if(!m){detail.innerHTML='<p>No usable techniques.</p>';return}
+ detail.innerHTML='<strong>'+esc(m.discipline)+'</strong><span>MOJO '+m.cost+'</span><span>'+esc(m.target)+'</span>'+(presentation.battleHints==='on'&&m.hint?'<span>'+esc(m.hint)+'</span>':'');
+}
 function renderBattle(){
- const b=game.battle;if(!b)return;let hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your technique.';
- const anim=b.events?.at(-1),enemyMotion=anim?.targetId==='enemy'&&anim?.damage?'hurt':anim?.actorId==='enemy'?'attack':'idle',heroMotion=anim?.actorId===localId?'attack':anim?.targetId===localId&&anim?.damage?'hurt':'idle';
- let actorArt=a=>a.helper?'H'+String(Number(game.helper?.id?.replace(/\D/g,'')||1)).padStart(2,'0'):a.id;
- let scene='<div class="battle-scene"><div class="battle-side party">'+ '<div class="party-sprites"><canvas data-battle-side="party" data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="north"></canvas>'+partners.map(x=>'<canvas data-battle-side="party" data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="north" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div><div class="party-stats">'+battleActor(hero)+partners.map(x=>'<div class="fine">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div></div><div class="battle-side foe"><canvas data-battle-side="foe" data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="south"></canvas>'+battleActor(foe)+'</div></div>';
- const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;let html='<div class="battle-top"><span>'+esc(lesson?'Practice duel':foe.name)+'</span><span>Round '+b.round+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene+(b.telegraph?'<p class="fine battle-telegraph">'+esc(b.telegraph)+'</p>':'')+'<div class="battle-log">'+esc(lesson?.body||log)+'</div>';
- if(b.status!=='active'){html+='<h3>'+(lesson?'PRACTICE COMPLETE':({won:'VICTORY',lost:'EXHAUSTED',fled:'WITHDREW'}[b.status]))+'</h3>'+(lesson?.waiting?tiny('Ready. Waiting for your partner…'):menu([['Continue','battleFinish',true]]));show(html,'battle');return}
- if(!hero||hero.stamina<=0){html+=tiny('Your partner is still fighting.');show(html,'battle');return}
- const pending=game.pending?.[localId]||game.pendingReady?.[localId];if(pending){html+=tiny('Ready. Waiting for your partner…');show(html,'battle');return}
+ const b=game.battle;if(!b)return;const hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your next action.';
+ const actorArt=a=>a.helper?'H'+String(Number(game.helper?.id?.replace(/\D/g,'')||1)).padStart(2,'0'):a.id;
+ const scene='<div class="battle-scene"><div class="battle-side foe"><canvas data-battle-side="foe" data-actor="enemy" data-sprite="'+(BY_ENCOUNTER[b.encounterId]?b.encounterId:'C089')+'" data-dir="south"></canvas>'+battleActor(foe)+'</div><div class="battle-side party"><div class="party-sprites"><canvas data-battle-side="party" data-actor="'+localId+'" data-sprite="'+localId+'" data-dir="north"></canvas>'+partners.map(x=>'<canvas data-battle-side="party" data-actor="'+x.id+'" data-sprite="'+actorArt(x)+'" data-dir="north" aria-label="'+esc(x.name)+'"></canvas>').join('')+'</div><div class="party-stats">'+battleActor(hero)+partners.map(x=>'<div class="battle-partner">'+esc(x.name)+' '+x.stamina+'/'+x.maxStamina+'</div>').join('')+'</div></div></div>';
+ const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;
+ const message=text=>'<div class="battle-message"><div class="battle-log">'+esc(text)+'</div>'+(b.telegraph?'<div class="battle-telegraph">'+esc(b.telegraph)+'</div>':'')+'</div>';
+ let html='<div class="battle-top"><span>'+esc(lesson?'Practice duel':'Duel')+'</span><span>Round '+b.round+(b.encounterId==='C100'?' · '+b.bossPhase+'/3':'')+'</span></div>'+scene;
+ const paint=body=>show(html+body,'battle retro-battle');
+ if(b.status!=='active'){paint(message(lesson?.body||log)+'<div class="battle-result">'+esc(lesson?'PRACTICE COMPLETE':({won:'VICTORY',lost:'EXHAUSTED',fled:'WITHDREW'}[b.status]))+'</div>'+(lesson?.waiting?tiny('Ready. Waiting for your partner…'):menu([['Continue','battleFinish',true]])));return}
+ if(!hero||hero.stamina<=0){paint(message('Your partner is still fighting.'));return}
+ const pending=game.pending?.[localId]||game.pendingReady?.[localId];if(pending){paint(message('Ready. Waiting for your partner…'));return}
  const all=legalActions(b,localId).filter(a=>!lesson||lesson.stage!=='battleGuard'&&lesson.stage!=='battleAttack'||lesson.stage==='battleGuard'&&a.type==='guard'||lesson.stage==='battleAttack'&&a.type==='technique'&&a.techniqueId==='T001'&&a.targetId==='enemy');
- if(screen==='battleItems'){html+='<div class="section-bar"><h3>Use an item</h3><button class="mini-button" data-act="battleBack">Back</button></div><div class="scroll-list">'+all.filter(x=>x.type==='item').map(x=>'<button class="list-row" data-act="battleAct" data-choice="'+esc(JSON.stringify(x))+'"><span><strong>'+esc(x.label)+'</strong><small>'+esc(b.actors.find(a=>a.id===x.targetId)?.name||'')+'</small></span>×'+(hero.inventory[x.itemId]||0)+'</button>').join('')+'</div>';show(html,'battle');return}
- if(screen==='battleHelper'){let actions=legalActions(b,'helper');html+='<h3>Local helper</h3><div class="battle-choices">'+actions.filter(a=>a.type==='technique'||a.type==='guard').map(x=>'<button data-act="helperChoose" data-choice="'+esc(JSON.stringify(x))+'">'+esc(x.label)+'</button>').join('')+'</div>'+btn('Back','battleBack');show(html,'battle');return}
- html+='<div class="battle-choices">'+all.filter(x=>x.type==='technique').map(x=>{
-  let v=hero.techniques?.[x.techniqueId]?.selectedForm||'base';let r=moveStats(hero,x.techniqueId,v);let t=BY_TECHNIQUE[x.techniqueId];let eff=t.target_scope.startsWith('One opponent')&&r.p>0?effectiveness(r.discipline,foe.stance):1;
-  return '<button data-act="battleAct" data-choice="'+esc(JSON.stringify({...x,variant:v}))+'" '+(hero.mojo<r.cost?'disabled':'')+'>'+esc(v==='advanced'?t.advanced_variant:x.label)+'<em>'+esc(t.discipline)+' · '+r.cost+' M'+(eff>1?' · Strong':eff<1?' · Resisted':'')+(x.targetId!==localId&&x.targetId!=='enemy'?' · '+esc(b.actors.find(q=>q.id===x.targetId)?.name):'')+'</em></button>';
- }).join('')+'</div><div class="battle-footer">'+(lesson?.stage==='battleAttack'?'':btn('Guard','battleGuard','',lesson?.stage==='battleGuard'))+(lesson&&['battleAttack','battleGuard'].includes(lesson.stage)?'':btn('Item','battleItems'))+(partners.some(a=>a.helper)?btn(helperMove?'Helper ✓':'Helper','battleHelper'):'')+(!b.mandatory?btn('Flee','battleFlee'):'')+'</div>';
- show(html,'battle');
+ if(screen==='battleItems'){paint(message('Choose a supply.')+'<div class="battle-item-list scroll-list">'+all.filter(x=>x.type==='item').map(x=>'<button class="list-row" data-act="battleAct" data-choice="'+esc(JSON.stringify(x))+'"><span><strong>'+esc(x.label)+'</strong><small>'+esc(b.actors.find(a=>a.id===x.targetId)?.name||'')+'</small></span>×'+(hero.inventory[x.itemId]||0)+'</button>').join('')+'</div>'+btn('Back','battleBack'));return}
+ if(screen==='battleHelper'){let actions=legalActions(b,'helper');paint(message('Choose '+(partners.find(a=>a.helper)?.name||'your helper')+'’s action.')+'<div class="battle-item-list scroll-list">'+actions.filter(a=>a.type==='technique'||a.type==='guard').map(x=>'<button class="list-row" data-act="helperChoose" data-choice="'+esc(JSON.stringify(x))+'">'+esc(x.label)+'</button>').join('')+'</div>'+btn('Back','battleBack'));return}
+ const moves=all.filter(x=>x.type==='technique');
+ if(screen==='battleTechniques'||lesson?.stage==='battleAttack'){
+  const pageSize=4,maxPage=Math.max(0,Math.ceil(moves.length/pageSize)-1);battlePage=Math.max(0,Math.min(battlePage,maxPage));
+  const list=moves.slice(battlePage*pageSize,battlePage*pageSize+pageSize).map((x,i)=>{
+   const v=hero.techniques?.[x.techniqueId]?.selectedForm||'base',r=moveStats(hero,x.techniqueId,v),t=BY_TECHNIQUE[x.techniqueId],eff=t.target_scope.startsWith('One opponent')&&r.p>0?effectiveness(r.discipline,foe.stance):1;
+   const info={discipline:t.discipline,cost:r.cost,target:x.targetId===localId?'Self':b.actors.find(q=>q.id===x.targetId)?.name||'Opponent',hint:eff>1?'Strong':eff<1?'Resisted':''};
+   return '<button class="technique-option'+(i===0?' primary':'')+'" data-act="battleAct" data-choice="'+esc(JSON.stringify({...x,variant:v}))+'" data-technique-info="'+esc(JSON.stringify(info))+'" '+(hero.mojo<r.cost?'disabled':'')+'>'+esc(v==='advanced'?t.advanced_variant:x.label)+'</button>';
+  }).join('');
+  const nav=maxPage>0?'<div class="technique-nav">'+btn('Prev','battleMovePrev',battlePage===0?'disabled':'')+ '<span>'+(battlePage+1)+'/'+(maxPage+1)+'</span>'+btn('Next','battleMoveNext',battlePage===maxPage?'disabled':'')+'</div>':'';
+  paint(message(lesson?.body||'Choose a technique.')+'<div class="battle-techniques"><div class="technique-detail" aria-live="polite"></div><div class="technique-list">'+(list||'<p>No techniques available.</p>')+nav+(lesson?.stage==='battleAttack'?'':btn('Back','battleBack'))+'</div></div>');return;
+ }
+ const guard=lesson?.stage==='battleGuard',helper=partners.some(a=>a.helper);
+ paint(message(lesson?.body||log)+'<div class="battle-command">'+btn('Techniques','battleTechniques',guard?'disabled':'',!guard)+btn('Guard','battleGuard','',guard)+btn('Item','battleItems',guard?'disabled':'')+btn('Flee','battleFlee',b.mandatory||guard?'disabled':'')+'</div>'+(helper?'<div class="battle-extra">'+btn(helperMove?'Helper ready':'Helper','battleHelper')+'</div>':''));
 }
 function clearDialogue(){if(dialogueTimer)clearInterval(dialogueTimer);dialogueTimer=null;dialogue=null}
 const reply=(label,act,primary=false)=>({label,act,primary});
@@ -115,7 +146,7 @@ function paintDialogue(animate){
  const portrait=panel.querySelector('.dialogue-portrait');if(portrait)drawPortrait(portrait,dialogue.portraitId,'south','idle',2);
  dialogueFooter();
  const state=dialogue,span=panel.querySelector('.dialogue-text span');
- if(dialogue.shown<page.length){dialogueTimer=setInterval(()=>{if(dialogue!==state||!panel.classList.contains('dialogue-box')){clearInterval(dialogueTimer);dialogueTimer=null;return}state.shown=Math.min(page.length,state.shown+2);span.textContent=page.slice(0,state.shown);if(state.shown===page.length){clearInterval(dialogueTimer);dialogueTimer=null;dialogueFooter()}},17)}
+ if(dialogue.shown<page.length){dialogueTimer=setInterval(()=>{if(dialogue!==state||!panel.classList.contains('dialogue-box')){clearInterval(dialogueTimer);dialogueTimer=null;return}state.shown=Math.min(page.length,state.shown+2);span.textContent=page.slice(0,state.shown);if(state.shown===page.length){clearInterval(dialogueTimer);dialogueTimer=null;dialogueFooter()}},textDelay(presentation))}
 }
 function advanceDialogue(){
  if(!dialogue)return;
@@ -203,14 +234,15 @@ function renderTutorial(){
 function render(){
  if(game)display.dataset.stateRevision=String(game.rev);else delete display.dataset.stateRevision;
  if(!game){worldHUD();cv.style.visibility='hidden';
- switch(screen){case'main':show(menuOpening());break;
- case'solo':mode='solo';show(heading('Single player','main')+heroCards()+tiny(readSolo(selected)?'A saved adventure is available.':'Choose your hero.')+menu([[readSolo(selected)?'Continue adventure':'Start adventure','soloStart',true],...(readSolo(selected)?[['New adventure','newConfirm']]:[])]));break;
+ switch(screen){case'main':show(menuOpening(),'retro-menu');break;
+ case'solo':{mode='solo';const saved=readSolo(selected);show(heading('Single player','main')+heroCards()+menu([[saved?'Continue adventure':'Start adventure','soloStart',true],...(saved?[['New adventure','newConfirm']]:[])])+saveSummary(saved),'retro-menu');break}
  case'newConfirm':show(heading('New adventure','solo')+tiny('Start over with '+heroLabel(selected)+'? This replaces that hero’s solo save.')+menu([['Start new','newSolo',true],['Cancel','solo']]));break;
- case'multi':mode='coop';show(heading('Multiplayer','main')+menu([['Start Game','host',true],['Join Game','join'],['Resume Room','resumeNetwork']])+tiny('Two devices. One shared adventure.')+(networkError?'<p class="rules-note">'+esc(networkError)+'</p>':''));break;
+ case'multi':mode='coop';show(heading('Multiplayer','main')+menu([['Start Game','host',true],['Join Game','join'],['Resume Room','resumeNetwork']])+tiny('Two devices. One shared adventure.')+(networkError?'<p class="rules-note">'+esc(networkError)+'</p>':''),'retro-menu');break;
  case'network':show(heading(intent==='host'?'Create a room':'Find a room','multi')+menu([['Local Network','mode:local',true],['Online','mode:online']])+tiny('Local uses direct same-network peer connections; internet is needed to discover the room.'));break;
  case'rooms':show(heading('Join a game','network')+'<div class="scroll-list">'+(rooms.length?rooms.map(r=>'<button class="list-row" data-act="joinRoom:'+esc(r.code||r.room||r.id)+'"><span>'+esc(r.name||'Room '+(r.code||''))+'</span>Join</button>').join(''):tiny('No available rooms found.'))+'</div>'+btn('Refresh','refreshRooms')+'<p class="fine">Or enter an invitation code:</p><input id="roomCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Room code">'+btn('Join by code','joinCode','',true)+(networkError?tiny(networkError):''));break;
  case'lobby':{let st=networkStatus;show(heading('Room '+(st.code||''),'leaveRoom')+heroCards()+tiny(st.message||networkError||'Waiting for your partner…')+tiny('Choose different characters. Both ready before starting.')+menu([...(st.role==='host'?[['Start adventure','networkStart',true]]:[]),['Copy invitation code','copyCode'],['Leave room','leaveRoom']]));const start=panel.querySelector('[data-act=networkStart]');if(start)start.disabled=!lo.ready;break}
  case'help':show(heading('How to play','main')+'<p>Move with the directional pad. Press A near people, doors and objects. B goes back. START opens the adventure menu; SELECT shows the journal.</p><p>Challenge adults in tactical battles, learn their techniques and practise to improve. Follow the journey to Mount Climax together or on your own.</p><p>Keyboard: arrows or WASD, Enter/Z/Space to confirm, Escape/X to go back, P for Start.</p>'+btn('Back','main'));break;
+ case'options':show(optionsPage(),'retro-options');break;
  case'credits':show(heading('Credits','main')+'<p>Pokey Man — an original Chip In GameBox adventure.</p><p>Native Game Boy pixel art: The Pixel Nook. GB Studio Character Pack, Overworld Tiles Plus, Buildings and Indoors. CC BY 4.0; source credits and native adaptations retained.</p>'+btn('Back','main'));break;
  case'loading':show('<div class="opening"><h2>Connecting…</h2>'+tiny(networkStatus.message||'Finding your room.')+btn('Cancel','leaveRoom')+'</div>');break;
  default:screen='main';show(menuOpening())}return;
@@ -220,7 +252,8 @@ function render(){
  if(game.phase==='battle'){renderBattle();return}
  if(screen==='world'&&!!myInteraction()){renderInteraction(myInteraction());return}
  if(screen==='world'){clearApproachPresentation();clearDialogue();panel.hidden=true;panel.className='screen-panel';return}
- if(screen==='pause'){show(heading('Adventure menu','world')+menu([['Continue adventure','world',true],['Journal','journal'],['Little Black Book','book'],['Techniques','techniques'],['Inventory','inventory'],['Hero stats','stats'],['Save & Exit','saveExit']])+tiny('Badges '+game.quest.badges.length+'/8 · '+WORLD[game.mapId].name));return}
+ if(screen==='options'){show(optionsPage(),'retro-options');return}
+ if(screen==='pause'){show(heading('Adventure menu','world')+menu([['Continue adventure','world',true],['Journal','journal'],['Little Black Book','book'],['Techniques','techniques'],['Inventory','inventory'],['Hero stats','stats'],['Options','options'],['Save & Exit','saveExit']])+tiny('Badges '+game.quest.badges.length+'/8 · '+WORLD[game.mapId].name));return}
  if(screen==='journal'){let html=heading('Quest Journal','pause')+'<div class="scroll-list">';let journal=getQuestJournal(game.quest);for(const q of journal.filter(q=>q.active||q.completed)){html+='<div class="list-row"><span><strong>'+esc(q.title)+'</strong><small>'+esc(q.completed?'Completed':q.step?.label||'')+'</small></span>'+ (q.completed?'✓':(q.index+1)+'/'+q.total)+'</div>'}html+='</div>';show(html);return}
  if(screen==='book'){bookPage();return}if(screen==='techniques'){techniquePage();return}if(screen==='inventory'){inventoryPage();return}if(screen==='shop'){inventoryPage(true);return}
  if(screen==='stats'){let h=currentHero(),z=stats(h);show(heading(h.name+' · Level '+z.level,'pause')+['Stamina: '+h.stamina+'/'+z.maxStamina,'Mojo: '+h.mojo+'/'+z.maxMojo,'Power: '+z.power,'Flexibility: '+z.flexibility,'Rhythm: '+z.rhythm,'Character XP: '+h.xp,'Compatibility rank: '+rankForXP(h.compatibility?.xp||0),'Coin balance: '+h.coins].map(x=>'<div class="stat-line">'+esc(x)+'</div>').join('')+'<p class="fine">Defensive discipline</p><div class="grid2">'+['Power','Endurance','Rhythm','Control','Charm','Flexibility'].map(d=>btn(d+(h.stance===d?' ✓':''),'stance:'+d)).join('')+'</div>');return}
@@ -238,6 +271,9 @@ async function connect(kind,code){networkError='';screen='loading';render();try{
 function chooseAction(act,el){
  if(!act)return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
  if(['main','solo','multi','help','credits','network','pause','journal','book','techniques','inventory','stats','world','saveExit','newConfirm'].includes(act)){screen=act;if(act==='book')bookDetail=null;if(act==='solo')mode='solo';if(act==='world'&&myInteraction())dispatch({type:'choose',choiceId:'close'});render();return}
+ if(key==='options'){optionsReturn=game?'pause':'main';screen='options';render();return}
+ if(key==='optionsDone'){screen=optionsReturn;render();return}
+ if(key==='option'){presentation=writePresentationOption(globalThis.localStorage,presentation,val,extra);render();const target=panel.querySelector('[data-act="'+act+'"]');if(target){const choices=controls();focus=choices.indexOf(target);choices.forEach(x=>x.classList.toggle('focus-mark',x===target))}return}
  if(key==='hero'){selected=val;if(mode==='coop'&&screen==='lobby')net.choose(val);render();return}
  if(key==='soloStart')return startSolo(false);if(key==='newSolo')return startSolo(true);if(key==='host'||key==='join'){intent=key;screen='network';render();return}
  if(key==='mode'){networkMode=val;if(intent==='host')connect('host');else browseRooms();return}
@@ -253,7 +289,8 @@ function chooseAction(act,el){
  if(key==='battleAct'){let a=JSON.parse(el.dataset.choice);dispatch({type:'battle',action:a,helperAction:helperMove});helperMove=null;screen='world';render();return}
  if(key==='battleGuard'||key==='battleFlee'){dispatch({type:'battle',action:{actorId:localId,type:key==='battleGuard'?'guard':'flee',targetId:localId},helperAction:helperMove});helperMove=null;screen='world';render();return}
  if(key==='battleFinish'){dispatch({type:'battleFinish'});screen='world';render();return}
- if(key==='battleItems'||key==='battleHelper'){screen=key;render();return}if(key==='battleBack'){screen='world';render();return}
+ if(key==='battleTechniques'){battlePage=0;screen=key;render();return}if(key==='battleMovePrev'||key==='battleMoveNext'){battlePage=Math.max(0,battlePage+(key==='battleMoveNext'?1:-1));render();return}
+ if(key==='battleItems'||key==='battleHelper'){screen=key;render();return}if(key==='battleBack'){battlePage=0;screen='world';render();return}
  if(key==='helperChoose'){helperMove=JSON.parse(el.dataset.choice);screen='world';render();return}
  if(key==='invTab'){invTab=val;render();return}
  if(key==='bookFilter'){bookFilter=val;bookDetail=null;render();return}if(key==='book'&&val){bookDetail=val;render();return}if(key==='bookList'){bookDetail=null;render();return}
@@ -267,14 +304,16 @@ function chooseAction(act,el){
  if(key==='closeShop'){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}
  if(key==='exitConfirm'){if(mode==='solo')saveSolo(game);else net.suspend();resetMain();return}
 }
+panel.addEventListener('pointerover',e=>{const el=e.target.closest?.('[data-technique-info]');if(el)updateTechniqueDetail(el)});
+panel.addEventListener('focusin',e=>{if(e.target?.dataset?.techniqueInfo)updateTechniqueDetail(e.target)});
 panel.addEventListener('click',e=>{const el=e.target.closest('button[data-act]');if(el&&!el.disabled)chooseAction(el.dataset.act,el);else if(dialogue&&e.target.closest('.dialogue-text'))advanceDialogue()});
 function controls(){return [...panel.querySelectorAll('button[data-act]:not(:disabled)')].filter(x=>x.getClientRects().length)}
-function focusMove(d){let b=controls();if(!b.length)return;focus=((focus+d)%b.length+b.length)%b.length;for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');b[focus].scrollIntoView({block:'nearest'})}
-function back(){if(dialogue){dismissDialogue();return}if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
+function focusMove(d,direction=null){let b=controls();if(!b.length)return;const current=b[focus],grid=current?.closest('.battle-command');let target=null;if(grid&&direction){const items=[...grid.querySelectorAll('button')],idx=items.indexOf(current),next=idx+({north:-2,south:2,west:-1,east:1})[direction];if(next>=0&&next<items.length&&!items[next].disabled)target=items[next]}focus=target?b.indexOf(target):((focus+d)%b.length+b.length)%b.length;for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');updateTechniqueDetail(b[focus]);b[focus].scrollIntoView({block:'nearest'})}
+function back(){if(screen==='options'){screen=optionsReturn;render();return}if(dialogue){dismissDialogue();return}if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
 function press(k){if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach)return;if(k==='b'&&game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()&&trainerAlertFor(game,localId)){dispatch({type:'dismiss'});return}if(dialogue&&panel.classList.contains('dialogue-box')){if(k==='a'||k==='start'&&isTutorialActive(game))advanceDialogue();else if(k==='b')dismissDialogue();else if(directional(k)&&dialogueReady()&&dialogue.page===dialogue.pages.length-1)focusMove(k==='north'||k==='west'?-1:1);return}if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
  if(k==='b'){back();return}
  if(k==='a'){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'interact'});return}let b=controls();if(b.length)chooseAction(b[Math.min(focus,b.length-1)].dataset.act,b[Math.min(focus,b.length-1)]);return}
- if(['north','south','east','west'].includes(k)){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'move',dir:k});return}focusMove(k==='north'||k==='west'?-1:1)}
+ if(['north','south','east','west'].includes(k)){if(game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()){dispatch({type:'move',dir:k});return}focusMove(k==='north'||k==='west'?-1:1,k)}
 }
 const heldPointers=new Map(),heldKeys=new Set();
 const directional=k=>['north','south','east','west'].includes(k);

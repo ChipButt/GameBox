@@ -121,3 +121,147 @@
 .battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:clamp(76px,29vw,114px)!important;height:clamp(66px,25vw,98px)!important;object-fit:contain;object-position:center bottom}
 .battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{width:min(48%,82px)!important;height:clamp(60px,21vw,84px)!important}
 @media(max-height:720px){.battle-side .party-sprites canvas[data-art-kind="native-rear"],.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{width:58px!important;height:56px!important}}
+
+/* Original four-tone handheld interface. These screen-only treatments leave the
+   molded housing and physical controls untouched. Frames use square, paired
+   pixel rules, rather than modern shaded cards. */
+.display{
+ --lcd-light:#e0f8cf;--lcd-mid:#86c06c;--lcd-dark:#306850;--lcd-ink:#071821;
+}
+.screen-panel.retro-menu,.screen-panel.retro-options,.screen-panel.battle{
+ background:var(--lcd-light);color:var(--lcd-ink);letter-spacing:0;
+ font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;
+}
+.screen-panel.retro-menu{padding:9px;gap:9px;justify-content:flex-start}
+.retro-menu .menu-list,.retro-save-summary,.retro-options .option-group,
+.retro-options .retro-option-group,.battle-command,.battle-techniques,.battle-message,.battle-log{
+ border:2px solid var(--lcd-ink);box-shadow:inset 0 0 0 2px var(--lcd-light),inset 0 0 0 3px var(--lcd-ink);
+ border-radius:0;background:var(--lcd-light);color:var(--lcd-ink);
+}
+.retro-menu .menu-list{width:min(100%,285px);align-self:flex-start;gap:0;padding:7px 8px;flex:none}
+.retro-menu .menu-list button,.retro-options .menu-list button,.battle-command button,.battle-techniques button{
+ position:relative;min-width:0;min-height:32px;padding:5px 4px 5px 17px;
+ border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--lcd-ink);text-align:left;
+ font-size:clamp(11px,3.65vw,15px);line-height:1.2;font-weight:600;letter-spacing:-.025em;
+}
+.retro-menu .menu-list button::before,.retro-options .menu-list button::before,.battle-command button::before,.battle-techniques button::before{
+ content:'';position:absolute;left:3px;top:50%;transform:translateY(-50%);width:9px;height:12px;
+ background:var(--lcd-ink);clip-path:polygon(0 0,27% 0,27% 16%,54% 16%,54% 33%,82% 33%,82% 42%,100% 42%,100% 58%,82% 58%,82% 67%,54% 67%,54% 84%,27% 84%,27% 100%,0 100%);
+ visibility:hidden;
+}
+.retro-menu .menu-list button.focus-mark::before,.retro-options .menu-list button.focus-mark::before,
+.battle-command button.focus-mark::before,.battle-techniques button.focus-mark::before,
+.retro-menu .menu-list button:focus-visible::before,.retro-options .menu-list button:focus-visible::before,
+.battle-command button:focus-visible::before,.battle-techniques button:focus-visible::before{visibility:visible}
+.screen-panel.retro-menu .menu-list button.focus-mark,.screen-panel.retro-menu .menu-list button.primary.focus-mark,
+.screen-panel.retro-options .menu-list button.focus-mark,.screen-panel.battle button.focus-mark{
+ outline:none!important;background:transparent!important;box-shadow:none;color:var(--lcd-ink);
+}
+.retro-menu .menu-list button:active,.retro-options .menu-list button:active,.battle-command button:active,.battle-techniques button:active{transform:none;background:var(--lcd-mid)}
+.retro-menu .opening{justify-content:flex-start;align-items:flex-start;text-align:left;min-height:0;width:100%;gap:7px}
+.retro-menu .opening h1{font-size:clamp(24px,11vw,47px);color:var(--lcd-ink);letter-spacing:-.055em;text-shadow:none;margin:5px 0}
+.retro-menu .opening h1 span{color:var(--lcd-dark)}
+.retro-menu .opening .eyebrow,.retro-menu .opening>p:not(.eyebrow){color:var(--lcd-dark);margin:0}
+.retro-save-summary{width:min(90%,280px);align-self:flex-end;margin-top:-5px;padding:10px 11px;display:grid;gap:5px;font-size:clamp(10px,3.35vw,13px);flex:none}
+.retro-save-summary>*{margin:0!important}
+.retro-save-summary div,.retro-save-summary .stat-line{display:flex;justify-content:space-between;gap:8px;border:0;padding:2px 0;line-height:1.3}
+.retro-options{padding:9px;gap:6px;justify-content:flex-start}
+.retro-options .option-group,.retro-options .retro-option-group{padding:8px;display:flex;flex-direction:column;gap:4px}
+.retro-options h2,.retro-options h3{font-size:clamp(11px,3.8vw,15px);font-weight:bold;margin:0 0 4px;letter-spacing:0}
+.retro-options .menu-list{width:100%;gap:0;align-self:stretch}
+.retro-options .game-button,.retro-menu .game-button:not(.primary){border-radius:0;border:2px solid var(--lcd-ink);box-shadow:none;background:transparent;color:var(--lcd-ink)}
+
+.screen-panel.battle{padding:5px;gap:3px;overflow:auto}
+.battle-top{padding:1px 3px 3px;border:0;color:var(--lcd-ink);font-size:clamp(9px,2.8vw,11px);line-height:1.15;min-height:0}
+.battle-scene{
+ flex:1 1 auto;min-height:130px;max-height:none;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:0;
+ padding:1px 5px 2px;background:transparent;border:0;border-radius:0;overflow:hidden;
+}
+.battle-side.foe,.battle-side.party{min-height:0;align-self:stretch;align-items:center;gap:4px}
+.battle-side.foe{grid-row:1;flex-direction:row-reverse}
+.battle-side.party{grid-row:2;align-items:end}
+.battle-side.foe .battle-actor,.battle-side .party-stats{flex:0 1 49%;max-width:49%;min-width:0}
+.battle-side.foe .battle-actor,.battle-side.party .battle-actor{
+ background:transparent;border:0;border-radius:0;box-shadow:none;padding:3px 5px;
+ position:relative;color:var(--lcd-ink);font-size:clamp(8px,2.6vw,10px);line-height:1.1;
+}
+.battle-side.foe .battle-actor{border-left:2px solid var(--lcd-ink);border-bottom:2px solid var(--lcd-ink)}
+.battle-side.party .battle-actor{border-right:2px solid var(--lcd-ink);border-bottom:2px solid var(--lcd-ink)}
+.battle-side.foe .battle-actor::after,.battle-side.party .battle-actor::before{
+ content:'';position:absolute;bottom:-2px;height:4px;width:11px;background:var(--lcd-ink);
+}
+.battle-side.foe .battle-actor::after{right:-2px;clip-path:polygon(0 0,25% 0,25% 25%,50% 25%,50% 50%,75% 50%,75% 75%,100% 75%,100% 100%,0 100%)}
+.battle-side.party .battle-actor::before{left:-2px;transform:scaleX(-1);clip-path:polygon(0 0,25% 0,25% 25%,50% 25%,50% 50%,75% 50%,75% 75%,100% 75%,100% 100%,0 100%)}
+.battle-actor strong{font-size:clamp(10px,3.3vw,13px);font-weight:700;letter-spacing:-.035em;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
+.battle-actor span{font-weight:600}
+.battle-actor .meter{height:4px;margin:2px 0 1px;background:var(--lcd-light);border:1px solid var(--lcd-ink)}
+.battle-actor .meter i{background:var(--lcd-dark)}
+.battle-actor .meter.blue i{background:var(--lcd-mid)}
+.battle-side.foe canvas[data-art-kind="native-full"]{width:min(47%,112px)!important;height:100%!important;max-height:136px;object-fit:contain;object-position:center bottom;margin:0 auto;align-self:stretch}
+.battle-side.foe canvas[data-art-kind="native-portrait"]{width:min(38%,78px)!important;height:min(100%,78px)!important;max-height:85px}
+.battle-side .party-sprites{align-self:stretch;align-items:end;justify-content:flex-start;min-height:0;flex:1;overflow:hidden}
+.battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:min(100%,120px)!important;height:100%!important;max-height:124px;object-fit:contain;object-position:center bottom}
+.battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{width:49%!important;height:100%!important;max-height:100px}
+.party-stats .fine{font-size:8px;line-height:1.15;color:var(--lcd-ink);margin:2px 0}
+.battle-message,.battle-log{flex:none;min-height:44px;padding:8px 9px;font-size:clamp(10px,3.35vw,13px);line-height:1.3;font-weight:600;letter-spacing:-.02em;position:relative}
+.battle-log:empty{display:none}
+.battle-command{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:5px 6px;flex:none}
+.battle-command button{min-height:28px}
+.battle-command button em,.battle-techniques button em{font-size:9px;font-style:normal;color:var(--lcd-dark)}
+.battle-techniques{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:0;min-height:74px;padding:5px;flex:none}
+.battle-techniques .move-details,.battle-techniques .technique-details,.battle-techniques .battle-technique-details{padding:5px 6px;border-right:2px solid var(--lcd-ink);min-width:0;font-size:clamp(8px,2.8vw,10px);line-height:1.25;overflow-wrap:anywhere}
+.battle-techniques .move-list,.battle-techniques .technique-list,.battle-techniques .battle-technique-list{min-width:0;display:flex;flex-direction:column;gap:0}
+.battle-techniques button{min-height:24px;padding-block:3px;font-size:clamp(10px,3.1vw,12px);overflow-wrap:anywhere}
+.battle-choices:not(.battle-command){gap:2px}
+.battle-choices button,.battle-footer .game-button{background:var(--lcd-light);border:1px solid var(--lcd-ink);border-radius:0;box-shadow:none;color:var(--lcd-ink)}
+.battle-choices button em{color:var(--lcd-dark)}
+.battle-footer .game-button{font-size:10px;min-height:25px;padding:4px;text-align:center}
+.battle .fine,.battle .battle-telegraph{font-size:clamp(9px,2.9vw,11px);color:var(--lcd-ink);line-height:1.2}
+.screen-panel.dialogue-box{inset:auto 3px 3px;background:var(--lcd-light);color:var(--lcd-ink);border:2px solid var(--lcd-ink);border-radius:0;box-shadow:inset 0 0 0 2px var(--lcd-light),inset 0 0 0 3px var(--lcd-ink);padding:8px 10px;gap:3px}
+.dialogue-heading{border:0;color:var(--lcd-dark);padding-bottom:1px}
+.dialogue-next,.dialogue-options button{border-radius:0;border:1px solid var(--lcd-ink);background:var(--lcd-light);color:var(--lcd-ink);box-shadow:none}
+@media(max-height:720px){
+ .screen-panel.battle{padding:3px;gap:2px}
+ .battle-scene{min-height:112px;padding:0 3px}
+ .battle-side.foe canvas[data-art-kind="native-full"]{max-height:91px}
+ .battle-side .party-sprites canvas[data-art-kind="native-rear"]{max-height:86px}
+ .battle-side .party-sprites:has(canvas:nth-child(2)) canvas[data-art-kind="native-rear"]{max-height:65px}
+ .battle-actor strong{font-size:10px}
+ .battle-command button{min-height:25px;font-size:11px}
+ .battle-message,.battle-log{min-height:34px;padding:6px 7px;font-size:10px}
+ .battle-techniques{min-height:56px}
+ .battle-techniques button{min-height:20px;padding-block:2px}
+ .retro-menu .menu-list button{min-height:28px}
+}
+/* Matching semantic menu, stat and move-detail layout. */
+.retro-save-summary dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 9px;margin:0}
+.retro-save-summary dt{font-weight:600}.retro-save-summary dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.retro-options .option-values{display:flex;flex-wrap:wrap;gap:5px}
+.retro-options .option-values button{position:relative;flex:1;min-width:0;min-height:29px;padding:4px 3px 4px 14px;font-size:clamp(10px,3vw,12px);border:0;box-shadow:none;border-radius:0;background:transparent;color:var(--lcd-ink);text-align:left;font-weight:600}
+.retro-options .option-values button[aria-pressed=true]::before{content:'';position:absolute;width:8px;height:10px;left:2px;top:50%;transform:translateY(-50%);background:var(--lcd-ink);clip-path:polygon(0 0,28% 0,28% 18%,56% 18%,56% 36%,100% 36%,100% 64%,56% 64%,56% 82%,28% 82%,28% 100%,0 100%)}
+.retro-options .option-values button.focus-mark{outline:1px dashed var(--lcd-dark)!important;outline-offset:-1px}
+.battle-actor .battle-vital{display:grid;grid-template-columns:auto minmax(12px,1fr) auto;align-items:center;gap:3px;margin:2px 0;white-space:nowrap;font-size:clamp(7px,2.25vw,10px)}
+.battle-actor .battle-vital .meter{height:5px;margin:0;width:100%}
+.battle-techniques .technique-detail{grid-column:1;grid-row:1;padding:5px 6px;border-right:2px solid var(--lcd-ink);min-width:0;font-size:clamp(8px,2.8vw,10px);line-height:1.2;overflow-wrap:anywhere}
+.battle-techniques .technique-list{grid-column:2;grid-row:1}
+.technique-detail>*{margin:2px 0}
+.battle-techniques .technique-list button[disabled]{opacity:.55}
+.battle-message .battle-telegraph{font-size:9px;margin:4px 0 0!important}
+.battle-message:has(+.battle-command){min-height:32px}
+.retro-menu .hero-card{border-radius:0;background:transparent;border:1px solid var(--lcd-ink);box-shadow:none;color:var(--lcd-ink)}
+.retro-menu .hero-card.selected{background:var(--lcd-mid);outline:2px solid var(--lcd-ink);outline-offset:-2px;box-shadow:none}
+.retro-menu .hero-selected{background:var(--lcd-ink);color:var(--lcd-light);border-radius:0}
+@media(max-height:640px){.battle-techniques .technique-detail{padding:3px 4px}.battle-techniques .technique-list button{min-height:18px;padding-block:2px}.battle-message{padding:5px 6px}.battle-actor .battle-vital{font-size:7px}}
+
+/* One lower message frame, not a nested card. Technique details reflow as
+   separate short lines; party/helper controls remain within the LCD. */
+.battle-message .battle-log{min-height:0;padding:0;border:0;box-shadow:none;background:transparent;font-size:inherit;line-height:inherit}
+.battle-message .battle-telegraph{border:0;box-shadow:none;background:none;padding:0}
+.technique-detail>strong,.technique-detail>span{display:block}
+.technique-nav{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.technique-nav button{min-width:0;flex:1;padding-left:12px}
+.battle-partner{font-size:clamp(8px,2.5vw,10px);color:var(--lcd-dark);line-height:1.15;margin:2px 0}
+.battle-extra{display:flex;justify-content:flex-end;flex:none}
+.battle-extra button{min-height:24px;padding:3px 7px;border-radius:0;border:1px solid var(--lcd-ink);box-shadow:none;background:transparent;color:var(--lcd-ink)}
+.retro-save-summary{margin-bottom:3px}
