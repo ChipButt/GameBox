@@ -7,3 +7,5 @@ The native terrain atlas also uses exact source tile cores repeated at 1:1 pixel
 Friendly battle artwork: rear head-and-shoulder pixel adaptations of the actual native north-facing characters and their corresponding front wardrobes. These are explicitly modified CC BY 4.0 art, not originally supplied rear portraits or mirrored front faces. See pixel-nook-battle-backs-credits.json.
 
 The friendly battle portraits now use a three-quarter rear/side stance facing the opponent. Adaptation references both native north- and east-facing character art, not a mirrored front image.
+
+Opponent figures are matched licensed adult whole-character derivatives; the four official large upper portraits retain original foreground pixels and have explicitly credited lower-body continuation. Title couple art is composed from original native full portraits, no external providers. The title logo is original geometric UI lettering, not copied from another game.

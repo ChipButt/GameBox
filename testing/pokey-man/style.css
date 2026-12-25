@@ -282,3 +282,21 @@
 .battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:min(100%,128px)!important;height:100%!important;max-height:134px;object-position:center bottom}
 .battle-playback{flex:none;min-height:26px;display:flex;align-items:center;justify-content:flex-end;padding:3px 8px;font-size:10px;color:var(--lcd-ink)}
 @media(max-height:720px){.battle-side .party-sprites canvas[data-art-kind="native-rear"]{max-height:92px}.battle-playback{min-height:20px}}
+
+/* Battle opponents are complete native publisher art or matched full-character
+   source adaptations. Keep a coherent silhouette, never a square dialogue head. */
+.battle-side.foe canvas[data-art-kind="native-full"],.battle-side.foe canvas[data-art-kind="native-extended-front"],.battle-side.foe canvas[data-art-kind="native-derived-front"],.battle-side.foe canvas[data-art-kind="native-body-front"]{width:min(47%,120px)!important;height:100%!important;max-height:140px;object-fit:contain;object-position:center bottom;margin:0 auto;align-self:stretch}
+.battle-side .party-sprites canvas[data-art-kind="native-rear"]{width:min(100%,118px)!important;height:100%!important;max-height:124px;object-fit:contain;object-position:center bottom}
+@media(max-height:720px){.battle-side.foe canvas[data-art-kind="native-full"],.battle-side.foe canvas[data-art-kind="native-extended-front"],.battle-side.foe canvas[data-art-kind="native-derived-front"],.battle-side.foe canvas[data-art-kind="native-body-front"]{max-height:91px}.battle-side .party-sprites canvas[data-art-kind="native-rear"]{max-height:86px}}
+
+/* Original, native-source boot splash; the hardware frame is unchanged. */
+.screen-panel.boot-screen{padding:14px 12px 10px;overflow:hidden;background:var(--lcd-light);color:var(--lcd-ink);justify-content:stretch}
+.boot-inner{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px}
+.boot-logo{display:block;width:min(88%,295px);height:auto;max-height:40%;flex:0 0 auto;margin-top:3px}
+.boot-kicker{font-size:clamp(9px,2.7vw,11px);font-weight:700;letter-spacing:.015em;text-align:center;margin:3px 0 0;color:var(--lcd-dark);flex:none}
+.boot-art{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.boot-art img{display:block;width:min(94%,310px);height:auto;max-height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.boot-start{margin:3px 0 0;flex:none;background:transparent;border:0;border-radius:0;box-shadow:none;padding:8px 18px;color:var(--lcd-ink);font-size:clamp(12px,4vw,15px);font-family:inherit;font-weight:800;letter-spacing:.09em;position:relative;min-height:33px}
+.boot-start:disabled{opacity:.65}.boot-start:not(:disabled)::before{content:'';position:absolute;left:4px;top:50%;width:7px;height:10px;transform:translateY(-50%);background:var(--lcd-ink);clip-path:polygon(0 0,40% 0,40% 25%,70% 25%,70% 40%,100% 40%,100% 60%,70% 60%,70% 75%,40% 75%,40% 100%,0 100%)}
+.boot-start.focus-mark{outline:0!important}.boot-start:focus-visible{outline:1px dashed var(--lcd-dark)!important}
+@media(max-height:720px){.screen-panel.boot-screen{padding:8px 7px 5px}.boot-logo{max-height:38%;width:min(85%,230px)}.boot-start{min-height:27px;padding-block:5px}.boot-kicker{margin:1px 0 0}}

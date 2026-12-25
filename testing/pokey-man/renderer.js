@@ -10,15 +10,19 @@ export function drawPortrait(canvas,id,dir='south',motion='idle',scale=2,fx=null
  const actor=canvas.hasAttribute('data-actor'),entry=ART.sprites[id],portrait=entry?.portrait,party=actor&&canvas.dataset.battleSide==='party';
  // Player-side poses always face the opponent, including during attacks.
  // The pack's larger front-facing art belongs only on the adversary side.
- const back=party&&ART.battleBacks?.[id],large=actor&&!party&&entry?.battlePortrait;
- const selected=party?(back||spriteRef(id,'north','idle')):(large||portrait||ref);
+ const back=party&&ART.battleBacks?.[id],front=actor&&!party&&ART.battleFronts?.[id];
+ // Every encounter shows the complete standing character, not a square
+ // dialogue face. Four native upper artworks are retained, with credited
+ // matching lower-body continuation where the official image was torso-only.
+ const selected=party?(back||spriteRef(id,'north','idle')):actor?(front||spriteRef(id,'south','idle')):(portrait||ref);
  if(!selected)return;const src=image(selected.src),ww=selected.frameW||selected.w,hh=selected.frameH||selected.h;
- const pixelScale=large||back?1:scale;canvas.dataset.artKind=party?(back?'native-rear':'native-rear-fallback'):large?'native-full':portrait?'native-portrait':'native-body';
+ const pixelScale=front||back?1:scale;
+ canvas.dataset.artKind=party?(back?'native-rear':'native-rear-fallback'):actor?(front?.artKind==='native-extended-full'?'native-extended-front':front?.artKind==='native-full'?'native-full':front?'native-derived-front':'native-body-front'):portrait?'native-portrait':'native-body';
  if(canvas.width!==ww*pixelScale||canvas.height!==hh*pixelScale){canvas.width=ww*pixelScale;canvas.height=hh*pixelScale}
  const cx=canvas.getContext('2d');cx.imageSmoothingEnabled=false;
  const token=String(performance.now());canvas.dataset.drawToken=token;
  function paint(frame=0){if(canvas.dataset.drawToken!==token)return;cx.clearRect(0,0,canvas.width,canvas.height);native(cx,selected,0,0,ww*pixelScale,hh*pixelScale,frame)}
- function play(){paint(0);if(actor&&!party&&!large&&!portrait&&motion!=='idle'&&selected.frames>1){for(let f=1;f<Math.min(4,selected.frames);f++)setTimeout(()=>paint(f),f*75)}}if(ready(src))play();else src?.addEventListener('load',play,{once:true})
+ function play(){paint(0);if(actor&&!party&&!front&&motion!=='idle'&&selected.frames>1){for(let f=1;f<Math.min(4,selected.frames);f++)setTimeout(()=>paint(f),f*75)}}if(ready(src))play();else src?.addEventListener('load',play,{once:true})
 }
 export function drawIcon(canvas,id,scale=2){const r=ART.icons[id];if(!canvas||!r)return;const im=image(r.src),w=r.w,h=r.h;canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;const paint=()=>native(ctx,r,0,0,w*scale,h*scale);if(ready(im))paint();else im?.addEventListener('load',paint,{once:true})}
 function tileRef(theme,glyph,x=0,y=0){if(glyph==='r'||(['w','x'].includes(glyph)&&theme==='castle'))return ART.motifs?.stoneBrick||ART.tiles?.[theme]?.w;const v=ART.terrainVariants?.[theme]?.[glyph];return v?.length>1?v[((Math.imul(x+11,73856093)^Math.imul(y+23,19349663))>>>0)%v.length]:v?.[0]||ART.tiles?.[theme]?.[glyph]||ART.tiles?.[theme]?.g||null}

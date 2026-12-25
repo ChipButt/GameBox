@@ -1,0 +1,33 @@
+{
+  "creator": "The Pixel Nook",
+  "source": "https://the-pixel-nook.itch.io/gb-studio-character-pack",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "adaptation": "The original full portraits are composited together at native resolution on transparent canvas, partly overlapped at the shoulders; native colors and pose pixels unchanged.",
+  "sourceRefs": {
+    "GARIO": {
+      "creator": "The Pixel Nook",
+      "archive": "Free.zip",
+      "file": "Free/Lumberjack/Lumberjack_NB.png",
+      "crop": [
+        0,
+        0,
+        103,
+        116
+      ],
+      "transform": null
+    },
+    "LUCI": {
+      "creator": "The Pixel Nook",
+      "archive": "Free.zip",
+      "file": "Free/Woman_BobCut/Woman_BobCut_NB.png",
+      "crop": [
+        0,
+        0,
+        79,
+        106
+      ],
+      "transform": null
+    }
+  }
+}

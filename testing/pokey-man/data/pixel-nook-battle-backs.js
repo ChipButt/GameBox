@@ -3,10 +3,10 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
     "src": "art/atlases/pixel-nook-battle-backs.png",
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -63,17 +63,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "LUCI": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 73,
+    "x": 89,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -130,17 +130,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H01": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 73,
+    "x": 89,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -197,17 +197,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H02": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 292,
+    "x": 356,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -264,17 +264,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H03": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 73,
+    "x": 89,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -331,17 +331,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H04": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
     "x": 0,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -398,17 +398,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H05": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 292,
+    "x": 356,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -465,17 +465,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H06": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 73,
+    "x": 89,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -532,17 +532,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H07": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 292,
+    "x": 356,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -599,17 +599,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         ],
         "transform": null
       },
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H08": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 219,
+    "x": 267,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -655,17 +655,17 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         }
       },
       "frontReference": null,
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   },
   "H09": {
     "src": "art/atlases/pixel-nook-battle-backs.png",
-    "x": 146,
+    "x": 178,
     "y": 0,
-    "w": 72,
-    "h": 70,
-    "frameW": 72,
-    "frameH": 70,
+    "w": 88,
+    "h": 82,
+    "frameW": 88,
+    "frameH": 82,
     "frames": 1,
     "source": {
       "creator": "The Pixel Nook",
@@ -711,7 +711,7 @@ export const PIXEL_NOOK_BATTLE_BACKS = {
         }
       },
       "frontReference": null,
-      "adaptation": "Hand-pixelled three-quarter rear shoulder portrait facing upper right, deriving identity/wardrobe from native north and east poses and official full front when provided. Four original source palette colours. Not original creator artwork."
+      "adaptation": "Hand-pixelled active three-quarter rear pose, asymmetric head/body, natural lowered hand on female source variants, original native identities and garment details, exact source palette. Not official supplied artwork."
     }
   }
 };
