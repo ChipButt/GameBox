@@ -3,7 +3,7 @@
   "source": "https://the-pixel-nook.itch.io/gb-studio-character-pack",
   "license": "CC BY 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-  "adaptation": "The original full portraits are composited together at native resolution on transparent canvas, partly overlapped at the shoulders; native colors and pose pixels unchanged.",
+  "adaptation": "Exact two original transparent portrait PNGs with unchanged original pixels; positioned at 0,0 and 81,10 on 160\u00d7116 transparent canvas; only sleeve overlap, no face pixels modified. Display at 2\u00d7 integer scale on standard mobile LCD when space permits.",
   "sourceRefs": {
     "GARIO": {
       "creator": "The Pixel Nook",

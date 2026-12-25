@@ -17,11 +17,9 @@ let presentation=readPresentationOptions(globalThis.localStorage),optionsReturn=
 let battlePlayback=null,playbackTimer=null,lastPlaybackKey=null,playbackBattleIdentity=null,previousPartyId=null;
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='boot',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
 // The boot splash waits for genuine source-art readiness; no artificial timer.
-let bootReady=false,bootArtAvailable=false;
-const bootAsset=new Image();bootAsset.decoding='async';
-const bootLoaded=ok=>{if(bootReady)return;bootReady=true;bootArtAvailable=ok;if(!game&&screen==='boot')render()};
-bootAsset.addEventListener('load',()=>bootLoaded(true),{once:true});bootAsset.addEventListener('error',()=>bootLoaded(false),{once:true});
-bootAsset.src=new URL(ART.titleArt,document.baseURI).href;if(bootAsset.complete)queueMicrotask(()=>bootLoaded(bootAsset.naturalWidth>0));
+let bootReady=false,bootArtAvailable=false,bootLogoAvailable=false;
+const bootImage=path=>new Promise(resolve=>{const img=new Image();let seen=false;const done=ok=>{if(seen)return;seen=true;resolve(ok)};img.decoding='async';img.addEventListener('load',()=>done(true),{once:true});img.addEventListener('error',()=>done(false),{once:true});img.src=new URL(path,document.baseURI).href;if(img.complete)queueMicrotask(()=>done(img.naturalWidth>0))});
+Promise.all([bootImage(ART.titleArt),bootImage('art/atlases/pokey-logo-a.png')]).then(([art,logo])=>{bootReady=true;bootArtAvailable=art;bootLogoAvailable=logo;if(!game&&screen==='boot')render()});
 const btn=(text,action,extra='',primary=false)=>'<button type="button" class="game-button'+(primary?' primary':'')+'" data-act="'+esc(action)+'" '+extra+'>'+esc(text)+'</button>';
 const menu=(items)=>'<div class="menu-list">'+items.map(([txt,act,primary])=>btn(txt,act,'',primary)).join('')+'</div>';
 const heading=(title,back='back')=>'<div class="section-bar"><h2>'+esc(title)+'</h2><button class="mini-button" data-act="'+back+'">Back</button></div>';
@@ -91,24 +89,9 @@ function worldHUD(){if(!game){hud.hidden=true;$('objective').hidden=true;$('prom
  const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;$('objective').textContent=lesson?(lesson.body||lesson.title):navigateHint();
  let x=interactions(game,localId)[0];if(lesson?.stage==='approach'){const mentor=m.npcs.find(n=>n.encounterId==='C001'||n.id==='C001');const p=game.players[localId];if(mentor&&Math.abs(mentor.x-p.x)+Math.abs(mentor.y-p.y)<=1){$('prompt').hidden=false;$('prompt').textContent='A  Talk to Sam'}return}if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach){$('prompt').hidden=false;$('prompt').textContent='Trainer approaches…';return}if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;const alert=trainerAlertFor(game,localId);$('prompt').textContent=alert?.npcId===x.id?'A  Answer '+(x.name||'trainer'):'A  '+(x.name||x.label||'Interact')}
 }
-const BOOT_GLYPHS={
- P:['11110','11001','11001','11110','11000','11000','11000'],
- O:['01110','11011','11011','11011','11011','11011','01110'],
- K:['11001','11011','11110','11100','11110','11011','11001'],
- E:['11111','11000','11000','11110','11000','11000','11111'],
- Y:['11011','11011','11011','01110','00100','00100','00100'],
- M:['11011','11111','11111','11011','11011','11011','11011'],
- A:['01110','11011','11011','11111','11011','11011','11011'],
- N:['11001','11101','11111','11011','11011','11001','11001']
-};
-function bootLogo(){
- const cells=[];const line=(text,x,y)=>[...text].forEach((ch,i)=>BOOT_GLYPHS[ch].forEach((row,dy)=>[...row].forEach((v,dx)=>{if(v==='1')cells.push([x+(i*6+dx)*4,y+dy*4])})));
- line('POKEY',6,3);line('MAN',30,36);
- const face=cells.map(([x,y])=>'M'+x+' '+y+'h4v4h-4z').join(''),edge=cells.map(([x,y])=>'M'+(x-1)+' '+(y-1)+'h6v6h-6z').join('');
- return '<svg class="boot-logo" viewBox="0 0 132 70" role="img" aria-label="Pokey Man" shape-rendering="crispEdges"><path d="'+edge+'" fill="#306850" transform="translate(3 3)"></path><path d="'+edge+'" fill="#071821"></path><path d="'+face+'" fill="#86c06c"></path></svg>';
-}
+function bootLogo(){return bootLogoAvailable?'<img class="boot-logo" src="art/atlases/pokey-logo-a.png" alt="PokeyMan" width="160" height="43">':bootReady?'<h1>PokeyMan</h1>':''}
 function bootPage(){
- return '<div class="boot-inner">'+bootLogo()+'<p class="boot-kicker">A very hands-on adventure</p><div class="boot-art">'+(bootArtAvailable?'<img src="'+esc(ART.titleArt)+'" alt="Gareth and Luci standing together" width="178" height="126">':'')+'</div><button type="button" class="boot-start" data-act="bootStart" '+(bootReady?'':'disabled')+'>'+ (bootReady?'PRESS START':'LOADING…')+'</button></div>';
+ return '<div class="boot-inner">'+bootLogo()+'<div class="boot-art">'+(bootArtAvailable?'<img src="'+esc(ART.titleArt)+'" alt="Gareth and Luci standing together" width="160" height="116">':'')+'</div><button type="button" class="boot-start" data-act="bootStart" '+(bootReady?'':'disabled')+'>'+ (bootReady?'PRESS START':'LOADING…')+'</button></div>';
 }
 function menuOpening(){return '<div class="opening"><p class="eyebrow">CHIP IN PRESENTS</p><h1>POKEY<br><span>MAN</span></h1><p>GOTTA LEARN ’EM ALL!</p>'+menu([['Single Player','solo',true],['Multiplayer','multi'],['Options','options'],['How to play','help'],['Credits','credits']])+'</div>'}
 function heroCards(){return '<div class="grid2">'+['GARIO','LUCI'].map(id=>{const taken=mode==='coop'&&networkStatus.peerHero===id;return '<button class="hero-card '+((mode==='coop'?networkStatus.hero:selected)===id?'selected':'')+'" data-act="hero:'+id+'" aria-pressed="'+((mode==='coop'?networkStatus.hero:selected)===id)+'" '+(taken?'disabled':'')+'><canvas data-sprite="'+id+'"></canvas><strong>'+heroLabel(id).toUpperCase()+(taken?' · Taken':'')+'</strong><small>'+ (id==='GARIO'?'Power & flexibility':'Quick rhythm & mojo')+'</small>'+((mode==='coop'?networkStatus.hero:selected)===id?'<span class="hero-selected">SELECTED</span>':'<span class="hero-selected blank" aria-hidden="true">SELECTED</span>')+'</button>'}).join('')+'</div>'}

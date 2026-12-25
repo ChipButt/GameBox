@@ -39,3 +39,8 @@ test('all 111 actors have head-to-feet matching front figures; official four upp
  assert.equal(exact.size,4);assert.equal(variants.size,13);
  const title=JSON.parse(fs.readFileSync(new URL('../art/pixel-nook-title-couple-credits.json',import.meta.url),'utf8'));assert.deepEqual(title.sourceRefs.GARIO,ART.sprites.GARIO.battlePortrait.source);assert.deepEqual(title.sourceRefs.LUCI,ART.sprites.LUCI.battlePortrait.source);
 });
+
+test('boot wordmark is a 160-pixel original asset, and source face regions retain exact native pixels',()=>{
+ const mark=rgbaPng('art/atlases/pokey-logo-a.png'),title=rgbaPng('art/atlases/pixel-nook-title-couple.png'),native=rgbaPng('art/atlases/pixel-nook-characters.png');assert.equal(mark.w,160);assert.equal(mark.h,43);assert.equal(title.w,160);assert.equal(title.h,116);
+ for(const [id,ox,oy] of [['GARIO',0,0],['LUCI',81,10]]){const p=ART.sprites[id].battlePortrait;for(let y=0;y<60;y++)for(let x=0;x<p.w;x++){const at=((p.y+y)*native.w+p.x+x)*4;const to=((oy+y)*title.w+ox+x)*4;if(native.rgba[at+3]===255&&ox+x<160&&!(id==='GARIO'&&ox+x>=81&&y>=10))assert.deepEqual(native.rgba.subarray(at,at+4),title.rgba.subarray(to,to+4),id+' face row '+y)}}
+});

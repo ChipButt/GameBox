@@ -69,8 +69,8 @@ const errors=[],browser=await chromium.launch({headless:true,...(process.env.POK
 const wait=async(p,f,a,timeout=30000)=>p.waitForFunction(f,a,{timeout});
 async function openBoot(p,method='keyboard',capture=null){
  const start=p.locator('[data-act="bootStart"]:not(:disabled)');await start.waitFor({timeout:20000});
- assert(await p.locator('.boot-logo').isVisible(),'original title logo visible');
- await wait(p,()=>{const i=document.querySelector('.boot-art img');return i?.complete&&i.naturalWidth===178&&i.naturalHeight===126},undefined,12000);
+ assert(await p.locator('.boot-logo').isVisible(),'original title logo visible');await wait(p,()=>{const i=document.querySelector('.boot-logo');return i?.complete&&i.naturalWidth===160},undefined,12000);
+ await wait(p,()=>{const i=document.querySelector('.boot-art img');return i?.complete&&i.naturalWidth===160&&i.naturalHeight===116},undefined,12000);
  const size=await p.locator('#screenPanel').evaluate(e=>({scroll:e.scrollHeight,client:e.clientHeight}));assert(size.scroll<=size.client+3,'splash fits the whole LCD');
  if(capture)await p.screenshot({path:path.join(shots,capture+'.png')});
  if(method==='hardware')await p.locator('[data-control="start"]').tap();else if(method==='touch')await start.tap();else await p.keyboard.press('Enter');
