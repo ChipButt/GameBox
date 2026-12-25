@@ -1,7 +1,7 @@
 // Local, presentation-only preferences. Never enters shared game state.
 export const OPTION_KEY='pokey.man.presentation.v1';
-export const DEFAULT_OPTIONS=Object.freeze({textSpeed:'normal',battleAnimation:'on',battleHints:'on'});
-const allowed={textSpeed:['fast','normal','slow'],battleAnimation:['on','off'],battleHints:['on','off']};
+export const DEFAULT_OPTIONS=Object.freeze({textSpeed:'normal',battleAnimation:'on',battleHints:'on',music:'on',soundEffects:'on'});
+const allowed={textSpeed:['fast','normal','slow'],battleAnimation:['on','off'],battleHints:['on','off'],music:['on','off'],soundEffects:['on','off']};
 export function normalizeOptions(value){
  const raw=value&&typeof value==='object'?value:{};
  return Object.fromEntries(Object.entries(DEFAULT_OPTIONS).map(([k,d])=>[k,allowed[k].includes(raw[k])?raw[k]:d]));

@@ -7,6 +7,7 @@ import {makeState,applyAction,validateState,recoverState,readSolo,saveSolo,inter
 import {dialoguePages,trimSpeaker} from './engine/dialogue.js';
 import {readPresentationOptions,writePresentationOption,textDelay} from './engine/presentation-options.js';
 import {presentationKey,visiblePartyActor,snapshotActor} from './engine/battle-presentation.js';
+import {PokeyAudio} from './engine/audio-controller.js';
 import {tutorialPrompt,isTutorialActive} from './engine/tutorial.js';
 import {PokeyNetwork} from './engine/network.js';
 import {paintWorld,drawPortrait,drawIcon,preloadArt,clearWorldCache,trainerApproachDuration} from './renderer.js';
@@ -15,6 +16,10 @@ const {WORLD,getActiveObjective,getQuestJournal}=World;
 let dialogue=null,dialogueTimer=null,approachPresentation=null,approachTimer=null,visualBattleKey='';
 let presentation=readPresentationOptions(globalThis.localStorage),optionsReturn='main',battlePage=0;
 let battlePlayback=null,playbackTimer=null,lastPlaybackKey=null,playbackBattleIdentity=null,previousPartyId=null;
+const audioManager=new PokeyAudio({hidden:document.hidden});audioManager.setOptions(presentation);
+let lastAudioFxKey='',lastAudioAlert=null,lastAudioInventory=null;
+// Audible media is released only from a genuine browser user gesture.
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted)audioManager.unlock()},{capture:true,passive:true});
 let game=null,selected='GARIO',localId='GARIO',mode='solo',screen='boot',intent='host',networkMode='local',rooms=[],networkStatus={},lo={},focus=0,bookFilter='All',bookDetail=null,invTab='Items',activeMove=null,helperMove=null,noticeTimer,previousNotice='',lastRev=-1,lastMap='',commandBusy=false,networkError='',moveTimer=null,touchDir=null,activeNav=null;
 // The boot splash waits for genuine source-art readiness; no artificial timer.
 let bootReady=false,bootArtAvailable=false;
@@ -53,9 +58,11 @@ function syncBattlePlayback(b){
 function bindPortraits(){
  for(const cn of panel.querySelectorAll('canvas[data-icon]'))drawIcon(cn,cn.dataset.icon,2);
  for(const cn of panel.querySelectorAll('canvas[data-sprite]'))drawPortrait(cn,cn.dataset.sprite,cn.dataset.dir||'south','idle',cn.hasAttribute('data-actor')?3:2);
- if(game?.phase!=='battle'||!battlePlayback||presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(game?.phase!=='battle'||!battlePlayback)return;
  const ev=battlePlayback.turns[battlePlayback.index],key=battlePlayback.key+':'+battlePlayback.index;
- if(!ev||key===lastFxKey)return;lastFxKey=key;
+ if(!ev)return;
+ if(key!==lastAudioFxKey){lastAudioFxKey=key;if(ev.actionType==='technique')audioManager.effect('attack');else if(ev.actionType==='guard')audioManager.effect('guard');else if(ev.actionType==='item'&&ev.ok)audioManager.effect('pickup')}
+ if(presentation.battleAnimation==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches||key===lastFxKey)return;lastFxKey=key;
  const actor=panel.querySelector('canvas[data-actor="'+ev.actorId+'"]'),target=panel.querySelector('canvas[data-actor="'+ev.targetId+'"]'),code=ev.animation||'A16',dx=ev.actorId==='enemy'?-9:9;
  if(actor){
   if(ev.actionType==='technique'){
@@ -89,6 +96,7 @@ function worldHUD(){if(!game){hud.hidden=true;$('objective').hidden=true;$('prom
  if(hud.hidden)return;let m=WORLD[game.mapId];$('areaName').textContent=m.name;$('worldClock').textContent=game.visit?.phase==='active'?game.visit.remaining+' steps':game.quest.daypart;
  $('hudStats').innerHTML=Object.entries(game.players).map(([id,p])=>'<div>'+esc(p.hero.name)+'  Lv'+stats(p.hero).level+' · '+p.hero.stamina+'/'+stats(p.hero).maxStamina+meter(p.hero.stamina,stats(p.hero).maxStamina)+'</div>').join('');
  const lesson=isTutorialActive(game)?tutorialPrompt(game,localId):null;$('objective').textContent=lesson?(lesson.body||lesson.title):navigateHint();
+ const trainerCue=trainerAlertFor(game,localId),cueKey=trainerCue?game.mapId+':'+trainerCue.npcId:null;if(cueKey&&cueKey!==lastAudioAlert)audioManager.effect('alert');lastAudioAlert=cueKey;
  let x=interactions(game,localId)[0];if(lesson?.stage==='approach'){const mentor=m.npcs.find(n=>n.encounterId==='C001'||n.id==='C001');const p=game.players[localId];if(mentor&&Math.abs(mentor.x-p.x)+Math.abs(mentor.y-p.y)<=1){$('prompt').hidden=false;$('prompt').textContent='A  Talk to Sam'}return}if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach){$('prompt').hidden=false;$('prompt').textContent='Trainer approaches…';return}if(x&&(!game.interaction||game.interaction.owner!==localId)){$('prompt').hidden=false;const alert=trainerAlertFor(game,localId);$('prompt').textContent=alert?.npcId===x.id?'A  Answer '+(x.name||'trainer'):'A  '+(x.name||x.label||'Interact')}
 }
 const BOOT_GLYPHS={
@@ -119,7 +127,7 @@ function saveSummary(saved){
  return '<dl class="retro-save-summary">'+labels.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
 }
 function optionsPage(){
- const rows=[['Text speed','textSpeed',[['Fast','fast'],['Normal','normal'],['Slow','slow']]],['Battle animation','battleAnimation',[['On','on'],['Off','off']]],['Technique hints','battleHints',[['On','on'],['Off','off']]]];
+ const rows=[['Text speed','textSpeed',[['Fast','fast'],['Normal','normal'],['Slow','slow']]],['Battle animation','battleAnimation',[['On','on'],['Off','off']]],['Technique hints','battleHints',[['On','on'],['Off','off']]],['Music','music',[['On','on'],['Off','off']]],['Sound effects','soundEffects',[['On','on'],['Off','off']]]];
  return '<h2 class="retro-options-title">Options</h2>'+rows.map(([label,key,values])=>'<div class="option-group"><strong>'+label+'</strong><div class="option-values">'+values.map(([name,val])=>btn(name,'option:'+key+':'+val,'aria-pressed="'+(presentation[key]===val)+'"')).join('')+'</div></div>').join('')+btn('Done','optionsDone');
 }
 function battleActor(a){
@@ -134,7 +142,7 @@ function updateTechniqueDetail(button){
 }
 function renderBattle(){
  const b=game.battle;if(!b)return;const hero=b.actors.find(x=>x.id===localId),foe=b.actors.find(x=>x.side==='enemy'),partners=b.actors.filter(x=>x.side==='hero'&&x.id!==localId),log=b.log?.at(-1)||'Choose your next action.';
- const turn=syncBattlePlayback(b),localPending=!!(game.pending?.[localId]||game.pendingReady?.[localId]);
+ const turn=syncBattlePlayback(b);audioManager.setScene(!turn&&b.status==='won'?'victory':'battle',game.battleKey||String(game.startedAt)+':'+game.battleCount);const localPending=!!(game.pending?.[localId]||game.pendingReady?.[localId]);
  const active=visiblePartyActor(b,localId,{turn,previousId:previousPartyId,helperSelecting:screen==='battleHelper'&&!turn,localPending});if(!active)return;
  previousPartyId=active.id;
  const visible=snapshotActor(active,turn),opponent=snapshotActor(foe,turn);
@@ -174,7 +182,7 @@ function showDialogue(name,text,actions=[],opts={}){
  const body=trimSpeaker(text,name),key=JSON.stringify([game?.mapId,localId,name,body,actions.map(a=>a.act),opts.key||'',!!opts.waiting]);
  screen='world';$('objective').hidden=true;$('prompt').hidden=true;toast.hidden=true;clearTimeout(noticeTimer);
  if(dialogue?.key===key&&panel.classList.contains('dialogue-box'))return;
- clearDialogue();
+ clearDialogue();audioManager.effect('dialogue');
  dialogue={key,name,portraitId:opts.portraitId,pages:dialoguePages(body,columns,maxLines),page:0,shown:0,actions,choicePage:0,locked:!!opts.locked,waiting:!!opts.waiting};
  panel.hidden=false;panel.className='screen-panel dialogue-box';panel.dataset.dialogueStep=opts.key||'';paintDialogue(true);
 }
@@ -284,7 +292,7 @@ function renderTutorial(){
 
 }
 function render(){
- if(game?.phase!=='battle'&&battlePlayback)clearBattlePlayback();
+ if(game?.phase!=='battle'){audioManager.setScene(game?'world':'title');if(battlePlayback)clearBattlePlayback()}
  if(game)display.dataset.stateRevision=String(game.rev);else delete display.dataset.stateRevision;
  if(!game){worldHUD();cv.style.visibility='hidden';
  switch(screen){case'boot':show(bootPage(),'boot-screen');break;case'main':show(menuOpening(),'retro-menu');break;
@@ -296,7 +304,7 @@ function render(){
  case'lobby':{let st=networkStatus;show(heading('Room '+(st.code||''),'leaveRoom')+heroCards()+tiny(st.message||networkError||'Waiting for your partner…')+tiny('Choose different characters. Both ready before starting.')+menu([...(st.role==='host'?[['Start adventure','networkStart',true]]:[]),['Copy invitation code','copyCode'],['Leave room','leaveRoom']]));const start=panel.querySelector('[data-act=networkStart]');if(start)start.disabled=!lo.ready;break}
  case'help':show(heading('How to play','main')+'<p>Move with the directional pad. Press A near people, doors and objects. B goes back. START opens the adventure menu; SELECT shows the journal.</p><p>Challenge adults in tactical battles, learn their techniques and practise to improve. Follow the journey to Mount Climax together or on your own.</p><p>Keyboard: arrows or WASD, Enter/Z/Space to confirm, Escape/X to go back, P for Start.</p>'+btn('Back','main'));break;
  case'options':show(optionsPage(),'retro-options');break;
- case'credits':show(heading('Credits','main')+'<p>Pokey Man — an original Chip In GameBox adventure.</p><p>Native Game Boy pixel art: The Pixel Nook. GB Studio Character Pack, Overworld Tiles Plus, Buildings and Indoors. CC BY 4.0; source credits and native adaptations retained.</p>'+btn('Back','main'));break;
+ case'credits':show(heading('Credits','main')+'<p>Pokey Man — an original Chip In GameBox adventure.</p><p>Native Game Boy pixel art: The Pixel Nook. GB Studio Character Pack, Overworld Tiles Plus, Buildings and Indoors. CC BY 4.0; source credits and native adaptations retained.</p><p>CC0 audio: 2D_PlatformerGuy, Spring Spring / Julie Damsgaard, Wolfgang_ / Theodore Kerr, congusbongus and celestialghost8. Original source licenses and recordings credited.</p>'+btn('Back','main'));break;
  case'loading':show('<div class="opening"><h2>Connecting…</h2>'+tiny(networkStatus.message||'Finding your room.')+btn('Cancel','leaveRoom')+'</div>');break;
  default:screen='main';show(menuOpening())}return;
  }
@@ -315,18 +323,21 @@ function render(){
  screen='world';render()
 }
 const net=new PokeyNetwork({heroes:['GARIO','LUCI'],makeState:ids=>makeState(ids,'coop',{tutorial:true}),applyAction,validateState,recoverState,onState:(s,info)=>{if(!s||!validateState(s))return;game=s;mode='coop';localId=String(info?.hero||net.getStatus().hero||localId).toUpperCase();if(screen==='lobby'||screen==='loading'||screen==='main')screen='world';onStateChanged(false)},onLobby:l=>{lo=l;networkStatus=net.getStatus();if(!game){screen='lobby';render()}},onStatus:st=>{networkStatus=st;if(game&&st.paused)toastMessage(st.message||'Partner disconnected. Reconnecting…');else if(!game&&['lobby','loading'].includes(screen))render()}});
-function onStateChanged(save=true){if(!game)return;lastPaint=-Infinity;animating=true;const previousMap=lastMap;lastMap=game.mapId;if(previousMap!==lastMap){clearWorldCache();preloadArt(game);screen='world'}if(save&&game.mode==='solo')saveSolo(game);if(game.phase==='battle')toast.hidden=true;else if(game.notice)toastMessage(game.notice);if(game.rev!==lastRev||game.phase==='battle'){lastRev=game.rev;render()}}
+function onStateChanged(save=true){if(!game)return;
+ const h=currentHero(),inventoryCount=Object.values(h?.inventory||{}).reduce((n,v)=>n+(typeof v==='number'?v:0),0),identity=String(game.startedAt)+':'+localId;
+ if(lastAudioInventory?.identity===identity&&game.phase==='world'&&inventoryCount>lastAudioInventory.count)audioManager.effect('pickup');
+ lastAudioInventory={identity,count:inventoryCount};lastPaint=-Infinity;animating=true;const previousMap=lastMap;lastMap=game.mapId;if(previousMap!==lastMap){clearWorldCache();preloadArt(game);screen='world'}if(save&&game.mode==='solo')saveSolo(game);if(game.phase==='battle')toast.hidden=true;else if(game.notice)toastMessage(game.notice);if(game.rev!==lastRev||game.phase==='battle'){lastRev=game.rev;render()}}
 function dispatch(action){if(!game||commandBusy)return;if(mode==='coop'){if(networkStatus.paused||!networkStatus.connected){toastMessage('Waiting for your partner…');return}net.action(action);return}const s=applyAction(game,action,localId);if(s!==game){game=s;onStateChanged()}}
 let manualItem=null;
 function startSolo(fresh=false){clearApproachPresentation();visualBattleKey='';mode='solo';localId=selected;game=(!fresh&&readSolo(selected))||makeState([selected],'solo',{tutorial:true});for(const [id,p] of Object.entries(game.players))p.hero.name=heroLabel(id);screen='world';lastRev=-1;onStateChanged();render()}
 async function browseRooms(){screen='rooms';rooms=[];render();try{rooms=await net.list(networkMode);if(!Array.isArray(rooms))rooms=rooms?.rooms||[];networkError='';render()}catch(e){networkError=e.message;render()}}
 async function connect(kind,code){networkError='';screen='loading';render();try{if(kind==='host')await net.create(networkMode);else if(kind==='restore'){if(!(await net.restore())){screen='multi';networkError='No room to resume.';render();toastMessage(networkError);return;}}else await net.join(String(code||'').toUpperCase(),networkMode);networkStatus=net.getStatus();if(!game){screen='lobby';render()}}catch(e){networkError=e.message;screen='multi';render();toastMessage(e.message)}}
 function chooseAction(act,el){
- if(!act||(game?.phase==='battle'&&battlePlayback))return;const [key,val,extra]=act.split(':');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
+ if(!act||(game?.phase==='battle'&&battlePlayback))return;const [key,val,extra]=act.split(':');if(!(key==='option'&&val==='soundEffects'&&extra==='off'))audioManager.effect('confirm');let h=currentHero();if(key==='dialogueAdvance'){advanceDialogue();return}if(key==='dialogueNextChoices'||key==='dialoguePrevChoices'){if(dialogue){dialogue.choicePage=Math.max(0,dialogue.choicePage+(key==='dialogueNextChoices'?1:-1));dialogueFooter()}return}if(key==='dialogueShop'){clearDialogue();screen='shop';render();return}if(key==='tutorialInventory'){screen='tutorialInventory';render();return}if(key==='tutorialUse'){dispatch({type:'use',itemId:'CON01'});return}if(key==='tutorialContinue'){dispatch({type:'tutorialContinue'});return}
  if(['main','solo','multi','help','credits','network','pause','journal','book','techniques','inventory','stats','world','saveExit','newConfirm'].includes(act)){screen=act;if(act==='book')bookDetail=null;if(act==='solo')mode='solo';if(act==='world'&&myInteraction())dispatch({type:'choose',choiceId:'close'});render();return}
  if(key==='options'){optionsReturn=game?'pause':'main';screen='options';render();return}
  if(key==='optionsDone'){screen=optionsReturn;render();return}
- if(key==='option'){presentation=writePresentationOption(globalThis.localStorage,presentation,val,extra);render();const target=panel.querySelector('[data-act="'+act+'"]');if(target){const choices=controls();focus=choices.indexOf(target);choices.forEach(x=>x.classList.toggle('focus-mark',x===target))}return}
+ if(key==='option'){presentation=writePresentationOption(globalThis.localStorage,presentation,val,extra);audioManager.setOptions(presentation);render();const target=panel.querySelector('[data-act="'+act+'"]');if(target){const choices=controls();focus=choices.indexOf(target);choices.forEach(x=>x.classList.toggle('focus-mark',x===target))}return}
  if(key==='bootStart'){if(bootReady){screen='main';render()}return}
  if(key==='hero'){selected=val;if(mode==='coop'&&screen==='lobby')net.choose(val);render();return}
  if(key==='soloStart')return startSolo(false);if(key==='newSolo')return startSolo(true);if(key==='host'||key==='join'){intent=key;screen='network';render();return}
@@ -362,7 +373,7 @@ panel.addEventListener('pointerover',e=>{const el=e.target.closest?.('[data-tech
 panel.addEventListener('focusin',e=>{if(e.target?.dataset?.techniqueInfo)updateTechniqueDetail(e.target)});
 panel.addEventListener('click',e=>{const el=e.target.closest('button[data-act]');if(el&&!el.disabled)chooseAction(el.dataset.act,el);else if(dialogue&&e.target.closest('.dialogue-text'))advanceDialogue()});
 function controls(){return [...panel.querySelectorAll('button[data-act]:not(:disabled)')].filter(x=>x.getClientRects().length)}
-function focusMove(d,direction=null){let b=controls();if(!b.length)return;const current=b[focus],grid=current?.closest('.battle-command');let target=null;if(grid&&direction){const items=[...grid.querySelectorAll('button')],idx=items.indexOf(current),next=idx+({north:-2,south:2,west:-1,east:1})[direction];if(next>=0&&next<items.length&&!items[next].disabled)target=items[next]}focus=target?b.indexOf(target):((focus+d)%b.length+b.length)%b.length;for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');updateTechniqueDetail(b[focus]);b[focus].scrollIntoView({block:'nearest'})}
+function focusMove(d,direction=null){let b=controls();if(!b.length)return;const current=b[focus],grid=current?.closest('.battle-command');let target=null;if(grid&&direction){const items=[...grid.querySelectorAll('button')],idx=items.indexOf(current),next=idx+({north:-2,south:2,west:-1,east:1})[direction];if(next>=0&&next<items.length&&!items[next].disabled)target=items[next]}const previous=focus;focus=target?b.indexOf(target):((focus+d)%b.length+b.length)%b.length;if(focus!==previous)audioManager.effect('menu');for(const x of b)x.classList.remove('focus-mark');b[focus].classList.add('focus-mark');updateTechniqueDetail(b[focus]);b[focus].scrollIntoView({block:'nearest'})}
 function back(){if(screen==='boot')return;if(screen==='options'){screen=optionsReturn;render();return}if(dialogue){dismissDialogue();return}if(isTutorialActive(game)&&game.phase!=='battle'){if(screen==='tutorialInventory'){screen='world';render()}return}if(game){if(game.phase==='battle'&&screen!=='world'){screen='world';render();return}if(game.phase==='battle')return;if(!!myInteraction()){dispatch({type:'choose',choiceId:'close'});screen='world';render();return}if(screen==='world'){screen='pause';render()}else if(screen==='pause'){screen='world';render()}else{screen='pause';render()}return}if(screen==='lobby'||screen==='loading'){net.close();screen='multi'}else screen='main';render()}
 function press(k){if(game?.phase==='battle'&&battlePlayback)return;if(approachPresentation&&!approachPresentation.done&&myInteraction()?.trainerApproach)return;if(k==='b'&&game?.phase==='world'&&screen==='world'&&panel.hidden&&!myInteraction()&&trainerAlertFor(game,localId)){dispatch({type:'dismiss'});return}if(dialogue&&panel.classList.contains('dialogue-box')){if(k==='a'||k==='start'&&isTutorialActive(game))advanceDialogue();else if(k==='b')dismissDialogue();else if(directional(k)&&dialogueReady()&&dialogue.page===dialogue.pages.length-1)focusMove(k==='north'||k==='west'?-1:1);return}if(isTutorialActive(game)&&game.phase!=='battle'&&k==='start'){const t=tutorialPrompt(game,localId);if(t.stage==='inventory'&&!t.waiting){screen='tutorialInventory';render()}else if(t.stage!=='approach'&&!t.waiting)dispatch({type:'tutorialContinue'});return}if(isTutorialActive(game)&&k==='select')return;if(k==='start'){if(game&&game.phase==='world'){screen=screen==='world'?'pause':'world';render();return}if(!game){if(screen==='solo'){startSolo(false);return}if(screen==='lobby'){const start=panel.querySelector('[data-act="networkStart"]:not(:disabled)');if(start)chooseAction(start.dataset.act,start);return}const b=controls(),target=b[Math.min(focus,b.length-1)];if(target)chooseAction(target.dataset.act,target)}return}if(k==='select'){if(game&&game.phase==='world'){screen=screen==='journal'?'world':'journal';render()}return}
  if(k==='b'){back();return}
@@ -380,8 +391,9 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 document.addEventListener('keyup',e=>{let k=keyMap[e.code];if(!k)return;heldKeys.delete(k);if(![...heldPointers.values()].some(v=>v.k===k))pressVisual(k,false)});
 function clearHeld(){for(const v of heldPointers.values())if(v.timer)clearInterval(v.timer);heldPointers.clear();heldKeys.clear();document.querySelectorAll('[data-control].pressed').forEach(b=>b.classList.remove('pressed'))}
 window.addEventListener('blur',clearHeld);
-window.addEventListener('pagehide',()=>{if(mode==='coop')net.suspend();else if(game)saveSolo(game)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearHeld();if(game?.mode==='solo')saveSolo(game)}});
+window.addEventListener('pagehide',()=>{audioManager.stop();if(mode==='coop')net.suspend();else if(game)saveSolo(game)});
+window.addEventListener('pageshow',()=>audioManager.setHidden(document.hidden));
+document.addEventListener('visibilitychange',()=>{audioManager.setHidden(document.hidden);if(document.hidden){clearHeld();if(game?.mode==='solo')saveSolo(game)}});
 document.addEventListener('contextmenu',e=>{if(!e.target.matches('input,textarea'))e.preventDefault()});
 let lastPaint=-Infinity,animating=true;function frame(now){if(!document.hidden&&game?.phase==='world'&&(panel.hidden||panel.classList.contains('dialogue-box'))&&now-lastPaint>=(animating?14:75)){animating=paintWorld(cv,game,localId,now,{dialogue:panel.classList.contains('dialogue-box')});lastPaint=now}requestAnimationFrame(frame)}
 render();requestAnimationFrame(frame);

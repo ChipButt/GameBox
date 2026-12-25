@@ -300,3 +300,9 @@
 .boot-start:disabled{opacity:.65}.boot-start:not(:disabled)::before{content:'';position:absolute;left:4px;top:50%;width:7px;height:10px;transform:translateY(-50%);background:var(--lcd-ink);clip-path:polygon(0 0,40% 0,40% 25%,70% 25%,70% 40%,100% 40%,100% 60%,70% 60%,70% 75%,40% 75%,40% 100%,0 100%)}
 .boot-start.focus-mark{outline:0!important}.boot-start:focus-visible{outline:1px dashed var(--lcd-dark)!important}
 @media(max-height:720px){.screen-panel.boot-screen{padding:8px 7px 5px}.boot-logo{max-height:38%;width:min(85%,230px)}.boot-start{min-height:27px;padding-block:5px}.boot-kicker{margin:1px 0 0}}
+
+/* Five real local presentation/audio options remain compact in the LCD. */
+.retro-options{gap:4px;padding:7px}
+.retro-options .option-group{padding:6px 8px;gap:2px}
+.retro-options .option-values button{min-height:25px;padding-block:3px}
+@media(max-height:720px){.retro-options{gap:3px;padding:4px}.retro-options .option-group{padding:4px 6px;gap:1px}.retro-options .option-values button{min-height:21px;padding-block:2px}.retro-options .game-button{min-height:23px}}
