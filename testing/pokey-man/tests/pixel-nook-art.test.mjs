@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 import {ART} from '../data/art.js';
 import {WORLD} from '../data/world.js';
@@ -43,4 +44,16 @@ test('all 111 actors have head-to-feet matching front figures; official four upp
 test('boot wordmark is a 160-pixel original asset, and source face regions retain exact native pixels',()=>{
  const mark=rgbaPng('art/atlases/pokey-logo-a.png'),title=rgbaPng('art/atlases/pixel-nook-title-couple.png'),native=rgbaPng('art/atlases/pixel-nook-characters.png');assert.equal(mark.w,160);assert.equal(mark.h,43);assert.equal(title.w,160);assert.equal(title.h,116);
  for(const [id,ox,oy] of [['GARIO',0,0],['LUCI',81,10]]){const p=ART.sprites[id].battlePortrait;for(let y=0;y<60;y++)for(let x=0;x<p.w;x++){const at=((p.y+y)*native.w+p.x+x)*4;const to=((oy+y)*title.w+ox+x)*4;if(native.rgba[at+3]===255&&ox+x<160&&!(id==='GARIO'&&ox+x>=81&&y>=10))assert.deepEqual(native.rgba.subarray(at,at+4),title.rgba.subarray(to,to+4),id+' face row '+y)}}
+});
+
+test('creator preview row corrections exclude ambiguous and child art; row5 exact licensed native frame remains matched',()=>{
+ const variants=Object.values(ART.sprites);assert(!variants.some(v=>[2,17,18,19].includes(v.variant)));
+ assert.equal(variants.filter(v=>v.variant===5).length,7);
+ for(const [id,row,label] of [['C001',8,'Punk with sunglasses'],['C005',9,'Farmer'],['C011',15,'Fedora detective'],['C012',5,'Apron cook']]){
+  assert.equal(ART.sprites[id].variant,row);assert.equal(ART.sprites[id].nativeAdultSource,label);
+  assert.deepEqual(ART.battleFronts[id].source.originalSouth,ART.sprites[id].directions.south.idle.source);
+ }
+ const ref=ART.sprites.C012.directions.south.idle;assert.deepEqual(ref.source.crop,[0,80,16,16]);const atlas=rgbaPng(ref.src),rows=[];
+ for(let y=0;y<16;y++){const start=((ref.y+y)*atlas.w+ref.x)*4;rows.push(atlas.rgba.subarray(start,start+64))}
+ assert.equal(createHash('sha256').update(Buffer.concat(rows)).digest('hex'),'d083237b3fde05c612addbbd25ba8748ce874cfe8a6260c4a1e7b97457c6658e');
 });

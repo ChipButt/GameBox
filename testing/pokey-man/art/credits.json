@@ -48,12 +48,12 @@
           "free": "Woman_BobCut"
         },
         "8": {
-          "label": "Worker",
-          "adultBasis": "mature face with occupational hardhat, adult worker"
+          "label": "Punk with sunglasses",
+          "adultBasis": "Mature adult-looking punk; native crest and sunglasses matched to creator preview"
         },
         "9": {
-          "label": "Mature bespectacled man",
-          "adultBasis": "native portrait shows mature male facial features and glasses"
+          "label": "Farmer",
+          "adultBasis": "Adult farm-worker look; native row matched to creator farmer preview"
         },
         "13": {
           "label": "Bearded guard",
@@ -64,17 +64,13 @@
           "adultBasis": "native portrait shows mature/older wizard face and grown beard"
         },
         "15": {
-          "label": "Hat-wearing elder",
-          "adultBasis": "native grown beard and mature face"
+          "label": "Fedora detective",
+          "adultBasis": "Adult detective outfit; native fedora row matched to creator preview"
         },
         "16": {
           "label": "Adult young woman",
           "adultBasis": "author labels YoungWoman, matching official full-size artwork shows visibly adult woman",
           "free": "YoungWoman"
-        },
-        "17": {
-          "label": "Moustached adventurer",
-          "adultBasis": "native adult moustached portrait"
         },
         "25": {
           "label": "Older scholar",
@@ -83,6 +79,10 @@
         "28": {
           "label": "Bald elder",
           "adultBasis": "native older balding male portrait"
+        },
+        "5": {
+          "label": "Apron cook",
+          "adultBasis": "Adult cook appearance confirmed by native sprite/promo correspondence; no paid portrait used"
         }
       },
       "reuseCounts": {
@@ -96,9 +96,35 @@
         "14": 7,
         "15": 7,
         "16": 16,
-        "17": 7,
         "25": 6,
-        "28": 6
+        "28": 6,
+        "5": 7
+      },
+      "sourcePanelMatch": {
+        "all15Rows": [
+          3,
+          15,
+          9,
+          5,
+          2,
+          1,
+          0,
+          6,
+          8,
+          4,
+          7,
+          18,
+          19,
+          16,
+          17
+        ],
+        "adultExcluded": [
+          2,
+          17,
+          18,
+          19
+        ],
+        "method": "Four-frame native shape matching against uploaded creator preview; only original free native sheets used; no supporter assets."
       }
     },
     {

@@ -1,0 +1,124 @@
+{
+  "creator": "The Pixel Nook",
+  "name": "GB Studio Character pack",
+  "source": "https://the-pixel-nook.itch.io/gb-studio-character-pack",
+  "license": "CC BY 4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "officialFreeFiles": [
+    {
+      "name": "Character_MegaPack.aseprite",
+      "bytes": 37426,
+      "sha256": "621d6a4418f83e58609b081ec56cba68561b57563821acb75ac3ecf5dfd4e3fe"
+    },
+    {
+      "name": "Character_MegaPack.png",
+      "bytes": 45986,
+      "sha256": "3c67a98ce25d25b9c9c3444195674156e6d30afd8c9a7568cbb3a55563732ac2"
+    },
+    {
+      "name": "Free.zip",
+      "bytes": 39727,
+      "sha256": "db0318020dc06d4d17abd4a7c550fe6a320b5d7f3f2c5a5c38d63209d730145b"
+    }
+  ],
+  "adaptations": "Source GB Studio opaque RGB(101,255,0) key alpha becomes 0; all original foreground pixels unchanged. Missing west native pose created by exact individual-frame horizontal mirror of existing east pose. No attack/hurt artwork provided; neutral programmatic battle motion only. Large art retained original native alpha. No YoungBoy, animals, monsters, masked or ambiguous-age row selected. No supporter files acquired.",
+  "adultRows": {
+    "0": {
+      "label": "Lumberjack",
+      "adultBasis": "matching official full-size bearded adult art",
+      "free": "Lumberjack"
+    },
+    "1": {
+      "label": "Elder",
+      "adultBasis": "native portrait shows gray/white-haired older adult"
+    },
+    "6": {
+      "label": "Older man",
+      "adultBasis": "matching official full-size older adult art",
+      "free": "OldMan_2"
+    },
+    "7": {
+      "label": "Bob-cut woman",
+      "adultBasis": "matching official full-size adult woman art",
+      "free": "Woman_BobCut"
+    },
+    "8": {
+      "label": "Punk with sunglasses",
+      "adultBasis": "Mature adult-looking punk; native crest and sunglasses matched to creator preview"
+    },
+    "9": {
+      "label": "Farmer",
+      "adultBasis": "Adult farm-worker look; native row matched to creator farmer preview"
+    },
+    "13": {
+      "label": "Bearded guard",
+      "adultBasis": "native adult full beard and armor"
+    },
+    "14": {
+      "label": "Wizard",
+      "adultBasis": "native portrait shows mature/older wizard face and grown beard"
+    },
+    "15": {
+      "label": "Fedora detective",
+      "adultBasis": "Adult detective outfit; native fedora row matched to creator preview"
+    },
+    "16": {
+      "label": "Adult young woman",
+      "adultBasis": "author labels YoungWoman, matching official full-size artwork shows visibly adult woman",
+      "free": "YoungWoman"
+    },
+    "25": {
+      "label": "Older scholar",
+      "adultBasis": "native mature gray/bald head and pronounced older facial features"
+    },
+    "28": {
+      "label": "Bald elder",
+      "adultBasis": "native older balding male portrait"
+    },
+    "5": {
+      "label": "Apron cook",
+      "adultBasis": "Adult cook appearance confirmed by native sprite/promo correspondence; no paid portrait used"
+    }
+  },
+  "reuseCounts": {
+    "0": 8,
+    "1": 7,
+    "6": 7,
+    "7": 17,
+    "8": 8,
+    "9": 7,
+    "13": 8,
+    "14": 7,
+    "15": 7,
+    "16": 16,
+    "25": 6,
+    "28": 6,
+    "5": 7
+  },
+  "sourcePanelMatch": {
+    "all15Rows": [
+      3,
+      15,
+      9,
+      5,
+      2,
+      1,
+      0,
+      6,
+      8,
+      4,
+      7,
+      18,
+      19,
+      16,
+      17
+    ],
+    "adultExcluded": [
+      2,
+      17,
+      18,
+      19
+    ],
+    "method": "Four-frame native shape matching against uploaded creator preview; only original free native sheets used; no supporter assets."
+  }
+}
